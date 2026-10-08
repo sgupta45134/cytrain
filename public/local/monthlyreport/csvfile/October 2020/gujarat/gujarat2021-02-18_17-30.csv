@@ -1,0 +1,63 @@
+"Firstname ","Lastname ",email,"Mobile Number",city,Designation,District,"State / UT","Time Created"
+Jahidkhan,Pathan,ja-pathan@example.com,9909947951,Gandhinagar,"Police Inspector",Gandhinagar,Gujarat,1580308176
+Tech,"Cyber Cell",cc-cid@example.com,9998971104,Gandhinagar,"Police Inspector",Gandhinagar,Gujarat,1584522872
+RAHUL,DEVRE,polstn-kadi-meh@example.com,9016792329,KADI,"POLICE SUB INSPECTOR",MEHSANA,Gujarat,1586169707
+hetal,vaghela,pi-cybercrime-ahd@example.com,9328710430,"AHMEDABAD CITY","police sub inspector","ahmedabad city",Gujarat,1589892678
+hiteshkumar,parmar,dcp-iru-ahd@example.com,8735028234,Ahmedabad,"Police Sub Inspector",Ahmedabad,Gujarat,1589988251
+KIRANBA,JADEJA,lib-sp-raj@example.com,9429981219,RAJKOT,"POLICE SUB INSPECTOR",RAJKOT,Gujarat,1590326099
+"BHAGVANBHAI DEVATBHAI",BHAMMAR,TP1-GNR@example.com,8160071750,GANDHINAGAR,"POLICE SUB INSPECTOR ",GANDHINAGAR,Gujarat,1591946130
+Siraj,Mansuri,techcell-acb-ahd@example.com,9974724299,Ahmedabad,PSI,Ahmedabad,Gujarat,1591955143
+SAJAN,VASARA,compcell-sp-dev@example.com,9099754400,KHAMBHALIYA,constable,"devbhumi dwarka",Gujarat,1592203180
+Shaktisinh,Zala,cyber-igp-raj@example.com,9909593293,Rajkot,"Head Constable  ",Rajkot,Gujarat,1592230720
+Chetan,"Mayatra - PSI (Rajkot Range)",compcell-igp-raj@example.com,9725452172,Rajkot,"POLICE SUB INSPECTOR ",RAJKOT,Gujarat,1592231093
+KAMLESH,MAKWANA,polstn-naran-ahd@example.com,9726107550,AHMEDABAD,"UNARMED LOK RAXAK",AHMEDABAD,Gujarat,1592382053
+VISHVARAJSINH,GOHIL,polstn-vastra-ahd@example.com,9173588272,"AHEMDABAD CITY","POLICE CONSTABLE",ahmedabad,Gujarat,1592476509
+RUSHIKESH,UPADHYAY,sp-nav@example.com,9978405075,NAVSARI,S.P.,NAVSARI,Gujarat,1592987329
+alpesh,patel,lcb-sp-nar@example.com,9898156739,"rajpipla narmada","Police Inspector",Narmada,Gujarat,1593667661
+Chandraprakash,parewa,rdr-cybercrime-ahd@example.com,9510471999,ahmedabad,"Police Inspector",ahmedabad,Gujarat,1594708811
+Divyesh,Rathod,sp-wr-vad@example.com,9724757747,Vadodara,"Unarmed Police Constable(Lokrakshak)","Vadodara ",Gujarat,1597645423
+Bhargav,Shukla,psip2-hq-ahd@example.com,9099933516,Ahmedabad,"Police Sub Inspectore",Ahmedabad,Gujarat,1598348400
+Anandkumar,Nandurbarkar,adit-dgp@example.com,9510878159,Gandhinagar,"Assistant Director IT",Gandhinagar,Gujarat,1599299651
+HIRENKUMAR,PATEL,tp2-gnr@example.com,9978998962,GANDHINAGAR,"TECHNICAL OPERATOR ASI",GANDHINAGAR,Gujarat,1601092676
+Amitkumar,Ghevariya,traffic-sp-amr@example.com,8866663888,Amreli,"Police Constable",Amreli,Gujarat,1601278252
+JAYDIPKUMAR,GOHEL,polstn-wr-rajkot-raj@example.com,9099558385,Rajkot,"Police Constable",Rajkot,Gujarat,1601278933
+satyen,gadhvi,satyen.gadhvi@example.com,9408793326,ahmedabad,"Enforcement officer",Ahmedabad,Gujarat,1602762754
+rakesh,yadav,ril-jamnagar@example.com,7737973882,Jamnagar,Si/exe,Jamanagar,Gujarat,1603112946
+Lalit,Kumar,lk.180201972@example.com,8307988122,Jamnagar,"Sub Inspector",Jamnagar,Gujarat,1603182636
+"Deepak chand",Bamrara,utps-ukai@example.com,9643677923,Delhi,ASI/STENO,Tapi,Gujarat,1603252647
+pushpendra,kumar,nayara.vadinar@example.com,8980631394,jamnagar,"Sub Inspector",Jamnagar,Gujarat,1603254686
+RAM,KISHOR,iocl-mundra@example.com,8273071152,MUNDRA,ASI/EXE,KUTCH,Gujarat,1603255237
+"vinod kumar",yadav,ongc-hazira@example.com,9889933893,surat,si/fire,surat,Gujarat,1603255472
+Mannu,Yadav,jggpp-bharuch@example.com,9649875573,"JHANOR BHARUCH",ASI/EXE,BHARUCH,Gujarat,1603256083
+DEEPAK,MEENA,jggpp-bharuch.ciw@example.com,9694597792,BHARUCH,ASI/MIN,BHARUCH,Gujarat,1603256228
+yogesh,kumar,gail-gandhar@example.com,9828639400,bharuch,"sub inspector",Bharuch,Gujarat,1603258434
+Sandeep,Kumar,smpl_rajkot@example.com,8813994004,Fatehabad,SI/EXE,"DEVBHOOMI DWARKA",Gujarat,1603259129
+Harbhajan,Singh,hs.84500014@example.com,8500598633,Jamnagar,"Assistant Commandant",Jamnagar,Gujarat,1603259169
+Rajeev,Sharma,kpt-kandla@example.com,9999605275,"Ghaziabad ","Assistant Sub Inspector ",Kutch,Gujarat,1603260521
+Dr.SwayamPrakash,Verma,smpl_rajkot.ciw@example.com,9582286046,Prayagraj,INSPECTOR/FIRE,"DEVBHOOMI DWARKA",Gujarat,1603260573
+Anil,Bishnoi,Ongc-gandhar@example.com,7015613828,Bharuch,Si/ex,Bharuch,Gujarat,1603260855
+Sandeep,kumar,smpl-rajkot@example.com,8813994004,Fatehabad,"SUB INSPECTOR","DEVBHOOMI DWARKA",Gujarat,1603262241
+DR.SWAYAMPRAKASH,VERMA,smpl-rajkot.ciw@example.com,9582286046,PRAYAGRAJ,INSPECTOR,"DEVBHOOMI DWARKA",Gujarat,1603262694
+SANDEEP,YADAV,gail_vaghodia@example.com,9728290323,VADODARA,"HEAD CONSTABLE/MININSTERIAL",VADODARA,Gujarat,1603263154
+Gopesh,Choudhary,gchaudhary044@example.com,7011743136,Nadbai,"ASI in cisf",Ahmedabad,Gujarat,1603268473
+Pounraj,Pitchaikani,kgpp-kewas.ciw@example.com,7639015502,Madurai,Constable,SURAT,Gujarat,1603277396
+Nishant,Kumar,Ongc-dahej@example.com,8279635165,Muzaffarnagar,"Assistant sub inspector",Bharuch,Gujarat,1603278506
+Anil,Kumar,kgpp-kewas@example.com,7536061100,Nalanda,"Deputy Commandant",SURAT,Gujarat,1603278522
+mohit,ranwa,mr.190405009@example.com,7014133188,vadodara,ASI/EXE,VADODARA,Gujarat,1603280118
+chode,praveen,cp.170710611@example.com,9492986523,vadodara,CT/GD,vadodara,Gujarat,1603280858
+Gopesh,Choudhary,Ongc-ahmedabad.ciw@example.com,7011743136,Ahmedabad,"ASI in cisf",Ahmedabad,Gujarat,1603284054
+Anand,Damor,polstn-dah@example.com,9723044896,Dahod,"Police constable ",Dahod,Gujarat,1603298472
+Vinod,Kumar,kpt-kandla.ciw@example.com,8053079271,"Gandhidham ","Sub Inspector ","Kutch ",Gujarat,1603344490
+KAKASAHEB,BAWSKAR,bka.104850288@example.com,8329042265,MEHSANA,CONSTABLE,MEHSANA,Gujarat,1603353700
+Nishant,Kumar,ongc-dahej.ciw@example.com,7417567464,Bharuch,Asi/exe,Bharuch,Gujarat,1603359389
+Amarjeet,Kumar,ongc-ankleshwar@example.com,9871299388,Ankleshwar,"Assistant Sub Inspector/Ministerial",Bharuch,Gujarat,1603434049
+sunil,malik,ongc-ankleshwar.ciw@example.com,8930972902,ankleshwar,"Asstistant Sub Inspector/Executive",Bharuch,Gujarat,1603436829
+rishi,kumar,rk.3440212@example.com,9654594272,jamnagar,inspector,jamnagar,Gujarat,1603441323
+"Satendra Singh",Siddhu,sou-kevadia@example.com,8449972679,Kevadia,SI/EXE,NARMADA,Gujarat,1603613720
+"Sudhir kumar",Ojha,sudhirkumarojha@example.com,7874391339,Jehanabad,INSPECTOR,SURAT,Gujarat,1603783010
+Arvind,Kumar,ak.81750140@example.com,7042333011,,CO,"Surat rural",Gujarat,1603814586
+Romil,Nehra,cisfsac@example.com,7014383235,Ahmedabad,"Sub Inspector",Ahmedabad,Gujarat,1603816052
+Saurav,Dagur,Kaps-karapara@example.com,8171310998,Tapi,"Sub Inspector",TAPI,Gujarat,1603816595
+SAURAV,DAGUR,kaps-karapara.CIW@example.com,8769874898,KAKRAPARA,SI/EXE,TAPI,Gujarat,1603863866
+"NARENDRA KUMAR",VERMA,swmvr.14390195@example.com,8979392965,KAKRAPARA,SI/EXE,TAPI,Gujarat,1603864258
+"NARENDRA KUMAR",VERMA,rs.112300274@example.com,8979392965,KAKRAPARA,SI/EXE,TSPI,Gujarat,1603873854

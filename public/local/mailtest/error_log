@@ -1,0 +1,14 @@
+[23-Feb-2021 18:25:19 Asia/Kolkata] Default exception handler: Your session has most likely timed out. Please log in again. Debug: 
+Error code: invalidsesskey
+* line 498 of /lib/setuplib.php: moodle_exception thrown
+* line 315 of /lib/formslib.php: call to print_error()
+* line 228 of /lib/formslib.php: call to moodleform->_process_submission()
+* line 84 of /local/mailtest/index.php: call to moodleform->__construct()
+
+[23-Feb-2021 18:25:28 Asia/Kolkata] Default exception handler: Your session has most likely timed out. Please log in again. Debug: 
+Error code: invalidsesskey
+* line 498 of /lib/setuplib.php: moodle_exception thrown
+* line 315 of /lib/formslib.php: call to print_error()
+* line 228 of /lib/formslib.php: call to moodleform->_process_submission()
+* line 84 of /local/mailtest/index.php: call to moodleform->__construct()
+

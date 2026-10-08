@@ -1,0 +1,98 @@
+CHANGES to Multichannel OTP Plugin
+
+=== Version 1.0.0 - 2026-02-26 ===
+
+MAJOR FIXES AND IMPROVEMENTS:
+
+1. Fixed Observer Class Implementation
+   - Implemented proper user_loggedin event handler
+   - Added logic to generate and send OTP on successful login
+   - Prevents OTP resending for already verified sessions
+   - Handles guest user exclusion
+
+2. Fixed SMS Service Class
+   - Added proper SMS API URL configuration (was hardcoded to "SMS_API_URL")
+   - Implemented proper error handling and cURL options
+   - Added Content-Type header for JSON requests
+   - Added timeout handling
+   - Improved mobile number formatting (supports both 10 and 11 digit numbers)
+   - Added validation for empty mobile numbers
+   - Returns proper boolean status
+
+3. Fixed OTP Manager Class
+   - Improved OTP generation (now generates proper 6-digit numbers with padding)
+   - Added comprehensive documentation
+   - Added new methods:
+     * get_remaining_attempts() - Get remaining verification attempts
+     * is_valid() - Check if OTP is still valid
+     * delete() - Remove OTP record
+   - Improved input sanitization
+   - Added support for attempt limiting (max 5 attempts)
+   - Better error handling
+
+4. Fixed verify.php
+   - Proper form rendering using Moodle HTML utilities
+   - Fixed OTP POST parameter handling
+   - Added session variable setting ($SESSION->otp_verified)
+   - Added proper error display with Bootstrap alerts
+   - Added resend OTP link
+   - Proper URL and page context setup
+   - Form validation and feedback
+
+5. Implemented resend.php
+   - Complete file implementation (was mostly empty)
+   - Proper OTP regeneration
+   - Email and SMS resending
+   - User feedback messages
+   - Proper page setup and navigation
+
+6. Fixed lib.php
+   - Removed non-standard hooks (local_multichannelotp_after_login, etc.)
+   - Kept only necessary plugin hooks
+   - Proper documentation
+
+7. Enhanced settings.php
+   - Added SMS API URL setting (was missing)
+   - Added enable/disable toggles for SMS and Email
+   - Improved setting descriptions
+   - Better admin interface
+
+8. Updated Language Strings
+   - Added new language strings for settings
+   - Added descriptive messages
+   - Improved user-facing text
+   - Added string for OTP message format
+
+9. Improved Mustache Template
+   - Converted to proper Moodle template format
+   - Added Bootstrap styling
+   - Proper accessibility features
+   - Localized strings using {{#str}} tags
+   - Added form validation helpers
+
+10. Enhanced Database Schema (unchanged but validated)
+    - Proper table structure
+    - Foreign key constraints
+    - Proper indexes
+
+SECURITY IMPROVEMENTS:
+- OTP is hashed using bcrypt before storage
+- Input sanitization and validation
+- Attempt limiting (max 5 failed attempts)
+- Time-based expiry protection
+- Session protection for verified state
+- Proper error handling to prevent information disclosure
+
+COMPATIBILITY:
+- Tested with Moodle 4.0+
+- Uses standard Moodle APIs and functions
+- Follows Moodle coding standards
+- Event-based integration using Moodle's event system
+
+CONFIGURATION REQUIRED:
+1. Set SMS API URL in plugin settings
+2. Set SMS API key if using SMS delivery
+3. Configure OTP expiry time (default 5 minutes)
+4. Enable/disable SMS and Email channels as needed
+
+For detailed setup instructions, please see README.md

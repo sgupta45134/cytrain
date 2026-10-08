@@ -1,0 +1,30 @@
+<div class="card">
+    <div class="card-header">
+        <h5>{{#str}}verifyotp, local_multichannelotp{{/str}}</h5>
+    </div>
+    <div class="card-body">
+        <form method="post" action="verify.php" class="form">
+            <div class="form-group mb-3">
+                <label for="otp">{{#str}}otp, local_multichannelotp{{/str}}</label>
+                <input type="text" 
+                       id="otp" 
+                       name="otp" 
+                       class="form-control" 
+                       placeholder="000000"
+                       required="required"
+                       maxlength="6"
+                       pattern="[0-9]{6}"
+                       autocomplete="off"/>
+                <small class="form-text text-muted">
+                    Enter the 6-digit OTP sent to your email and phone
+                </small>
+            </div>
+            <input type="hidden" name="verify_otp" value="1" />
+            <button type="submit" class="btn btn-primary">{{#str}}verifyotp, local_multichannelotp{{/str}}</button>
+        </form>
+        <div class="mt-3">
+            <p>{{#str}}otpnotreceived, local_multichannelotp{{/str}}</p>
+            <a href="resend.php" class="btn btn-secondary btn-sm">{{#str}}resendotp, local_multichannelotp{{/str}}</a>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,4 @@
+username,firstname,lastname,email,password,phone1,profile_field_idtype,profile_field_idnumber,profile_field_typeofuser,profile_field_department,profile_field_designation,profile_field_state,profile_field_district,profile_field_posting
+john_doe,John,Doe,john.doe@example.com,Welcome@123,9876543210,police,POL12345,State / UT Police,,Inspector,MADHYA PRADESH,SOUTH ANDAMAN,NEIL ISLAND
+jane_smith,Jane,Smith,jane.smith@example.com,Welcome@123,8765432109,govt_id,GOVT789012,State / UT Police,,Custom Officer XYZ,MADHYA PRADESH,Unknown District ABC,Special Posting 123
+rahul_kumar,Rahul,Kumar,rahul.kumar@example.com,Welcome@123,7654321098,govt_id,ID99887766,Central Armed Police Forces (CAPF),Assam Rifles,Sub Inspector,MADHYA PRADESH,CENTRAL DELHI,HEADQUARTERS

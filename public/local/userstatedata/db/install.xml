@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<XMLDB PATH="local/userstatedata/db" VERSION="20260914" COMMENT="XMLDB file for Moodle local/userstatedata"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="../../../lib/xmldb/xmldb.xsd"
+>
+  <TABLES>
+    <TABLE NAME="userstatedata_complete_data" COMMENT="Per-user selection across all reference tables">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="FK to Moodle core user.id"/>
+        <FIELD NAME="typeofuserid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="FK to local_userstatedata_type_of_user.id"/>
+        <FIELD NAME="typeofuserothervalue" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Free-text 'other' value when typeofuserid doesn't cover it, nullable"/>
+        <FIELD NAME="designationid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="FK to local_userstatedata_designation.id"/>
+        <FIELD NAME="designationothervalue" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Free-text 'other' value when designationid doesn't cover it, nullable"/>
+        <FIELD NAME="statesid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="FK to local_userstatedata_states.id"/>
+        <FIELD NAME="statesothervalue" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Free-text 'other' value when statesid doesn't cover it, nullable"/>
+        <FIELD NAME="districtid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="FK to local_userstatedata_district.id"/>
+        <FIELD NAME="districtothervalue" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Free-text 'other' value when districtid doesn't cover it, nullable"/>
+        <FIELD NAME="postingid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="FK to local_userstatedata_posting.id"/>
+        <FIELD NAME="postingothervalue" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Free-text 'other' value when postingid doesn't cover it, nullable"/>
+        <FIELD NAME="departmentid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="FK to local_userstatedata_department.id"/>
+        <FIELD NAME="departmentothervalue" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Free-text 'other' value when departmentid doesn't cover it, nullable"/>
+        <FIELD NAME="idtype" TYPE="char" LENGTH="50" NOTNULL="false" SEQUENCE="false" COMMENT="Selected ID type"/>
+        <FIELD NAME="idnumber" TYPE="char" LENGTH="100" NOTNULL="false" SEQUENCE="false" COMMENT="ID Number value"/>
+        <FIELD NAME="mobile" TYPE="char" LENGTH="20" NOTNULL="false" SEQUENCE="false" COMMENT="Mobile number"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="userid_fk" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+        <KEY NAME="typeofuserid_fk" TYPE="foreign" FIELDS="typeofuserid" REFTABLE="userstatedata_type_of_user" REFFIELDS="id"/>
+        <KEY NAME="designationid_fk" TYPE="foreign" FIELDS="designationid" REFTABLE="userstatedata_designation" REFFIELDS="id"/>
+        <KEY NAME="statesid_fk" TYPE="foreign" FIELDS="statesid" REFTABLE="userstatedata_states" REFFIELDS="id"/>
+        <KEY NAME="districtid_fk" TYPE="foreign" FIELDS="districtid" REFTABLE="userstatedata_district" REFFIELDS="id"/>
+        <KEY NAME="postingid_fk" TYPE="foreign" FIELDS="postingid" REFTABLE="userstatedata_posting" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="userid_idx" UNIQUE="false" FIELDS="userid"/>
+      </INDEXES>
+    </TABLE>
+
+  </TABLES>
+</XMLDB>

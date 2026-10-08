@@ -1,0 +1,283 @@
+@mixin hover-navbar {
+  border-color: transparent;
+  background-color: $gray-100;
+}
+
+.navbar.fixed-top {
+  padding-top: 0;
+  padding-bottom: 0;
+  box-shadow: none;
+  border-bottom: $gray-300 1px solid;
+  align-items: stretch;
+  height: $navbar-height + 1px;
+
+  .navbar-brand {
+    .logo {
+      max-height: calc(#{$navbar-height} - (#{$primary-nav-padding-y} * 2));
+    }
+  }
+  .nav-link {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+  }
+  .divider {
+    width: 1px;
+    background-color: $gray-300;
+  }
+
+  #usernavigation .nav-link {
+    padding: 0 $primary-nav-padding-x;
+  }
+  .login {
+    display: flex;
+    align-items: center;
+  }
+  .usermenu {
+    display: flex;
+    .action-menu {
+      display: flex;
+      align-items: center;
+    }
+    .dropdown {
+      display: flex;
+      align-items: center;
+      .dropdown-toggle {
+        padding-top: 0;
+        padding-bottom: 0;
+        border-radius: 0;
+        display: flex;
+        align-items: center;
+        height: 100%;
+      }
+    }
+    .dropdown-menu {
+      min-width: 235px;
+      .carousel-navigation-link {
+        > * {
+          pointer-events: none;
+        }
+      }
+      .dropdown-item {
+        padding: 0.25rem 1.75rem 0.25rem 0.75rem;
+        &.carousel-navigation-link::after {
+          font: var(--fa-font-solid);
+          content: fa-content($fa-var-caret-right);
+          font-size: 1rem;
+          padding-top: 0.2rem;
+          right: 0.75rem;
+          position: absolute;
+        }
+      }
+      .submenu {
+        .header {
+          padding: 0.25rem 0.75rem;
+          font-size: 0.975rem;
+          .icon {
+            font-size: 20px;
+            height: 20px;
+            width: 20px;
+            margin: 0;
+          }
+        }
+        .items {
+          .dropdown-item {
+            &[aria-current="true"]::before {
+              font: var(--fa-font-solid);
+              content: fa-content($fa-var-check);
+              font-size: 0.75rem;
+              padding-left: 0.25rem;
+            }
+          }
+        }
+      }
+    }
+    .login {
+      display: flex;
+      align-items: center;
+    }
+  }
+  .usermenu,
+  .langmenu {
+    .dropdown {
+      display: flex;
+      align-items: center;
+      height: 100%;
+      .dropdown-toggle {
+        padding-top: 0;
+        padding-bottom: 0;
+        border-radius: 0;
+        display: flex;
+        align-items: center;
+        height: 100%;
+      }
+    }
+  }
+  .langmenu {
+    .dropdown-menu {
+      .dropdown-item {
+        &[aria-current="true"]::before {
+          content: "\f00c";
+          font-size: 0.75rem;
+          padding-left: 0.25rem;
+        }
+      }
+    }
+    @include media-breakpoint-down(md) {
+      .langbutton {
+        display: none;
+      }
+    }
+  }
+  .moodle-actionmenu .menubar,
+  .action-menu-trigger .dropdown {
+    height: 100%;
+    display: flex;
+  }
+
+  span.login {
+    font-size: 0px;
+    a {
+      font-size: 1rem;
+    }
+    .divider {
+      display: none;
+    }
+  }
+}
+.dir-rtl .navbar.fixed-top {
+  .usermenu {
+    .dropdown-menu {
+      .dropdown-item {
+        &.carousel-navigation-link::after {
+          font: var(--fa-font-solid);
+          content: fa-content($fa-var-caret-left);
+        }
+      }
+    }
+  }
+}
+#page {
+  margin-top: $navbar-height;
+}
+.pagelayout-embedded #page {
+  margin-top: 0;
+}
+.navbar-bootswatch {
+  .navbar-brand {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    .sitename {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+  }
+}
+
+// Make navbar height available for non-sass use.
+:root {
+  --navbar-height: #{$navbar-height};
+}
+
+.main-header {
+  margin-top: $navbar-height;
+  background: #fbfbfb;
+  padding: 10px 0px;
+  border-bottom: 5px solid #212529;
+  .main-header-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    .site-logo img {
+      height: auto;
+    }
+  }
+  .main-header-right {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+  }
+  .nctc_heading {
+    font-size: 1.5rem;
+    font-family: fantasy;
+    text-align: center;
+    margin-top: 10px;
+    color: #103f79;
+  }
+  .i4c_logo img {
+    width: 159px;
+    height: auto;
+  }
+}
+
+@media (min-width: 1400px) {
+  .nctc_heading {
+    font-size: 2rem;
+    text-align: center;
+    line-height: 37px;
+  }
+  .i4c_logo img {
+    width: 200px;
+    height: auto;
+  }
+}
+
+@media (min-width: 992px) {
+  .nctc_heading {
+    font-size: 1.5rem;
+    line-height: 30px;
+  }
+  .i4c_logo img {
+    width: 159px;
+    height: auto;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 991px) {
+  .main-header {
+    .nctc_heading {
+      font-size: 1rem;
+      line-height: 21px;
+    }
+    .i4c_logo img {
+      width: 159px;
+      height: auto;
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .main-header-inner {
+    .site-logo img {
+      width: 150px;
+      height: auto;
+    }
+    .nctc_heading {
+      font-size: 1rem;
+      line-height: 21px;
+    }
+    .i4c_logo img {
+      width: 100px;
+      height: 40px;
+    }
+  }
+}
+
+@media (max-width: 576px) {
+  .main-header-inner {
+    .site-logo img {
+      width: 100px;
+      height: auto;
+    }
+    .nctc_heading {
+      font-size: 0.9rem;
+      line-height: 21px;
+    }
+
+    .i4c_logo {
+      display: none;
+    }
+  }
+}

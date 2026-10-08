@@ -1,0 +1,61 @@
+"Firstname ","Lastname ",email,"Mobile Number",city,Designation,District,"State / UT","Time Created"
+SANJIT,SINHA,sanjit.kr1969@example.com,8603361322,Patna,"Inspector of Police",Patna,Bihar,1590060620
+Neyaz,Ahmad,ccsmu.nawada-bih@example.com,9572292206,Patna,Inspector,Nawada,Bihar,1590660875
+vijay,ojha,sivijay.1978@example.com,9431096183,patna,"sub inspector",Patna,Bihar,1591771528
+Mithilesh,Kumar,mithileshk.1976@example.com,8987103505,"Patna City","Sub Inspector",Patna,Bihar,1592146462
+Sajid,Khan,sajidalikhan.1975@example.com,9430408618,Patna,Constable,Patna,Bihar,1592810001
+Sandeep,Kumar,ccsmu-roh-bih@example.com,8804565354,Rohtas,"Sub Inspector of police",Rohtas,Bihar,1592991210
+RANJIT,SINGH,ranjit.singh871@example.com,9934873290,Purnea,"Assistant sub inspector",PURNEA,Bihar,1593755357
+Sushil,Kumar,sushil.ips@example.com,9958989760,Lakhisarai,"Superintendent of Police",Lakhisarai,Bihar,1595567844
+"KANTI MOHAN",KUMAR,kantimohankumar0704@example.com,9931118586,"HAJIPUR ","CONSTABLE ","VAISHALI ",Bihar,1598067916
+"KANTI MOHAN",KUMAR,kantimohankumar.0704@example.com,9931118586,"HAJIPUR ","CONSTABLE ",VAISHALI,Bihar,1598068273
+Satyendra,Kumar,satyendra0207@example.com,7485899906,Patna,Sub-Inspector,Vaishali,Bihar,1598073061
+ASHUTOSH,KUMAR,ashutoshkumar.0501@example.com,9471420380,"HAJIPUR ","HEAD CONSTABLE ",VAISHALI,Bihar,1598106717
+Satyendra,Kumar,satyendra.0207@example.com,7485899906,Patna,Sub-Inspector,Vaishali,Bihar,1598171925
+"KUBER KINKAR",KANAK,kuberkinkar.0506@example.com,7979941306,HAJIPUR,"Asstt. Sub-Inspector",VAISHALI,Bihar,1598247614
+"AMIT KUMAR",SINHA,amitkumarsinha.1201@example.com,8797194039,GAYA,CONSTABLE,VAISHALI,Bihar,1598333380
+"PRADEEP KUMAR",JHA,pradeepkumarjha.0508@example.com,9472379140,HAJIPUR,CONSTABLE,VAISHALI,Bihar,1598334858
+"Vikas Kumar",Singh,vks.61700059@example.com,8178047558,Patna,ASI,PATNA,Bihar,1602762378
+Ravi,Kumar,biop-dep-5.ciw@example.com,7277365371,SARAN,Sub-inspector,Saran,Bihar,1603199165
+SURAJ,KUMAR,stps-sikka@example.com,6201054937,JAMNAGAR,ASI/EXE,JAMNAGAR,Bihar,1603349876
+Bam,Shankar,bamshankar.82@example.com,8011452680,Patna,"Intelligence Officer",Patna,Bihar,1603693577
+SANJEEV,KUMAR,khstpp-kahal@example.com,9546496769,KAHALGAON,SUB-INSPECTOR,BHAGALPUR,Bihar,1603694096
+Anil,Kumar,akumar.83@example.com,8451980575,Patna,"Intelligence Officer",Patna,Bihar,1603779159
+Jitendra,Kumar,jk94750034@example.com,7906193028,Begusarai,HC/CLK,BEGUSARAY,Bihar,1603794384
+Nitish,Kumar,nk.73550882@example.com,9475001954,Barauni,Constable/GD,Begusarai,Bihar,1603802085
+Birender,Singh,ioc-barauni.ciw@example.com,9472296232,jaipur,HC/GD,begusarai,Bihar,1603804216
+"Raman Kumar",Singh,ioc-barauni@example.com,9431802403,BEGUSARAI,"Dy Commandant",BEGUSARAI,Bihar,1603804737
+Rajeshwar,Kumar,ntpc-barh.ciw@example.com,8285192411,Barh,Si/Exe,Patna,Bihar,1603811899
+SHARADENDU,PRIYADARSHI,ntpc-barh@example.com,8826535940,PATNA,"DY. COMMANDANT",PATNA,Bihar,1603812984
+Gyan,Bhati,Khstpp_kahal@example.com,9473196678,Bhagalpur,"Assistant commandant",Bhagalpur,Bihar,1603843318
+manoj,kumar,brbcl-nabinagar.ciw@example.com,7761923382,nabinagar,"HEAD CONSTABLE",AURANGABAD,Bihar,1603846511
+rakesh,kumar,brbcl-nabinagar@example.com,7404309630,nabinagar,"asstt. commandant",aurangabad,Bihar,1603850116
+"Virendra Kumar",Maharara,npgclnabinagar.ciw@example.com,7033292559,aurangabad,SI/Exe,aurangabad,Bihar,1603864262
+Subhash,Kumar,sk.23280119@example.com,8757031090,Patna,constable,PATNA,Bihar,1603864429
+Ajit,Kumar,ak31540104@example.com,9785799506,Patna,INSPECTOR,PATNA,Bihar,1603864726
+"VIRENDRA KUMAR",MAHARARA,npgclnavinagar.ciw@example.com,7033292559,aurangabad,SI/EXE,aurangabad,Bihar,1603864826
+"Dinesh Kumar",Mishra,dkm.92230059@example.com,8651070316,patna,"Sub Inspector",PATNA,Bihar,1603865552
+Ajit,Kumar,aka.31540104@example.com,9785799506,Patna,Inspector,Patna,Bihar,1603865688
+"Santosh Kumar",Singh,sks.64850504@example.com,7059710739,Patna,ASI,PATNA,Bihar,1603865818
+"Bhakti Nath",Sharma,bns.74612958@example.com,9136741523,Patna,ASI,PATNA,Bihar,1603865985
+"Mritunjay Kumar",UPPADHYAY,mku.107341949@example.com,8563018812,PATNA,ASI,PATNA,Bihar,1603866210
+"Prem Prakash",Choubey,ppc.13550666@example.com,829441879,Patna,Constable,PATNA,Bihar,1603866352
+Niraj,Kumar,nk.22310732@example.com,9883893525,Patna,Constable,PATNA,Bihar,1603867244
+"Sukh Sagar Singh",Choudhary,sssc.21490174@example.com,8789080106,Patna,Constable,PATNA,Bihar,1603867462
+"Surendra Kumar",Sharma,sks.22310857@example.com,923110718,patna,Constable,patna,Bihar,1603869928
+"Harendra Kumar",Singh,hks.34340523@example.com,7070375815,Patna,Constable,Patna,Bihar,1603870394
+Debashis,Das,dd.120104408@example.com,8332817574,GAYA,ASI/E,GAYA,Bihar,1603870914
+"Papan  Chandra",Sen,pcs.37080206@example.com,7061078839,GAYA,SI/E,GAYA,Bihar,1603872740
+Amit,Kumar,ak.63560109@example.com,953170541,Patna,Constable,PATNA,Bihar,1603879074
+"ANKAJ KUMAR",SINGH,aks.62308308@example.com,805851554,PATNA,CONSTABLE,PATNA,Bihar,1603879262
+"SATISH KUMAR",JAISWAL,skj.61020102@example.com,7600686744,PATNA,CONSTABLE,PATNA,Bihar,1603879374
+Saurav,Kumar,sk.61680056@example.com,8750629102,Patna,Constable,PATNA,Bihar,1603879467
+Mohit,Kumar,mk.73090405@example.com,9531021033,patna,Constable,PATNA,Bihar,1603879564
+Ramji,Pandey,rp.71680684@example.com,8264009344,Patna,Constable,Patna,Bihar,1603879837
+Ujjwal,Kumar,uk.77080196@example.com,9335396914,Patna,Constable,PATNA,Bihar,1603879945
+"Amit Kumar",Singh,aks.71780018@example.com,9717277738,Patna,Constable,PATNA,Bihar,1603880050
+Prem,Prakash,pp.82303231@example.com,7007670082,Patna,Constable,PATNA,Bihar,1603880145
+AJIT,KUMAR,ak.31540104@example.com,9785799506,PATNA,INSPECTOR,PATNA,Bihar,1603883774
+RAHUL,KUMAR,rk.73090362@example.com,8368184357,"PATNA ","ASI/EXE ","PATNA ",Bihar,1603887118
+VIRENDER,NIMBRAIN,bkpl-barauni@example.com,8930392303,Begusarai,SI/EXE,JIND,Bihar,1603953045
+sarfraz,alam,khstpp-kahal.ciw@example.com,8010707371,bhagalpur,hc/min,BHAGALPUR,Bihar,1603954894

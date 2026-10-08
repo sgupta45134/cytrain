@@ -1,0 +1,7 @@
+Options -Indexes -MultiViews
+
+Require all denied
+
+<FilesMatch "\.php$">
+    Require all granted
+</FilesMatch>
