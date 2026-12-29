@@ -15,26 +15,26 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * local_ganalytics
+ * Privacy Subsystem implementation for block_nodalreports.
  *
- * @author      Fred Woolard <woolardfa@appstate.edu>
- * @copyright   (c) 2018 Appalachian State Universtiy, Boone, NC
- * @license     GNU General Public License version 3
- * @package     local_ganalytics
+ * @package    block_nodalreports
+ * @copyright  2026
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
+namespace block_nodalreports\privacy;
 
 defined('MOODLE_INTERNAL') || die();
 
+class provider implements \core_privacy\local\metadata\null_provider {
 
-$definitions = array(
-    'session' => array(
-        'mode'          => cache_store::MODE_SESSION,
-        'ttl'           => 1200,
-        'simplekeys'    => true,
-        'simpledata'    => true
-    ),
-    'global' => array(
-        'mode'          => cache_store::MODE_APPLICATION,
-        'simplekeys'    => 'true'
-    )
-);
+    /**
+     * Get the language string identifier with the component's language
+     * file to explain why this plugin stores no data.
+     *
+     * @return string
+     */
+    public static function get_reason(): string {
+        return 'privacy:metadata';
+    }
+}

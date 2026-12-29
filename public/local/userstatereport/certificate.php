@@ -10,31 +10,50 @@ require_login();
 $context = context_system::instance();
 require_capability('local/userstatereport:view', $context);
 
-// Initialize session filter storage for certificate report if not set
+$isadmin = is_siteadmin();
+$forcedtypeid = null;
+$forcedstateid = null;
+if (!$isadmin) {
+    $currenttype = local_userstatereport_get_current_user_type_id();
+    $forcedtypeid = ($currenttype > 0) ? $currenttype : -1;
+    $currentstate = local_userstatereport_get_current_user_state_id();
+    $forcedstateid = ($currentstate > 0) ? $currentstate : -999;
+}
+
+// Initialize session filter storage for certificate report if not set or enforce forced type/state
 if (!isset($SESSION->local_userstatereport_cert_filters)) {
     $SESSION->local_userstatereport_cert_filters = [
-        'typeofuserid' => 0,
-        'statesid' => 0,
+        'typeofuserid' => ($forcedtypeid !== null) ? $forcedtypeid : 0,
+        'statesid' => ($forcedstateid !== null) ? $forcedstateid : 0,
         'districtid' => 0,
         'departmentid' => 0,
         'startdate' => '',
         'enddate' => '',
         'email' => '',
         'mobile' => '',
+        'spabove' => -1,
     ];
+} else {
+    if ($forcedtypeid !== null) {
+        $SESSION->local_userstatereport_cert_filters['typeofuserid'] = $forcedtypeid;
+    }
+    if ($forcedstateid !== null) {
+        $SESSION->local_userstatereport_cert_filters['statesid'] = $forcedstateid;
+    }
 }
 
 // Reset filters if requested
 if (optional_param('reset', 0, PARAM_BOOL)) {
     $SESSION->local_userstatereport_cert_filters = [
-        'typeofuserid' => 0,
-        'statesid' => 0,
+        'typeofuserid' => ($forcedtypeid !== null) ? $forcedtypeid : 0,
+        'statesid' => ($forcedstateid !== null) ? $forcedstateid : 0,
         'districtid' => 0,
         'departmentid' => 0,
         'startdate' => '',
         'enddate' => '',
         'email' => '',
         'mobile' => '',
+        'spabove' => -1,
     ];
     redirect(new moodle_url('/local/userstatereport/certificate.php'));
 }
@@ -42,40 +61,43 @@ if (optional_param('reset', 0, PARAM_BOOL)) {
 // Process submitted filter values
 if ($_SERVER['REQUEST_METHOD'] === 'POST' || optional_param('filter_submitted', 0, PARAM_BOOL)) {
     $oldtype = (int) ($SESSION->local_userstatereport_cert_filters['typeofuserid'] ?? 0);
-    $newtype = optional_param('typeofuserid', 0, PARAM_INT);
+    $newtype = ($forcedtypeid !== null) ? $forcedtypeid : optional_param('typeofuserid', 0, PARAM_INT);
 
     if ($newtype !== $oldtype) {
         $SESSION->local_userstatereport_cert_filters = [
             'typeofuserid' => $newtype,
-            'statesid' => 0,
+            'statesid' => ($forcedstateid !== null) ? $forcedstateid : 0,
             'districtid' => 0,
             'departmentid' => 0,
             'startdate' => optional_param('startdate', (string)($SESSION->local_userstatereport_cert_filters['startdate'] ?? ''), PARAM_RAW),
             'enddate' => optional_param('enddate', (string)($SESSION->local_userstatereport_cert_filters['enddate'] ?? ''), PARAM_RAW),
             'email' => '',
             'mobile' => '',
+            'spabove' => optional_param('spabove', -1, PARAM_INT),
         ];
     } else {
         $SESSION->local_userstatereport_cert_filters['typeofuserid'] = $newtype;
-        $SESSION->local_userstatereport_cert_filters['statesid'] = optional_param('statesid', 0, PARAM_INT);
+        $SESSION->local_userstatereport_cert_filters['statesid'] = ($forcedstateid !== null) ? $forcedstateid : optional_param('statesid', 0, PARAM_INT);
         $SESSION->local_userstatereport_cert_filters['districtid'] = optional_param('districtid', 0, PARAM_INT);
         $SESSION->local_userstatereport_cert_filters['departmentid'] = optional_param('departmentid', 0, PARAM_INT);
         $SESSION->local_userstatereport_cert_filters['startdate'] = optional_param('startdate', '', PARAM_RAW);
         $SESSION->local_userstatereport_cert_filters['enddate'] = optional_param('enddate', '', PARAM_RAW);
         $SESSION->local_userstatereport_cert_filters['email'] = trim(optional_param('email', '', PARAM_RAW));
         $SESSION->local_userstatereport_cert_filters['mobile'] = trim(optional_param('mobile', '', PARAM_RAW));
+        $SESSION->local_userstatereport_cert_filters['spabove'] = optional_param('spabove', -1, PARAM_INT);
     }
 }
 
 // Read active filters from SESSION
-$typeofuserid = (int) ($SESSION->local_userstatereport_cert_filters['typeofuserid'] ?? 0);
-$statesid = (int) ($SESSION->local_userstatereport_cert_filters['statesid'] ?? 0);
+$typeofuserid = ($forcedtypeid !== null) ? $forcedtypeid : (int) ($SESSION->local_userstatereport_cert_filters['typeofuserid'] ?? 0);
+$statesid = ($forcedstateid !== null) ? $forcedstateid : (int) ($SESSION->local_userstatereport_cert_filters['statesid'] ?? 0);
 $districtid = (int) ($SESSION->local_userstatereport_cert_filters['districtid'] ?? 0);
 $departmentid = (int) ($SESSION->local_userstatereport_cert_filters['departmentid'] ?? 0);
 $startdate = (string) ($SESSION->local_userstatereport_cert_filters['startdate'] ?? '');
 $enddate = (string) ($SESSION->local_userstatereport_cert_filters['enddate'] ?? '');
 $email = (string) ($SESSION->local_userstatereport_cert_filters['email'] ?? '');
 $mobile = (string) ($SESSION->local_userstatereport_cert_filters['mobile'] ?? '');
+$spabove = (int) ($SESSION->local_userstatereport_cert_filters['spabove'] ?? -1);
 
 $page = optional_param('page', 0, PARAM_INT);
 $perpage = optional_param('perpage', 20, PARAM_INT);
@@ -91,8 +113,12 @@ $PAGE->set_heading(get_string('certificateissuedreport', 'local_userstatereport'
 $PAGE->requires->css('/local/userstatereport/styles.css');
 
 // Load dropdown filter options
-$user_types = local_userstatereport_get_types_of_user();
+$user_types = $isadmin ? local_userstatereport_get_types_of_user() : [];
 $states = local_userstatereport_get_states($typeofuserid);
+if ($statesid > 0 && !isset($states[$statesid]) && $forcedstateid === null) {
+    $statesid = 0;
+    $SESSION->local_userstatereport_cert_filters['statesid'] = 0;
+}
 $districts = ($statesid > 0) ? local_userstatereport_get_districts($statesid) : [];
 $departments = ($typeofuserid > 0) ? local_userstatereport_get_departments($typeofuserid) : [];
 
@@ -100,7 +126,7 @@ $has_departments = ($typeofuserid > 0 && !empty($departments));
 if (!$has_departments) {
     $departmentid = 0;
 }
-$has_districts = ($statesid > 0);
+$has_districts = ($statesid > 0 && !empty($districts));
 if (!$has_districts) {
     $districtid = 0;
     $SESSION->local_userstatereport_cert_filters['districtid'] = 0;
@@ -108,9 +134,21 @@ if (!$has_districts) {
 $col_class = 'col-md-3';
 
 // Fetch stats & data
-$stats = local_userstatereport_get_certificate_stats($typeofuserid, $statesid, $departmentid, $startdate, $enddate, $email, $mobile, $districtid);
-$totalrecords = local_userstatereport_count_certificate_report_data($typeofuserid, $statesid, $departmentid, $startdate, $enddate, $email, $mobile, $districtid);
-$records = local_userstatereport_get_certificate_report_data($typeofuserid, $statesid, $departmentid, $startdate, $enddate, $page, $perpage, $email, $mobile, $districtid);
+$isfiltered = (
+    ($isadmin && ($typeofuserid !== 0 || $statesid !== 0)) ||
+    $districtid !== 0 ||
+    $departmentid !== 0 ||
+    $startdate !== '' ||
+    $enddate !== '' ||
+    $email !== '' ||
+    $mobile !== '' ||
+    $spabove !== -1
+);
+
+$stats = local_userstatereport_get_certificate_stats($typeofuserid, $statesid, $departmentid, $startdate, $enddate, $email, $mobile, $districtid, $spabove);
+$totalrecords = local_userstatereport_count_certificate_report_data($typeofuserid, $statesid, $departmentid, $startdate, $enddate, $email, $mobile, $districtid, $spabove);
+$records = local_userstatereport_get_certificate_report_data($typeofuserid, $statesid, $departmentid, $startdate, $enddate, $page, $perpage, $email, $mobile, $districtid, $spabove);
+$filtereduserscount = $isfiltered ? $stats->filteredtotal : 0;
 
 echo $OUTPUT->header();
 echo local_userstatereport_render_tabs('certificate');
@@ -123,9 +161,9 @@ echo local_userstatereport_render_tabs('certificate');
             <div class="stat-label"><?php echo get_string('totalcertsissued', 'local_userstatereport'); ?></div>
             <div class="stat-value"><?php echo $stats->totalcertsissued; ?></div>
         </div>
-        <div class="stat-box stat-info">
-            <div class="stat-label"><?php echo get_string('filteredrecords', 'local_userstatereport'); ?></div>
-            <div class="stat-value"><?php echo $stats->filteredtotal; ?></div>
+        <div class="stat-box stat-warning">
+            <div class="stat-label"><?php echo get_string('filteredusers', 'local_userstatereport'); ?></div>
+            <div class="stat-value"><?php echo $filtereduserscount; ?></div>
         </div>
     </div>
 
@@ -136,6 +174,7 @@ echo local_userstatereport_render_tabs('certificate');
             <input type="hidden" name="filter_submitted" value="1">
             <div class="row align-items-end">
 
+                <?php if ($isadmin): ?>
                 <!-- 1. Type of User Filter -->
                 <div class="<?php echo $col_class; ?> mb-3">
                     <label
@@ -150,6 +189,9 @@ echo local_userstatereport_render_tabs('certificate');
                         <?php endforeach; ?>
                     </select>
                 </div>
+                <?php else: ?>
+                <input type="hidden" name="typeofuserid" value="<?php echo $typeofuserid; ?>">
+                <?php endif; ?>
 
                 <!-- 2. Department Filter (if applicable) -->
                 <?php if ($has_departments): ?>
@@ -170,6 +212,7 @@ echo local_userstatereport_render_tabs('certificate');
                     </div>
                 <?php endif; ?>
 
+                <?php if ($isadmin): ?>
                 <!-- 3. State Filter -->
                 <div class="<?php echo $col_class; ?> mb-3">
                     <label
@@ -186,6 +229,9 @@ echo local_userstatereport_render_tabs('certificate');
                         <?php endforeach; ?>
                     </select>
                 </div>
+                <?php else: ?>
+                <input type="hidden" name="statesid" value="<?php echo $statesid; ?>">
+                <?php endif; ?>
 
                 <!-- 4. District Filter (Mapped through State) -->
                 <?php if ($has_districts): ?>
@@ -233,6 +279,16 @@ echo local_userstatereport_render_tabs('certificate');
                         value="<?php echo s($enddate); ?>">
                 </div>
 
+                <!-- 8. SP and Above Filter -->
+                <div class="<?php echo $col_class; ?> mb-3">
+                    <label for="filter_spabove"><?php echo get_string('filterbyspabove', 'local_userstatereport'); ?></label>
+                    <select name="spabove" id="filter_spabove" class="custom-select form-control w-100">
+                        <option value="-1" <?php echo ($spabove === -1) ? 'selected' : ''; ?>><?php echo get_string('allspabove', 'local_userstatereport'); ?></option>
+                        <option value="1" <?php echo ($spabove === 1) ? 'selected' : ''; ?>><?php echo get_string('spabove_yes', 'local_userstatereport'); ?></option>
+                        <option value="0" <?php echo ($spabove === 0) ? 'selected' : ''; ?>><?php echo get_string('spabove_no', 'local_userstatereport'); ?></option>
+                    </select>
+                </div>
+
             </div>
 
             <!-- Action Buttons Row -->
@@ -255,8 +311,6 @@ echo local_userstatereport_render_tabs('certificate');
     <div class="userstatereport-card">
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h4 class="m-0"><?php echo get_string('certificateissuedreport', 'local_userstatereport'); ?></h4>
-            <span class="badge badge-secondary"><?php echo $totalrecords; ?>
-                <?php echo get_string('recordsfound', 'local_userstatereport'); ?></span>
         </div>
 
         <?php if (empty($records)): ?>
@@ -268,7 +322,7 @@ echo local_userstatereport_render_tabs('certificate');
                 <table class="table table-striped table-hover table-bordered userstatereport-table">
                     <thead>
                         <tr>
-                            <th>#</th>
+                            <th title="<?php echo get_string('serialnumber', 'local_userstatereport'); ?>"><?php echo get_string('serialno', 'local_userstatereport'); ?></th>
                             <th><?php echo get_string('userdetails', 'local_userstatereport'); ?></th>
                             <th><?php echo get_string('mobile', 'local_userstatereport'); ?></th>
                             <th><?php echo get_string('coursename', 'local_userstatereport'); ?></th>
@@ -278,6 +332,7 @@ echo local_userstatereport_render_tabs('certificate');
                             <th><?php echo get_string('state', 'local_userstatereport'); ?></th>
                             <th><?php echo get_string('district', 'local_userstatereport'); ?></th>
                             <th><?php echo get_string('posting', 'local_userstatereport'); ?></th>
+                            <th><?php echo get_string('spabove', 'local_userstatereport'); ?></th>
                             <th><?php echo get_string('completiondate', 'local_userstatereport'); ?></th>
                             <th><?php echo get_string('certissuedate', 'local_userstatereport'); ?></th>
                         </tr>
@@ -377,6 +432,7 @@ echo local_userstatereport_render_tabs('certificate');
                                 <td><?php echo $state_display; ?></td>
                                 <td><?php echo $dist_display; ?></td>
                                 <td><?php echo $post_display; ?></td>
+                                <td><?php echo local_userstatereport_format_spabove($row->spabove ?? null); ?></td>
                                 <td>
                                     <?php if ($comp_date !== '-'): ?>
                                         <span class="badge badge-success"><?php echo $comp_date; ?></span>

@@ -19,7 +19,7 @@ Options:
  -h, --help          Print this help
 
 CSV Headers:
- username,firstname,lastname,email,password,typeofuser,designation,state,district,posting
+ username,firstname,lastname,email,password,phone1,typeofuser,designation,state,district,posting,spabove
 
 Example:
  php local/userstatedata/cli/upload_users.php --file=users.csv
@@ -63,10 +63,11 @@ while (($row = fgetcsv($handle)) !== false) {
 
     $data = array_combine(array_slice($headers, 0, count($row)), array_map('trim', $row));
 
-    $username  = $data['username'] ?? '';
-    $email     = $data['email'] ?? '';
-    $firstname = $data['firstname'] ?? '';
-    $lastname  = $data['lastname'] ?? '';
+    $username  = trim($data['username'] ?? '');
+    $email     = preg_replace('/[\s\x{00a0}\x{200b}]+/u', '', (string)($data['email'] ?? ''));
+    $data['email'] = $email;
+    $firstname = trim($data['firstname'] ?? '');
+    $lastname  = trim($data['lastname'] ?? '');
     $password  = $data['password'] ?? 'Welcome@123';
 
     if (empty($username) || empty($email)) {
@@ -74,6 +75,25 @@ while (($row = fgetcsv($handle)) !== false) {
         $errors++;
         continue;
     }
+
+    // Mobile number validation (must start with 6, 7, 8, or 9 and have exactly 10 digits)
+    $rawmobile = '';
+    foreach (['phone1', 'mobile', 'phone', 'mobile_number', 'phonenumber', 'profile_field_phone1', 'profile_field_mobile'] as $mkey) {
+        if (isset($data[$mkey]) && trim((string)$data[$mkey]) !== '') {
+            $rawmobile = trim((string)$data[$mkey]);
+            break;
+        }
+    }
+
+    [$isvalidmobile, $cleanmobile, $mobileerr] = local_userstatedata_validate_mobile($rawmobile);
+    if (!$isvalidmobile) {
+        cli_writeln("Row {$row_count}: Skipped - {$mobileerr}");
+        $errors++;
+        continue;
+    }
+
+    $data['phone1'] = $cleanmobile;
+    $data['mobile'] = $cleanmobile;
 
     // Check existing user
     $user = $DB->get_record('user', ['username' => $username, 'mnethostid' => $CFG->mnet_localhost_id]);
@@ -84,6 +104,8 @@ while (($row = fgetcsv($handle)) !== false) {
     if ($user) {
         $user->firstname = $firstname ?: $user->firstname;
         $user->lastname  = $lastname ?: $user->lastname;
+        $user->email     = $email;
+        $user->phone1    = $cleanmobile;
         user_update_user($user, false, false);
         $updated++;
     } else {
@@ -96,6 +118,7 @@ while (($row = fgetcsv($handle)) !== false) {
         $user->confirmed = 1;
         $user->auth      = 'manual';
         $user->mnethostid = $CFG->mnet_localhost_id;
+        $user->phone1    = $cleanmobile;
 
         $user->id = user_create_user($user, false, false);
         $created++;

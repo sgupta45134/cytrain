@@ -15,22 +15,17 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * local_ganalytics
+ * Version details for block_nodalreports.
  *
- * @author      Fred Woolard <woolardfa@appstate.edu>
- * @copyright   (c) 2018 Appalachian State Universtiy, Boone, NC
- * @license     GNU General Public License version 3
- * @package     local_ganalytics
+ * @package    block_nodalreports
+ * @copyright  2026
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 defined('MOODLE_INTERNAL') || die();
 
-
-$plugin             = new stdClass();
-
-$plugin->version    = 2018052062;
-$plugin->requires   = 2018120300;
-$plugin->release    = "0.0.4 (Build 2019012900)";
-$plugin->component  = 'local_ganalytics';
-$plugin->cron       = 0;
-$plugin->maturity   = MATURITY_STABLE;
+$plugin->component = 'block_nodalreports';
+$plugin->version   = 2026110500;
+$plugin->requires  = 2022041900;
+$plugin->maturity  = MATURITY_STABLE;
+$plugin->release   = '1.0.0';

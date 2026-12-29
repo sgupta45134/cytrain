@@ -113,6 +113,7 @@
         <FIELD NAME="idtype" TYPE="char" LENGTH="50" NOTNULL="false" SEQUENCE="false" COMMENT="Selected ID type"/>
         <FIELD NAME="idnumber" TYPE="char" LENGTH="100" NOTNULL="false" SEQUENCE="false" COMMENT="ID Number value"/>
         <FIELD NAME="mobile" TYPE="char" LENGTH="20" NOTNULL="false" SEQUENCE="false" COMMENT="Mobile number"/>
+        <FIELD NAME="spabove" TYPE="int" LENGTH="4" NOTNULL="false" DEFAULT="0" SEQUENCE="false" COMMENT="1 if SP and above, 0 otherwise"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
 

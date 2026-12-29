@@ -31,10 +31,15 @@ class observer {
             self::process_user_profile_data($userid);
         }
 
-        // Ensure user is assigned to configured cohort(s) for their user type
+        // Ensure user is assigned to configured cohort(s) for their user type & SP and above
         $userstatedata = $DB->get_record('userstatedata_complete_data', ['userid' => $userid]);
-        if ($userstatedata && !empty($userstatedata->typeofuserid) && (int)$userstatedata->typeofuserid > 0) {
-            local_userstatedata_assign_user_to_type_cohorts($userid, (int)$userstatedata->typeofuserid);
+        if ($userstatedata) {
+            if (!empty($userstatedata->typeofuserid) && (int)$userstatedata->typeofuserid > 0) {
+                local_userstatedata_assign_user_to_type_cohorts($userid, (int)$userstatedata->typeofuserid);
+            }
+            if (isset($userstatedata->spabove)) {
+                local_userstatedata_sync_user_spabove_cohorts($userid, (int)$userstatedata->spabove);
+            }
         }
     }
 
@@ -95,7 +100,7 @@ class observer {
         $user->id = $userid;
         profile_load_data($user);
 
-        $fields = ['typeofuser', 'type_of_user', 'typeofuserid', 'user_type', 'usertype', 'designation', 'state', 'states', 'district', 'posting', 'department', 'idtype', 'idnumber', 'mobile'];
+        $fields = ['typeofuser', 'type_of_user', 'typeofuserid', 'user_type', 'usertype', 'designation', 'state', 'states', 'district', 'posting', 'department', 'idtype', 'idnumber', 'mobile', 'spabove'];
         foreach ($fields as $field) {
             $prop = 'profile_field_' . $field;
             if (isset($user->$prop) && $user->$prop !== '' && empty($rawdata[$field])) {
@@ -127,8 +132,13 @@ class observer {
 
         // Always check if user has saved state data and ensure cohort assignment
         $userstatedata = $DB->get_record('userstatedata_complete_data', ['userid' => $userid]);
-        if ($userstatedata && !empty($userstatedata->typeofuserid) && (int)$userstatedata->typeofuserid > 0) {
-            local_userstatedata_assign_user_to_type_cohorts($userid, (int)$userstatedata->typeofuserid);
+        if ($userstatedata) {
+            if (!empty($userstatedata->typeofuserid) && (int)$userstatedata->typeofuserid > 0) {
+                local_userstatedata_assign_user_to_type_cohorts($userid, (int)$userstatedata->typeofuserid);
+            }
+            if (isset($userstatedata->spabove)) {
+                local_userstatedata_sync_user_spabove_cohorts($userid, (int)$userstatedata->spabove);
+            }
         }
     }
 }

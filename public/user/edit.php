@@ -23,11 +23,11 @@
  */
 
 require_once('../config.php');
-require_once($CFG->libdir.'/gdlib.php');
-require_once($CFG->dirroot.'/user/edit_form.php');
-require_once($CFG->dirroot.'/user/editlib.php');
-require_once($CFG->dirroot.'/user/profile/lib.php');
-require_once($CFG->dirroot.'/user/lib.php');
+require_once($CFG->libdir . '/gdlib.php');
+require_once($CFG->dirroot . '/user/edit_form.php');
+require_once($CFG->dirroot . '/user/editlib.php');
+require_once($CFG->dirroot . '/user/profile/lib.php');
+require_once($CFG->dirroot . '/user/lib.php');
 
 $userid = optional_param('id', $USER->id, PARAM_INT);    // User id.
 $course = optional_param('course', SITEID, PARAM_INT);   // Course id (defaults to Site).
@@ -44,7 +44,7 @@ if ($course->id != SITEID) {
     require_login($course);
 } else if (!isloggedin()) {
     if (empty($SESSION->wantsurl)) {
-        $SESSION->wantsurl = $CFG->wwwroot.'/user/edit.php';
+        $SESSION->wantsurl = $CFG->wwwroot . '/user/edit.php';
     }
     redirect(get_login_url());
 } else {
@@ -97,7 +97,7 @@ if ($course->id == SITEID) {
 } else {
     $coursecontext = context_course::instance($course->id);   // Course context.
 }
-$systemcontext   = context_system::instance();
+$systemcontext = context_system::instance();
 $personalcontext = context_user::instance($user->id);
 
 // Check access control.
@@ -152,28 +152,31 @@ profile_load_data($user);
 
 // Prepare the editor and create form.
 $editoroptions = array(
-    'maxfiles'   => EDITOR_UNLIMITED_FILES,
-    'maxbytes'   => $CFG->maxbytes,
-    'trusttext'  => false,
+    'maxfiles' => EDITOR_UNLIMITED_FILES,
+    'maxbytes' => $CFG->maxbytes,
+    'trusttext' => false,
     'forcehttps' => false,
-    'context'    => $personalcontext
+    'context' => $personalcontext
 );
 
 $user = file_prepare_standard_editor($user, 'description', $editoroptions, $personalcontext, 'user', 'profile', 0);
 // Prepare filemanager draft area.
 $draftitemid = 0;
 $filemanagercontext = $editoroptions['context'];
-$filemanageroptions = array('maxbytes'       => $CFG->maxbytes,
-                             'subdirs'        => 0,
-                             'maxfiles'       => 1,
-                             'accepted_types' => 'optimised_image');
+$filemanageroptions = array(
+    'maxbytes' => $CFG->maxbytes,
+    'subdirs' => 0,
+    'maxfiles' => 1,
+    'accepted_types' => 'optimised_image'
+);
 file_prepare_draft_area($draftitemid, $filemanagercontext->id, 'user', 'newicon', 0, $filemanageroptions);
 $user->imagefile = $draftitemid;
 // Create form.
 $userform = new user_edit_form(new moodle_url($PAGE->url, array('returnto' => $returnto)), array(
     'editoroptions' => $editoroptions,
     'filemanageroptions' => $filemanageroptions,
-    'user' => $user));
+    'user' => $user
+));
 
 $emailchanged = false;
 
@@ -254,6 +257,14 @@ if ($userform->is_cancelled()) {
     // Save custom profile fields data.
     profile_save_data($usernew);
 
+    // Save extended user edit form data from plugins.
+    $callbacks = get_plugins_with_function('post_user_edit_requests');
+    foreach ($callbacks as $type => $plugins) {
+        foreach ($plugins as $plugin => $pluginfunction) {
+            $pluginfunction($usernew);
+        }
+    }
+
     // Trigger event.
     \core\event\user_updated::create_from_userid($user->id)->trigger();
 
@@ -288,7 +299,7 @@ if ($userform->is_cancelled()) {
 
     if ($USER->id == $user->id) {
         // Override old $USER session variable if needed.
-        foreach ((array)$user as $variable => $value) {
+        foreach ((array) $user as $variable => $value) {
             if ($variable === 'description' or $variable === 'password') {
                 // These are not set for security nad perf reasons.
                 continue;
@@ -312,8 +323,8 @@ if ($userform->is_cancelled()) {
 
 // Display page header.
 $streditmyprofile = get_string('editmyprofile');
-$strparticipants  = get_string('participants');
-$userfullname     = fullname($user, true);
+$strparticipants = get_string('participants');
+$userfullname = fullname($user, true);
 
 $PAGE->set_title("$course->shortname: $streditmyprofile");
 $PAGE->set_heading($userfullname);

@@ -34,6 +34,9 @@ if ($hassiteconfig) {
         get_string('usertypecohortheading_desc', 'local_userstatedata')
     ));
 
+    // Ensure SP and Above cohort exists so it is available in the cohort options list
+    $default_spabove_cohort_id = local_userstatedata_ensure_spabove_cohort();
+
     // Fetch all system/site cohorts from mdl_cohort table
     $cohorts = $DB->get_records('cohort', null, 'name ASC', 'id, name, idnumber');
 
@@ -65,6 +68,21 @@ if ($hassiteconfig) {
             ));
         }
     }
+
+    // Section for SP and Above Cohort Assignment
+    $settings->add(new admin_setting_heading(
+        'local_userstatedata/spabove_cohort_heading',
+        get_string('spabovecohortheading', 'local_userstatedata'),
+        get_string('spabovecohortheading_desc', 'local_userstatedata')
+    ));
+
+    $settings->add(new admin_setting_configmultiselect(
+        'local_userstatedata/sp_and_above_cohorts',
+        get_string('spabovecohorts', 'local_userstatedata'),
+        get_string('spabovecohorts_desc', 'local_userstatedata'),
+        $default_spabove_cohort_id > 0 ? [$default_spabove_cohort_id] : [],
+        $cohortoptions
+    ));
 
     // Section for Welcome Email Settings
     $settings->add(new admin_setting_heading(

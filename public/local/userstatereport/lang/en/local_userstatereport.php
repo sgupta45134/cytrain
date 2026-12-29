@@ -60,12 +60,14 @@ $string['filteredrecords'] = 'Filtered Records';
 $string['filteredusers'] = 'Filtered Users';
 
 // Data Table & CSV Headers
+$string['serialno'] = 'S.No.';
+$string['serialnumber'] = 'Serial Number';
 $string['userid'] = 'User ID';
 $string['username'] = 'Username';
 $string['fullname'] = 'Full Name';
 $string['email'] = 'Email';
 $string['mobile'] = 'Mobile Number';
-$string['registrationdate'] = 'Registration Date';
+$string['registrationdate'] = 'Registration Date & Time';
 $string['typeofuser'] = 'Type of User';
 $string['designation'] = 'Designation';
 $string['state'] = 'State / UT';
@@ -86,3 +88,20 @@ $string['notissued'] = 'Not Issued';
 $string['noresultssfound'] = 'No user records matching the filter criteria were found.';
 $string['norecordsfound'] = 'No records found matching the filter criteria.';
 $string['recordsfound'] = 'Records Found';
+
+// SP and Above
+$string['spabove'] = 'SP and Above';
+$string['creationtype'] = 'Creation Type';
+$string['creationtype_self'] = 'Self';
+$string['creationtype_manual'] = 'Manual';
+$string['createdby'] = 'Created By';
+$string['filterbycreatedby'] = 'Filter by Created By';
+$string['allcreatedby'] = 'All';
+$string['createdby_self'] = 'Self';
+$string['createdby_admin'] = 'I4C Admin';
+$string['createdby_nodal'] = 'State Nodal';
+$string['filterbyspabove'] = 'Filter by SP and Above';
+$string['allspabove'] = 'All (SP & Above / Others)';
+$string['spabove_yes'] = 'Yes (SP and Above)';
+$string['spabove_no'] = 'No';
+

@@ -23,15 +23,15 @@
  */
 
 require_once('../config.php');
-require_once($CFG->libdir.'/gdlib.php');
-require_once($CFG->libdir.'/adminlib.php');
-require_once($CFG->dirroot.'/user/editadvanced_form.php');
-require_once($CFG->dirroot.'/user/editlib.php');
-require_once($CFG->dirroot.'/user/profile/lib.php');
-require_once($CFG->dirroot.'/user/lib.php');
-require_once($CFG->dirroot.'/webservice/lib.php');
+require_once($CFG->libdir . '/gdlib.php');
+require_once($CFG->libdir . '/adminlib.php');
+require_once($CFG->dirroot . '/user/editadvanced_form.php');
+require_once($CFG->dirroot . '/user/editlib.php');
+require_once($CFG->dirroot . '/user/profile/lib.php');
+require_once($CFG->dirroot . '/user/lib.php');
+require_once($CFG->dirroot . '/webservice/lib.php');
 
-$id     = optional_param('id', $USER->id, PARAM_INT);    // User id; -1 if creating new user.
+$id = optional_param('id', $USER->id, PARAM_INT);    // User id; -1 if creating new user.
 $course = optional_param('course', SITEID, PARAM_INT);   // Course id (defaults to Site).
 $returnto = optional_param('returnto', null, PARAM_ALPHA);  // Code determining where to return to after save.
 
@@ -122,11 +122,11 @@ $user->interests = core_tag_tag::get_item_tags_array('core', 'user', $id);
 if ($user->id !== -1) {
     $usercontext = context_user::instance($user->id);
     $editoroptions = array(
-        'maxfiles'   => EDITOR_UNLIMITED_FILES,
-        'maxbytes'   => $CFG->maxbytes,
-        'trusttext'  => false,
+        'maxfiles' => EDITOR_UNLIMITED_FILES,
+        'maxbytes' => $CFG->maxbytes,
+        'trusttext' => false,
         'forcehttps' => false,
-        'context'    => $usercontext
+        'context' => $usercontext
     );
 
     $user = file_prepare_standard_editor($user, 'description', $editoroptions, $usercontext, 'user', 'profile', 0);
@@ -145,17 +145,20 @@ if ($user->id !== -1) {
 // Prepare filemanager draft area.
 $draftitemid = 0;
 $filemanagercontext = $editoroptions['context'];
-$filemanageroptions = array('maxbytes'       => $CFG->maxbytes,
-                             'subdirs'        => 0,
-                             'maxfiles'       => 1,
-                             'accepted_types' => 'optimised_image');
+$filemanageroptions = array(
+    'maxbytes' => $CFG->maxbytes,
+    'subdirs' => 0,
+    'maxfiles' => 1,
+    'accepted_types' => 'optimised_image'
+);
 file_prepare_draft_area($draftitemid, $filemanagercontext->id, 'user', 'newicon', 0, $filemanageroptions);
 $user->imagefile = $draftitemid;
 // Create form.
 $userform = new user_editadvanced_form(new moodle_url($PAGE->url, array('returnto' => $returnto)), array(
     'editoroptions' => $editoroptions,
     'filemanageroptions' => $filemanageroptions,
-    'user' => $user));
+    'user' => $user
+));
 
 
 // Deciding where to send the user back in most cases.
@@ -193,7 +196,7 @@ if ($userform->is_cancelled()) {
         unset($usernew->createpassword);
         $usernew = file_postupdate_standard_editor($usernew, 'description', $editoroptions, null, 'user', 'profile', null);
         $usernew->mnethostid = $CFG->mnet_localhost_id; // Always local user.
-        $usernew->confirmed  = 1;
+        $usernew->confirmed = 1;
         $usernew->timecreated = time();
         if ($authplugin->is_internal()) {
             if ($createpassword or empty($usernew->newpassword)) {
@@ -271,6 +274,14 @@ if ($userform->is_cancelled()) {
     // Save custom profile fields data.
     profile_save_data($usernew);
 
+    // Save extended user edit form data from plugins.
+    $callbacks = get_plugins_with_function('post_user_edit_requests');
+    foreach ($callbacks as $type => $plugins) {
+        foreach ($plugins as $plugin => $pluginfunction) {
+            $pluginfunction($usernew);
+        }
+    }
+
     // Reload from db.
     $usernew = $DB->get_record('user', array('id' => $usernew->id));
 
@@ -289,7 +300,7 @@ if ($userform->is_cancelled()) {
 
     if ($user->id == $USER->id) {
         // Override old $USER session variable.
-        foreach ((array)$usernew as $variable => $value) {
+        foreach ((array) $usernew as $variable => $value) {
             if ($variable === 'description' or $variable === 'password') {
                 // These are not set for security nad perf reasons.
                 continue;
@@ -351,9 +362,9 @@ if ($user->id == -1 or ($user->id != $USER->id)) {
     echo '<br />';
 } else {
     $streditmyprofile = get_string('editmyprofile');
-    $strparticipants  = get_string('participants');
-    $strnewuser       = get_string('newuser');
-    $userfullname     = fullname($user, true);
+    $strparticipants = get_string('participants');
+    $strnewuser = get_string('newuser');
+    $userfullname = fullname($user, true);
 
     $PAGE->set_title("$course->shortname: $streditmyprofile");
     $PAGE->set_heading($userfullname);

@@ -1,0 +1,44 @@
+.block_nodalreports .nodalreports-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.block_nodalreports .nodalreports-item + .nodalreports-item {
+    margin-top: 0.45rem;
+}
+
+.block_nodalreports .nodalreports-link {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.6rem 0.85rem;
+    border-radius: 8px;
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: #0f172a;
+    font-weight: 500;
+    font-size: 0.925rem;
+    text-decoration: none;
+    transition: all 0.18s ease-in-out;
+}
+
+.block_nodalreports .nodalreports-link:hover,
+.block_nodalreports .nodalreports-link:focus {
+    background-color: #0C629C;
+    border-color: #0C629C;
+    color: #ffffff;
+    text-decoration: none;
+}
+
+.block_nodalreports .nodalreports-icon {
+    width: 18px;
+    text-align: center;
+    color: #0C629C;
+    transition: color 0.18s ease-in-out;
+}
+
+.block_nodalreports .nodalreports-link:hover .nodalreports-icon,
+.block_nodalreports .nodalreports-link:focus .nodalreports-icon {
+    color: #ffffff;
+}

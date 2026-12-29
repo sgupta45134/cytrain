@@ -60,7 +60,9 @@ $string['usertypegroups'] = 'Cohort(s) for {$a}';
 $string['usertypegroups_desc'] = 'Select system cohort(s) to automatically assign to users with user type "{$a}".';
 $string['uploadusers'] = 'Upload Users (State Data)';
 $string['uploadusers_desc'] = 'Upload user accounts via CSV file and populate state data tables directly into userstatedata_complete_data.';
-$string['uploadusers_help'] = 'Select a CSV file containing user details and state data. Required fields: username, email. Optional fields: firstname, lastname, password, phone1, idtype, idnumber, typeofuser, department, designation, state, district, posting.';
+$string['uploadusers_help'] = 'Select a CSV file containing user details and state data. Required fields: username, email, phone1/mobile (10 digits starting with 6, 7, 8, or 9). Optional fields: firstname, lastname, password, idtype, idnumber, typeofuser, department, designation, state, district, posting, spabove (yes/no).';
+$string['missingmobile_upload'] = 'Missing mobile number. Mobile number must be 10 digits starting with 6, 7, 8, or 9.';
+$string['invalidmobile_upload'] = 'Invalid mobile number "{$a}". Mobile number must be 10 digits starting with 6, 7, 8, or 9.';
 $string['downloadsamplecsv'] = 'Download Sample CSV Template';
 $string['csvfile'] = 'CSV File';
 $string['updateexisting'] = 'Update Existing Users';
@@ -97,5 +99,15 @@ Thank you,
 
 
 
+
+
+$string['spabove'] = 'Are you SP and above?';
+$string['selectspabove'] = '-- Select --';
+$string['missingspabove'] = 'Please select whether you are SP and above.';
+$string['spabove_help'] = 'Select whether the user holds the rank of SP and above (Yes or No). If specified in the CSV, the row value will take precedence.';
+$string['spabovecohortheading'] = 'SP and Above Cohort Assignment Settings';
+$string['spabovecohortheading_desc'] = 'Select the system cohort(s) to automatically assign to users who are marked as SP and above.';
+$string['spabovecohorts'] = 'Cohort(s) for SP and Above';
+$string['spabovecohorts_desc'] = 'Select system cohort(s) to automatically assign to users who have "Are you SP and above?" set to Yes (via registration, user profile, or bulk upload). Users marked as No will be removed from these cohort(s).';
 
 

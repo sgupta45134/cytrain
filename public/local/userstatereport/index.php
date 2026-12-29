@@ -10,31 +10,52 @@ require_login();
 $context = context_system::instance();
 require_capability('local/userstatereport:view', $context);
 
-// Initialize session filter storage if not set
+$isadmin = is_siteadmin();
+$forcedtypeid = null;
+$forcedstateid = null;
+if (!$isadmin) {
+    $currenttype = local_userstatereport_get_current_user_type_id();
+    $forcedtypeid = ($currenttype > 0) ? $currenttype : -1;
+    $currentstate = local_userstatereport_get_current_user_state_id();
+    $forcedstateid = ($currentstate > 0) ? $currentstate : -999;
+}
+
+// Initialize session filter storage if not set or enforce forced type/state
 if (!isset($SESSION->local_userstatereport_filters)) {
     $SESSION->local_userstatereport_filters = [
-        'typeofuserid' => 0,
-        'statesid'     => 0,
+        'typeofuserid' => ($forcedtypeid !== null) ? $forcedtypeid : 0,
+        'statesid'     => ($forcedstateid !== null) ? $forcedstateid : 0,
         'districtid'   => 0,
         'departmentid' => 0,
         'startdate'    => '',
         'enddate'      => '',
         'email'        => '',
         'mobile'       => '',
+        'spabove'      => -1,
+        'createdby'    => '',
     ];
+} else {
+    if ($forcedtypeid !== null) {
+        $SESSION->local_userstatereport_filters['typeofuserid'] = $forcedtypeid;
+    }
+    if ($forcedstateid !== null) {
+        $SESSION->local_userstatereport_filters['statesid'] = $forcedstateid;
+    }
 }
 
 // Reset filters if requested
 if (optional_param('reset', 0, PARAM_BOOL)) {
     $SESSION->local_userstatereport_filters = [
-        'typeofuserid' => 0,
-        'statesid'     => 0,
+        'typeofuserid' => ($forcedtypeid !== null) ? $forcedtypeid : 0,
+        'statesid'     => ($forcedstateid !== null) ? $forcedstateid : 0,
         'districtid'   => 0,
         'departmentid' => 0,
         'startdate'    => '',
         'enddate'      => '',
         'email'        => '',
         'mobile'       => '',
+        'spabove'      => -1,
+        'createdby'    => '',
     ];
     redirect(new moodle_url('/local/userstatereport/index.php'));
 }
@@ -42,40 +63,50 @@ if (optional_param('reset', 0, PARAM_BOOL)) {
 // Process submitted filter values (POST or filter_submitted flag)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' || optional_param('filter_submitted', 0, PARAM_BOOL)) {
     $oldtype = (int)($SESSION->local_userstatereport_filters['typeofuserid'] ?? 0);
-    $newtype = optional_param('typeofuserid', 0, PARAM_INT);
+    $newtype = ($forcedtypeid !== null) ? $forcedtypeid : optional_param('typeofuserid', 0, PARAM_INT);
 
     if ($newtype !== $oldtype) {
         $SESSION->local_userstatereport_filters = [
             'typeofuserid' => $newtype,
-            'statesid'     => 0,
+            'statesid'     => ($forcedstateid !== null) ? $forcedstateid : 0,
             'districtid'   => 0,
             'departmentid' => 0,
             'startdate'    => optional_param('startdate', (string)($SESSION->local_userstatereport_filters['startdate'] ?? ''), PARAM_RAW),
             'enddate'      => optional_param('enddate', (string)($SESSION->local_userstatereport_filters['enddate'] ?? ''), PARAM_RAW),
             'email'        => '',
             'mobile'       => '',
+            'spabove'      => optional_param('spabove', -1, PARAM_INT),
+            'createdby'    => optional_param('createdby', '', PARAM_ALPHA),
         ];
     } else {
         $SESSION->local_userstatereport_filters['typeofuserid'] = $newtype;
-        $SESSION->local_userstatereport_filters['statesid']     = optional_param('statesid', 0, PARAM_INT);
+        $SESSION->local_userstatereport_filters['statesid']     = ($forcedstateid !== null) ? $forcedstateid : optional_param('statesid', 0, PARAM_INT);
         $SESSION->local_userstatereport_filters['districtid']   = optional_param('districtid', 0, PARAM_INT);
         $SESSION->local_userstatereport_filters['departmentid'] = optional_param('departmentid', 0, PARAM_INT);
         $SESSION->local_userstatereport_filters['startdate']    = optional_param('startdate', '', PARAM_RAW);
         $SESSION->local_userstatereport_filters['enddate']      = optional_param('enddate', '', PARAM_RAW);
         $SESSION->local_userstatereport_filters['email']        = trim(optional_param('email', '', PARAM_RAW));
         $SESSION->local_userstatereport_filters['mobile']       = trim(optional_param('mobile', '', PARAM_RAW));
+        $SESSION->local_userstatereport_filters['spabove']      = optional_param('spabove', -1, PARAM_INT);
+        $SESSION->local_userstatereport_filters['createdby']    = optional_param('createdby', '', PARAM_ALPHA);
     }
 }
 
 // Read active filters from SESSION
-$typeofuserid = (int)($SESSION->local_userstatereport_filters['typeofuserid'] ?? 0);
-$statesid     = (int)($SESSION->local_userstatereport_filters['statesid'] ?? 0);
+$typeofuserid = ($forcedtypeid !== null) ? $forcedtypeid : (int)($SESSION->local_userstatereport_filters['typeofuserid'] ?? 0);
+$statesid     = ($forcedstateid !== null) ? $forcedstateid : (int)($SESSION->local_userstatereport_filters['statesid'] ?? 0);
 $districtid   = (int)($SESSION->local_userstatereport_filters['districtid'] ?? 0);
 $departmentid = (int)($SESSION->local_userstatereport_filters['departmentid'] ?? 0);
 $startdate    = (string)($SESSION->local_userstatereport_filters['startdate'] ?? '');
 $enddate      = (string)($SESSION->local_userstatereport_filters['enddate'] ?? '');
 $email        = (string)($SESSION->local_userstatereport_filters['email'] ?? '');
 $mobile       = (string)($SESSION->local_userstatereport_filters['mobile'] ?? '');
+$spabove      = (int)($SESSION->local_userstatereport_filters['spabove'] ?? -1);
+$createdby    = (string)($SESSION->local_userstatereport_filters['createdby'] ?? '');
+if (!$isadmin && $createdby === 'admin') {
+    $createdby = '';
+    $SESSION->local_userstatereport_filters['createdby'] = '';
+}
 
 $page    = optional_param('page', 0, PARAM_INT);
 $perpage = optional_param('perpage', 20, PARAM_INT);
@@ -92,8 +123,12 @@ $PAGE->set_heading(get_string('userstatereport', 'local_userstatereport'));
 $PAGE->requires->css('/local/userstatereport/styles.css');
 
 // Load dropdown filter choices
-$user_types  = local_userstatereport_get_types_of_user();
+$user_types  = $isadmin ? local_userstatereport_get_types_of_user() : [];
 $states      = local_userstatereport_get_states($typeofuserid);
+if ($statesid > 0 && !isset($states[$statesid]) && $forcedstateid === null) {
+    $statesid = 0;
+    $SESSION->local_userstatereport_filters['statesid'] = 0;
+}
 $districts   = ($statesid > 0) ? local_userstatereport_get_districts($statesid) : [];
 $departments = ($typeofuserid > 0) ? local_userstatereport_get_departments($typeofuserid) : [];
 
@@ -101,7 +136,7 @@ $has_departments = ($typeofuserid > 0 && !empty($departments));
 if (!$has_departments) {
     $departmentid = 0;
 }
-$has_districts = ($statesid > 0);
+$has_districts = ($statesid > 0 && !empty($districts));
 if (!$has_districts) {
     $districtid = 0;
     $SESSION->local_userstatereport_filters['districtid'] = 0;
@@ -109,9 +144,22 @@ if (!$has_districts) {
 $col_class = 'col-md-3';
 
 // Fetch report stats and data
-$stats        = local_userstatereport_get_stats($typeofuserid, $statesid, $startdate, $enddate, $departmentid, $email, $mobile, $districtid);
-$totalrecords = local_userstatereport_count_report_data($typeofuserid, $statesid, $startdate, $enddate, $departmentid, $email, $mobile, $districtid);
-$records      = local_userstatereport_get_report_data($typeofuserid, $statesid, $startdate, $enddate, $page, $perpage, $departmentid, $email, $mobile, $districtid);
+$isfiltered = (
+    ($isadmin && ($typeofuserid !== 0 || $statesid !== 0)) ||
+    $districtid !== 0 ||
+    $departmentid !== 0 ||
+    $startdate !== '' ||
+    $enddate !== '' ||
+    $email !== '' ||
+    $mobile !== '' ||
+    $spabove !== -1 ||
+    $createdby !== ''
+);
+
+$stats        = local_userstatereport_get_stats($typeofuserid, $statesid, $startdate, $enddate, $departmentid, $email, $mobile, $districtid, $spabove, $createdby);
+$totalrecords = local_userstatereport_count_report_data($typeofuserid, $statesid, $startdate, $enddate, $departmentid, $email, $mobile, $districtid, $spabove, $createdby);
+$records      = local_userstatereport_get_report_data($typeofuserid, $statesid, $startdate, $enddate, $page, $perpage, $departmentid, $email, $mobile, $districtid, $spabove, $createdby);
+$filtereduserscount = $isfiltered ? $totalrecords : 0;
 
 echo $OUTPUT->header();
 echo local_userstatereport_render_tabs('users');
@@ -125,17 +173,9 @@ echo local_userstatereport_render_tabs('users');
             <div class="stat-label"><?php echo get_string('totalregisteredusers', 'local_userstatereport'); ?></div>
             <div class="stat-value"><?php echo $stats->totalusers; ?></div>
         </div>
-        <!-- <div class="stat-box stat-success">
-            <div class="stat-label"><?php echo get_string('userswithstatedata', 'local_userstatereport'); ?></div>
-            <div class="stat-value"><?php echo $stats->userswithstatedata; ?></div>
-        </div> -->
-        <div class="stat-box stat-info">
-            <div class="stat-label"><?php echo get_string('selectedtypeusers', 'local_userstatereport'); ?></div>
-            <div class="stat-value"><?php echo $stats->typeusers; ?></div>
-        </div>
         <div class="stat-box stat-warning">
             <div class="stat-label"><?php echo get_string('filteredusers', 'local_userstatereport'); ?></div>
-            <div class="stat-value"><?php echo $totalrecords; ?></div>
+            <div class="stat-value"><?php echo $filtereduserscount; ?></div>
         </div>
     </div>
 
@@ -145,6 +185,7 @@ echo local_userstatereport_render_tabs('users');
             <input type="hidden" name="sesskey" value="<?php echo sesskey(); ?>">
             <input type="hidden" name="filter_submitted" value="1">
             <div class="row align-items-end">
+                <?php if ($isadmin): ?>
                 <!-- 1. Type of User Dropdown Filter -->
                 <div class="<?php echo $col_class; ?> mb-3">
                     <label for="filter_typeofuserid"><?php echo get_string('filterbytypeofuser', 'local_userstatereport'); ?></label>
@@ -157,6 +198,9 @@ echo local_userstatereport_render_tabs('users');
                         <?php endforeach; ?>
                     </select>
                 </div>
+                <?php else: ?>
+                <input type="hidden" name="typeofuserid" value="<?php echo $typeofuserid; ?>">
+                <?php endif; ?>
 
                 <?php if ($has_departments): ?>
                 <!-- 2. Department Dropdown Filter -->
@@ -174,6 +218,7 @@ echo local_userstatereport_render_tabs('users');
                 </div>
                 <?php endif; ?>
 
+                <?php if ($isadmin): ?>
                 <!-- 3. State Dropdown Filter -->
                 <div class="<?php echo $col_class; ?> mb-3">
                     <label for="filter_statesid"><?php echo get_string('filterbystate', 'local_userstatereport'); ?></label>
@@ -187,6 +232,9 @@ echo local_userstatereport_render_tabs('users');
                         <option value="-1" <?php echo ($statesid == -1) ? 'selected' : ''; ?>><?php echo get_string('otherstate', 'local_userstatereport'); ?></option>
                     </select>
                 </div>
+                <?php else: ?>
+                <input type="hidden" name="statesid" value="<?php echo $statesid; ?>">
+                <?php endif; ?>
 
                 <?php if ($has_districts): ?>
                 <!-- 4. District Dropdown Filter (Mapped through State) -->
@@ -227,6 +275,29 @@ echo local_userstatereport_render_tabs('users');
                     <label for="filter_enddate"><?php echo get_string('enddate', 'local_userstatereport'); ?></label>
                     <input type="date" name="enddate" id="filter_enddate" class="form-control w-100" value="<?php echo s($enddate); ?>">
                 </div>
+
+                <!-- 9. SP and Above Filter -->
+                <div class="<?php echo $col_class; ?> mb-3">
+                    <label for="filter_spabove"><?php echo get_string('filterbyspabove', 'local_userstatereport'); ?></label>
+                    <select name="spabove" id="filter_spabove" class="custom-select form-control w-100">
+                        <option value="-1" <?php echo ($spabove === -1) ? 'selected' : ''; ?>><?php echo get_string('allspabove', 'local_userstatereport'); ?></option>
+                        <option value="1" <?php echo ($spabove === 1) ? 'selected' : ''; ?>><?php echo get_string('spabove_yes', 'local_userstatereport'); ?></option>
+                        <option value="0" <?php echo ($spabove === 0) ? 'selected' : ''; ?>><?php echo get_string('spabove_no', 'local_userstatereport'); ?></option>
+                    </select>
+                </div>
+
+                <!-- 10. Created By Filter -->
+                <div class="<?php echo $col_class; ?> mb-3">
+                    <label for="filter_createdby"><?php echo get_string('filterbycreatedby', 'local_userstatereport'); ?></label>
+                    <select name="createdby" id="filter_createdby" class="custom-select form-control w-100">
+                        <option value="" <?php echo ($createdby === '') ? 'selected' : ''; ?>><?php echo get_string('allcreatedby', 'local_userstatereport'); ?></option>
+                        <option value="self" <?php echo ($createdby === 'self') ? 'selected' : ''; ?>><?php echo get_string('createdby_self', 'local_userstatereport'); ?></option>
+                        <?php if ($isadmin): ?>
+                        <option value="admin" <?php echo ($createdby === 'admin') ? 'selected' : ''; ?>><?php echo get_string('createdby_admin', 'local_userstatereport'); ?></option>
+                        <?php endif; ?>
+                        <option value="nodal" <?php echo ($createdby === 'nodal') ? 'selected' : ''; ?>><?php echo get_string('createdby_nodal', 'local_userstatereport'); ?></option>
+                    </select>
+                </div>
             </div>
 
             <!-- Action Buttons Row -->
@@ -254,33 +325,51 @@ echo local_userstatereport_render_tabs('users');
             <table class="table table-striped table-hover userstatereport-table m-0">
                 <thead>
                     <tr>
-                        <th><?php echo get_string('userid', 'local_userstatereport'); ?></th>
+                        <th title="<?php echo get_string('serialnumber', 'local_userstatereport'); ?>"><?php echo get_string('serialno', 'local_userstatereport'); ?></th>
                         <th><?php echo get_string('fullname', 'local_userstatereport'); ?></th>
                         <th><?php echo get_string('email', 'local_userstatereport'); ?></th>
                         <th><?php echo get_string('mobile', 'local_userstatereport'); ?></th>
                         <th><?php echo get_string('registrationdate', 'local_userstatereport'); ?></th>
+                        <th><?php echo get_string('createdby', 'local_userstatereport'); ?></th>
                         <th><?php echo get_string('typeofuser', 'local_userstatereport'); ?></th>
                         <th><?php echo get_string('designation', 'local_userstatereport'); ?></th>
                         <th><?php echo get_string('state', 'local_userstatereport'); ?></th>
                         <th><?php echo get_string('district', 'local_userstatereport'); ?></th>
                         <th><?php echo get_string('posting', 'local_userstatereport'); ?></th>
                         <th><?php echo get_string('department', 'local_userstatereport'); ?></th>
+                        <th><?php echo get_string('spabove', 'local_userstatereport'); ?></th>
                     </tr>
                 </thead>
                 <tbody>
-                    <?php foreach ($records as $r): ?>
+                    <?php
+                    $index = $page * $perpage + 1;
+                    foreach ($records as $r):
+                    ?>
                         <?php
                         $userurl = new moodle_url('/user/profile.php', ['id' => $r->id]);
                         $userlink = html_writer::link($userurl, s(fullname($r)), ['target' => '_blank']);
-                        $regdate = userdate($r->timecreated, get_string('strftimedateshort', 'langconfig'));
+                        $regdate = !empty($r->timecreated) ? userdate($r->timecreated, get_string('strftimedatetime', 'langconfig')) : '-';
                         $mobile = !empty($r->mobile) ? $r->mobile : (!empty($r->phone1) ? $r->phone1 : '-');
                         ?>
                         <tr>
-                            <td><strong>#<?php echo $r->id; ?></strong></td>
+                            <td><?php echo $index++; ?></td>
                             <td><?php echo $userlink; ?> <small class="text-muted">(<?php echo s($r->username); ?>)</small></td>
                             <td><?php echo s($r->email); ?></td>
                             <td><?php echo s($mobile); ?></td>
                             <td><?php echo $regdate; ?></td>
+                            <td><?php
+                                $createdbylabel = local_userstatereport_get_created_by_label((int)$r->id, $r->createdby ?? null, $r->auth ?? '');
+                                $badgeclass = 'badge-secondary';
+                                if ($createdbylabel === 'Self') {
+                                    $badgeclass = 'badge-success';
+                                } else if ($createdbylabel === 'I4C Admin') {
+                                    $badgeclass = 'badge-primary';
+                                } else if ($createdbylabel === 'State Nodal') {
+                                    $badgeclass = 'badge-info';
+                                }
+                            ?>
+                                <span class="badge <?php echo $badgeclass; ?>"><?php echo s($createdbylabel); ?></span>
+                            </td>
                             <td><?php echo local_userstatereport_format_field_value($r->type_name, $r->typeofuserothervalue); ?>
                             </td>
                             <td><?php echo local_userstatereport_format_field_value($r->desig_name, $r->designationothervalue); ?>
@@ -293,6 +382,7 @@ echo local_userstatereport_render_tabs('users');
                             </td>
                             <td><?php echo local_userstatereport_format_field_value($r->dept_name ?? null, $r->departmentothervalue ?? null); ?>
                             </td>
+                            <td><?php echo local_userstatereport_format_spabove($r->spabove ?? null); ?></td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>

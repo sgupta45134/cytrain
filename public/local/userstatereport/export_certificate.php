@@ -8,15 +8,28 @@ require_login();
 require_capability('local/userstatereport:view', context_system::instance());
 
 // Retrieve active filter selections from SESSION for certificate report
-$typeofuserid = (int)($SESSION->local_userstatereport_cert_filters['typeofuserid'] ?? optional_param('typeofuserid', 0, PARAM_INT));
-$statesid     = (int)($SESSION->local_userstatereport_cert_filters['statesid'] ?? optional_param('statesid', 0, PARAM_INT));
+$isadmin = is_siteadmin();
+if (!$isadmin) {
+    $currenttype = local_userstatereport_get_current_user_type_id();
+    $typeofuserid = ($currenttype > 0) ? $currenttype : -1;
+    $currentstate = local_userstatereport_get_current_user_state_id();
+    $statesid = ($currentstate > 0) ? $currentstate : -999;
+} else {
+    $typeofuserid = (int)($SESSION->local_userstatereport_cert_filters['typeofuserid'] ?? optional_param('typeofuserid', 0, PARAM_INT));
+    $statesid     = (int)($SESSION->local_userstatereport_cert_filters['statesid'] ?? optional_param('statesid', 0, PARAM_INT));
+}
 $districtid   = (int)($SESSION->local_userstatereport_cert_filters['districtid'] ?? optional_param('districtid', 0, PARAM_INT));
 $departmentid = (int)($SESSION->local_userstatereport_cert_filters['departmentid'] ?? optional_param('departmentid', 0, PARAM_INT));
 $startdate    = (string)($SESSION->local_userstatereport_cert_filters['startdate'] ?? optional_param('startdate', '', PARAM_RAW));
 $enddate      = (string)($SESSION->local_userstatereport_cert_filters['enddate'] ?? optional_param('enddate', '', PARAM_RAW));
 $email        = (string)($SESSION->local_userstatereport_cert_filters['email'] ?? optional_param('email', '', PARAM_RAW));
 $mobile       = (string)($SESSION->local_userstatereport_cert_filters['mobile'] ?? optional_param('mobile', '', PARAM_RAW));
+$spabove      = (int)($SESSION->local_userstatereport_cert_filters['spabove'] ?? optional_param('spabove', -1, PARAM_INT));
 
+$states = local_userstatereport_get_states($typeofuserid);
+if ($statesid > 0 && !isset($states[$statesid])) {
+    $statesid = 0;
+}
 if ($typeofuserid <= 0 || empty(local_userstatereport_get_departments($typeofuserid))) {
     $departmentid = 0;
 }
@@ -44,7 +57,7 @@ fputs($output, "\xEF\xBB\xBF");
 
 // Header row
 fputcsv($output, [
-    get_string('userid', 'local_userstatereport'),
+    get_string('serialnumber', 'local_userstatereport'),
     get_string('username', 'local_userstatereport'),
     get_string('fullname', 'local_userstatereport'),
     get_string('email', 'local_userstatereport'),
@@ -56,6 +69,7 @@ fputcsv($output, [
     get_string('state', 'local_userstatereport'),
     get_string('district', 'local_userstatereport'),
     get_string('posting', 'local_userstatereport'),
+    get_string('spabove', 'local_userstatereport'),
     get_string('completiondate', 'local_userstatereport'),
     get_string('certissuedate', 'local_userstatereport'),
     get_string('certcode', 'local_userstatereport'),
@@ -69,11 +83,13 @@ fputcsv($output, [
     $enddate,
     $email,
     $mobile,
-    $districtid
+    $districtid,
+    $spabove
 );
 
 $records = $DB->get_recordset_sql($sql, $params);
 
+$sno = 1;
 foreach ($records as $r) {
     $fullname = fullname($r);
     $coursename = local_userstatereport_filter_english_name($r->coursename);
@@ -84,13 +100,14 @@ foreach ($records as $r) {
     $state = local_userstatereport_filter_english_name(!empty($r->state_name) ? $r->state_name : (!empty($r->statesothervalue) ? $r->statesothervalue : ''));
     $district = local_userstatereport_filter_english_name(!empty($r->dist_name) ? $r->dist_name : (!empty($r->districtothervalue) ? $r->districtothervalue : ''));
     $posting = local_userstatereport_filter_english_name(!empty($r->post_name) ? $r->post_name : (!empty($r->postingothervalue) ? $r->postingothervalue : ''));
+    $spabove_val = (!empty($r->spabove) && (int)$r->spabove === 1) ? 'Yes' : 'No';
 
     $compdate = !empty($r->course_timecompleted) ? userdate($r->course_timecompleted, get_string('strftimedatetime', 'langconfig')) : '';
     $certdate = !empty($r->cert_timecreated) ? userdate($r->cert_timecreated, get_string('strftimedatetime', 'langconfig')) : '';
     $certcode = !empty($r->cert_code) ? $r->cert_code : '';
 
     fputcsv($output, [
-        $r->userid,
+        $sno++,
         $r->username,
         $fullname,
         $r->email,
@@ -102,6 +119,7 @@ foreach ($records as $r) {
         $state,
         $district,
         $posting,
+        $spabove_val,
         $compdate,
         $certdate,
         $certcode,

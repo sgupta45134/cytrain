@@ -9,19 +9,18 @@ require_capability('local/userstatedata:view', context_system::instance());
 
 $PAGE->set_url(new moodle_url('/local/userstatedata/index.php'));
 $PAGE->set_context(context_system::instance());
-$PAGE->set_title(get_string('pluginname', 'local_userstatedata'));
-$PAGE->set_heading(get_string('pluginname', 'local_userstatedata'));
+$PAGE->set_title(get_string('pluginname', 'userstatedata'));
+$PAGE->set_heading(get_string('pluginname', 'userstatedata'));
 
 echo $OUTPUT->header();
 
 $tables = [
-    'local_userstatedata_type_of_user'    => 'type_of_user',
-    'local_userstatedata_designation'     => 'designation',
-    'local_userstatedata_states'          => 'states',
-    'local_userstatedata_district'        => 'district',
-    'local_userstatedata_posting'         => 'posting',
-    'local_userstatedata_department'      => 'department',
-    'local_userstatedata_user_state_data' => 'user_state_data',
+    'userstatedata_type_of_user' => 'type_of_user',
+    'userstatedata_designation' => 'designation',
+    'userstatedata_states' => 'states',
+    'userstatedata_district' => 'district',
+    'userstatedata_posting' => 'posting',
+    'userstatedata_department' => 'department',
 ];
 
 echo html_writer::tag('h3', 'Table status');

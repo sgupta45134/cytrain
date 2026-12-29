@@ -15,30 +15,27 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * local_ganalytics
+ * Form for editing block_nodalreports instances.
  *
- * @author      Fred Woolard <woolardfa@appstate.edu>
- * @copyright   (c) 2018 Appalachian State Universtiy, Boone, NC
- * @license     GNU General Public License version 3
- * @package     local_ganalytics
+ * @package    block_nodalreports
+ * @copyright  2026
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-
-namespace local_ganalytics\metric;
 
 defined('MOODLE_INTERNAL') || die();
 
-
-/**
- * Interface used by each custom_metric_n class.
- */
-interface custom_metric
-{
+class block_nodalreports_edit_form extends block_edit_form {
 
     /**
-     * Returns the value for custom_metric_n
+     * Block-specific configuration fields.
      *
-     * @return int The custom_metric_n value
+     * @param MoodleQuickForm $mform
      */
-    public static function get_metric_value() : int;
+    protected function specific_definition($mform) {
+        $mform->addElement('header', 'configheader', get_string('blocksettings', 'block'));
 
+        $mform->addElement('text', 'config_title', get_string('blocktitle', 'block_nodalreports'));
+        $mform->setType('config_title', PARAM_TEXT);
+        $mform->setDefault('config_title', get_string('pluginname', 'block_nodalreports'));
+    }
 }

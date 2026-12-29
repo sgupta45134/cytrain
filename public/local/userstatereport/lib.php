@@ -15,6 +15,112 @@ function local_userstatereport_get_types_of_user(): array
 }
 
 /**
+ * Get current user's type of user ID.
+ *
+ * @param int $userid
+ * @return int Returns typeofuserid if found, 0 otherwise.
+ */
+function local_userstatereport_get_current_user_type_id(int $userid = 0): int
+{
+    global $USER, $DB;
+
+    if ($userid <= 0) {
+        $userid = (int)$USER->id;
+    }
+    if ($userid <= 0) {
+        return 0;
+    }
+
+    // 1. Query userstatedata_complete_data
+    $statedata = $DB->get_record('userstatedata_complete_data', ['userid' => $userid], 'typeofuserid');
+    if ($statedata && !empty($statedata->typeofuserid)) {
+        return (int)$statedata->typeofuserid;
+    }
+
+    // 2. Query user profile fields if available
+    $sql = "SELECT d.data, f.datatype, f.param1
+              FROM {user_info_data} d
+              JOIN {user_info_field} f ON f.id = d.fieldid
+             WHERE d.userid = :userid
+               AND f.shortname IN ('typeofuser', 'type_of_user', 'typeofuserid', 'user_type', 'usertype', 'type_of_user_id')
+               AND d.data IS NOT NULL AND d.data != ''";
+    $infodata = $DB->get_records_sql($sql, ['userid' => $userid]);
+    if (!empty($infodata)) {
+        $info = reset($infodata);
+        $val = trim($info->data);
+        if ($info->datatype === 'menu' && is_numeric($val) && !empty($info->param1)) {
+            $options = explode("\n", $info->param1);
+            $idx = (int)$val;
+            if (isset($options[$idx])) {
+                $val = trim($options[$idx]);
+            }
+        }
+        if (is_numeric($val) && (int)$val > 0) {
+            return (int)$val;
+        }
+        $typeobj = $DB->get_record('userstatedata_type_of_user', ['type' => $val], 'id');
+        if ($typeobj) {
+            return (int)$typeobj->id;
+        }
+    }
+
+    return 0;
+}
+
+/**
+ * Get current user's state ID.
+ *
+ * @param int $userid
+ * @return int Returns statesid if found, 0 otherwise.
+ */
+function local_userstatereport_get_current_user_state_id(int $userid = 0): int
+{
+    global $USER, $DB;
+
+    if ($userid <= 0) {
+        $userid = (int)$USER->id;
+    }
+    if ($userid <= 0) {
+        return 0;
+    }
+
+    // 1. Query userstatedata_complete_data
+    $statedata = $DB->get_record('userstatedata_complete_data', ['userid' => $userid], 'statesid');
+    if ($statedata && !empty($statedata->statesid)) {
+        return (int)$statedata->statesid;
+    }
+
+    // 2. Query user profile fields if available
+    $sql = "SELECT d.data, f.datatype, f.param1
+              FROM {user_info_data} d
+              JOIN {user_info_field} f ON f.id = d.fieldid
+             WHERE d.userid = :userid
+               AND f.shortname IN ('state', 'states', 'statesid', 'state_id')
+               AND d.data IS NOT NULL AND d.data != ''";
+    $infodata = $DB->get_records_sql($sql, ['userid' => $userid]);
+    if (!empty($infodata)) {
+        $info = reset($infodata);
+        $val = trim($info->data);
+        if ($info->datatype === 'menu' && is_numeric($val) && !empty($info->param1)) {
+            $options = explode("\n", $info->param1);
+            $idx = (int)$val;
+            if (isset($options[$idx])) {
+                $val = trim($options[$idx]);
+            }
+        }
+        if (is_numeric($val) && (int)$val > 0) {
+            return (int)$val;
+        }
+        $stateobj = $DB->get_record('userstatedata_states', ['name' => $val], 'id');
+        if ($stateobj) {
+            return (int)$stateobj->id;
+        }
+    }
+
+    return 0;
+}
+
+/**
  * Get state records for filter dropdown, optionally filtered by type of user.
  *
  * @param int $typeofuserid
@@ -28,6 +134,10 @@ function local_userstatereport_get_states(int $typeofuserid = 0): array
         if (!empty($states)) {
             return $states;
         }
+    }
+    $states = $DB->get_records('userstatedata_states', ['typeofuserid' => 1], 'name ASC');
+    if (!empty($states)) {
+        return $states;
     }
     return $DB->get_records('userstatedata_states', null, 'name ASC');
 }
@@ -97,7 +207,9 @@ function local_userstatereport_build_where_sql(
     int $departmentid = 0,
     string $email = '',
     string $mobile = '',
-    int $districtid = 0
+    int $districtid = 0,
+    int $spabove = -1,
+    string $createdby = ''
 ): array {
     $where = ["u.deleted = 0", "u.id > 1"];
     $params = [];
@@ -105,6 +217,8 @@ function local_userstatereport_build_where_sql(
     if ($typeofuserid > 0) {
         $where[] = "cd.typeofuserid = :typeofuserid";
         $params['typeofuserid'] = $typeofuserid;
+    } else if ($typeofuserid < 0) {
+        $where[] = "1 = 2";
     }
 
     if ($statesid > 0) {
@@ -112,6 +226,8 @@ function local_userstatereport_build_where_sql(
         $params['statesid'] = $statesid;
     } else if ($statesid == -1) {
         $where[] = "(cd.statesid = 0 OR (cd.statesothervalue IS NOT NULL AND cd.statesothervalue != ''))";
+    } else if ($statesid < -1) {
+        $where[] = "1 = 2";
     }
 
     if ($districtid > 0) {
@@ -126,6 +242,20 @@ function local_userstatereport_build_where_sql(
         $params['deptid'] = $departmentid;
     } else if ($departmentid == -1) {
         $where[] = "(cd.departmentid = 0 OR (cd.departmentothervalue IS NOT NULL AND cd.departmentothervalue != ''))";
+    }
+
+    if ($spabove === 1) {
+        $where[] = "cd.spabove = 1";
+    } else if ($spabove === 0) {
+        $where[] = "(cd.spabove = 0 OR cd.spabove IS NULL)";
+    }
+
+    if ($createdby === 'self') {
+        $where[] = "((cd.createdby > 0 AND cd.createdby = u.id) OR ((cd.createdby IS NULL OR cd.createdby = 0) AND u.auth IS NOT NULL AND u.auth != '' AND u.auth != 'manual'))";
+    } else if ($createdby === 'nodal') {
+        $where[] = "(cd.createdby > 0 AND cd.createdby != u.id AND cd.createdby IN (SELECT DISTINCT ra.userid FROM {role_assignments} ra JOIN {role} r ON r.id = ra.roleid WHERE LOWER(r.shortname) = 'nodal'))";
+    } else if ($createdby === 'admin') {
+        $where[] = "((cd.createdby > 0 AND cd.createdby != u.id AND cd.createdby NOT IN (SELECT DISTINCT ra.userid FROM {role_assignments} ra JOIN {role} r ON r.id = ra.roleid WHERE LOWER(r.shortname) = 'nodal')) OR ((cd.createdby IS NULL OR cd.createdby = 0) AND (u.auth IS NULL OR u.auth = '' OR u.auth = 'manual')))";
     }
 
     if ($email !== '') {
@@ -183,6 +313,7 @@ function local_userstatereport_build_where_sql(
  * @param string $email Filter by user email
  * @param string $mobile Filter by mobile number
  * @param int $districtid Filter by district ID
+ * @param int $spabove Filter by SP and Above (1=Yes, 0=No, -1=All)
  * @return array [$sql, $params]
  */
 function local_userstatereport_build_report_sql(
@@ -193,11 +324,13 @@ function local_userstatereport_build_report_sql(
     int $departmentid = 0,
     string $email = '',
     string $mobile = '',
-    int $districtid = 0
+    int $districtid = 0,
+    int $spabove = -1,
+    string $createdby = ''
 ): array {
-    [$whereclause, $params] = local_userstatereport_build_where_sql($typeofuserid, $statesid, $startdate, $enddate, $departmentid, $email, $mobile, $districtid);
+    [$whereclause, $params] = local_userstatereport_build_where_sql($typeofuserid, $statesid, $startdate, $enddate, $departmentid, $email, $mobile, $districtid, $spabove, $createdby);
 
-    $sql = "SELECT u.id, u.username, u.firstname, u.lastname, u.email, u.phone1, u.timecreated,
+    $sql = "SELECT u.id, u.username, u.firstname, u.lastname, u.email, u.phone1, u.timecreated, u.auth,
                    cd.id AS data_id, cd.typeofuserid, cd.typeofuserothervalue,
                    cd.designationid, cd.designationothervalue,
                    cd.statesid, cd.statesothervalue,
@@ -205,6 +338,8 @@ function local_userstatereport_build_report_sql(
                    cd.postingid, cd.postingothervalue,
                    cd.departmentid, cd.departmentothervalue,
                    cd.mobile,
+                   cd.spabove,
+                   cd.createdby,
                    tu.type AS type_name,
                    des.name AS desig_name,
                    st.name AS state_name,
@@ -238,6 +373,7 @@ function local_userstatereport_build_report_sql(
  * @param string $email
  * @param string $mobile
  * @param int $districtid
+ * @param int $spabove
  * @return array
  */
 function local_userstatereport_get_report_data(
@@ -250,10 +386,12 @@ function local_userstatereport_get_report_data(
     int $departmentid = 0,
     string $email = '',
     string $mobile = '',
-    int $districtid = 0
+    int $districtid = 0,
+    int $spabove = -1,
+    string $createdby = ''
 ): array {
     global $DB;
-    [$sql, $params] = local_userstatereport_build_report_sql($typeofuserid, $statesid, $startdate, $enddate, $departmentid, $email, $mobile, $districtid);
+    [$sql, $params] = local_userstatereport_build_report_sql($typeofuserid, $statesid, $startdate, $enddate, $departmentid, $email, $mobile, $districtid, $spabove, $createdby);
     return $DB->get_records_sql($sql, $params, $page * $perpage, $perpage);
 }
 
@@ -268,6 +406,8 @@ function local_userstatereport_get_report_data(
  * @param string $email
  * @param string $mobile
  * @param int $districtid
+ * @param int $spabove
+ * @param string $createdby
  * @return int
  */
 function local_userstatereport_count_report_data(
@@ -278,11 +418,13 @@ function local_userstatereport_count_report_data(
     int $departmentid = 0,
     string $email = '',
     string $mobile = '',
-    int $districtid = 0
+    int $districtid = 0,
+    int $spabove = -1,
+    string $createdby = ''
 ): int {
     global $DB;
 
-    [$whereclause, $params] = local_userstatereport_build_where_sql($typeofuserid, $statesid, $startdate, $enddate, $departmentid, $email, $mobile, $districtid);
+    [$whereclause, $params] = local_userstatereport_build_where_sql($typeofuserid, $statesid, $startdate, $enddate, $departmentid, $email, $mobile, $districtid, $spabove, $createdby);
 
     $sql = "SELECT COUNT(u.id)
               FROM {user} u
@@ -303,6 +445,8 @@ function local_userstatereport_count_report_data(
  * @param string $email
  * @param string $mobile
  * @param int $districtid
+ * @param int $spabove
+ * @param string $createdby
  * @return stdClass
  */
 function local_userstatereport_get_stats(
@@ -313,7 +457,9 @@ function local_userstatereport_get_stats(
     int $departmentid = 0,
     string $email = '',
     string $mobile = '',
-    int $districtid = 0
+    int $districtid = 0,
+    int $spabove = -1,
+    string $createdby = ''
 ): stdClass {
     global $DB;
 
@@ -323,8 +469,20 @@ function local_userstatereport_get_stats(
 
     if ($typeofuserid > 0) {
         $stats->typeusers = $DB->count_records('userstatedata_complete_data', ['typeofuserid' => $typeofuserid]);
+    } else if ($typeofuserid < 0) {
+        $stats->typeusers = 0;
     } else {
         $stats->typeusers = $stats->userswithstatedata;
+    }
+
+    if (!is_siteadmin()) {
+        if ($typeofuserid > 0 && $statesid > 0) {
+            $nodaltotal = local_userstatereport_count_report_data($typeofuserid, $statesid);
+        } else {
+            $nodaltotal = 0;
+        }
+        $stats->totalusers = $nodaltotal;
+        $stats->userswithstatedata = $nodaltotal;
     }
 
     if ($statesid > 0) {
@@ -333,9 +491,28 @@ function local_userstatereport_get_stats(
         $stats->stateusers = $stats->userswithstatedata;
     }
 
-    $stats->filteredtotal = local_userstatereport_count_report_data($typeofuserid, $statesid, $startdate, $enddate, $departmentid, $email, $mobile, $districtid);
+    $stats->filteredtotal = local_userstatereport_count_report_data($typeofuserid, $statesid, $startdate, $enddate, $departmentid, $email, $mobile, $districtid, $spabove, $createdby);
 
     return $stats;
+}
+
+/**
+ * Format SP and Above value for HTML table display.
+ *
+ * @param mixed $spabove
+ * @return string HTML
+ */
+function local_userstatereport_format_spabove($spabove): string
+{
+    if ($spabove !== null && (string)$spabove !== '') {
+        $val = (int)$spabove;
+        if ($val === 1) {
+            return '<span class="badge badge-success">' . get_string('yes') . '</span>';
+        } else {
+            return '<span class="text-muted">' . get_string('no') . '</span>';
+        }
+    }
+    return '<span class="text-muted">' . get_string('no') . '</span>';
 }
 
 /**
@@ -506,6 +683,8 @@ function local_userstatereport_build_course_where_sql(
     if ($typeofuserid > 0) {
         $where[] = "cd.typeofuserid = :typeofuserid";
         $params['typeofuserid'] = $typeofuserid;
+    } else if ($typeofuserid < 0) {
+        $where[] = "1 = 2";
     }
 
     if ($statesid > 0) {
@@ -513,6 +692,8 @@ function local_userstatereport_build_course_where_sql(
         $params['statesid'] = $statesid;
     } else if ($statesid == -1) {
         $where[] = "(cd.statesid = 0 OR (cd.statesothervalue IS NOT NULL AND cd.statesothervalue != ''))";
+    } else if ($statesid < -1) {
+        $where[] = "1 = 2";
     }
 
     if ($districtid > 0) {
@@ -527,6 +708,12 @@ function local_userstatereport_build_course_where_sql(
         $params['deptid'] = $departmentid;
     } else if ($departmentid == -1) {
         $where[] = "(cd.departmentid = 0 OR (cd.departmentothervalue IS NOT NULL AND cd.departmentothervalue != ''))";
+    }
+
+    if ($spabove === 1) {
+        $where[] = "cd.spabove = 1";
+    } else if ($spabove === 0) {
+        $where[] = "(cd.spabove = 0 OR cd.spabove IS NULL)";
     }
 
     if ($email !== '') {
@@ -585,6 +772,7 @@ function local_userstatereport_build_course_where_sql(
  * @param string $email
  * @param string $mobile
  * @param int $districtid
+ * @param int $spabove
  * @return array [$sql, $params]
  */
 function local_userstatereport_build_course_report_sql(
@@ -597,7 +785,8 @@ function local_userstatereport_build_course_report_sql(
     string $enddate = '',
     string $email = '',
     string $mobile = '',
-    int $districtid = 0
+    int $districtid = 0,
+    int $spabove = -1
 ): array {
     [$whereclause, $params] = local_userstatereport_build_course_where_sql(
         $courseid,
@@ -609,7 +798,8 @@ function local_userstatereport_build_course_report_sql(
         $enddate,
         $email,
         $mobile,
-        $districtid
+        $districtid,
+        $spabove
     );
 
     $sql = "SELECT CONCAT(u.id, '_', c.id) AS unique_id,
@@ -624,6 +814,7 @@ function local_userstatereport_build_course_report_sql(
                    cd.postingid, cd.postingothervalue,
                    cd.departmentid, cd.departmentothervalue,
                    cd.mobile,
+                   cd.spabove,
                    tu.type AS type_name,
                    des.name AS desig_name,
                    st.name AS state_name,
@@ -663,6 +854,7 @@ function local_userstatereport_build_course_report_sql(
  * @param string $email
  * @param string $mobile
  * @param int $districtid
+ * @param int $spabove
  * @return array
  */
 function local_userstatereport_get_course_report_data(
@@ -677,7 +869,8 @@ function local_userstatereport_get_course_report_data(
     int $perpage = 20,
     string $email = '',
     string $mobile = '',
-    int $districtid = 0
+    int $districtid = 0,
+    int $spabove = -1
 ): array {
     global $DB;
     [$sql, $params] = local_userstatereport_build_course_report_sql(
@@ -690,7 +883,8 @@ function local_userstatereport_get_course_report_data(
         $enddate,
         $email,
         $mobile,
-        $districtid
+        $districtid,
+        $spabove
     );
     return $DB->get_records_sql($sql, $params, $page * $perpage, $perpage);
 }
@@ -708,6 +902,7 @@ function local_userstatereport_get_course_report_data(
  * @param string $email
  * @param string $mobile
  * @param int $districtid
+ * @param int $spabove
  * @return int
  */
 function local_userstatereport_count_course_report_data(
@@ -720,7 +915,8 @@ function local_userstatereport_count_course_report_data(
     string $enddate = '',
     string $email = '',
     string $mobile = '',
-    int $districtid = 0
+    int $districtid = 0,
+    int $spabove = -1
 ): int {
     global $DB;
 
@@ -734,7 +930,8 @@ function local_userstatereport_count_course_report_data(
         $enddate,
         $email,
         $mobile,
-        $districtid
+        $districtid,
+        $spabove
     );
 
     $sql = "SELECT COUNT(*)
@@ -762,6 +959,7 @@ function local_userstatereport_count_course_report_data(
  * @param string $email
  * @param string $mobile
  * @param int $districtid
+ * @param int $spabove
  * @return stdClass
  */
 function local_userstatereport_get_course_stats(
@@ -774,13 +972,24 @@ function local_userstatereport_get_course_stats(
     string $enddate = '',
     string $email = '',
     string $mobile = '',
-    int $districtid = 0
+    int $districtid = 0,
+    int $spabove = -1
 ): stdClass {
     global $DB;
 
     $stats = new stdClass();
-    $stats->totalcompletions = $DB->count_records_select('course_completions', 'timecompleted > 0');
-    $stats->totalcertsissued = $DB->count_records('customcert_issues');
+    if (!is_siteadmin()) {
+        if ($typeofuserid > 0 && $statesid > 0) {
+            $stats->totalcompletions = local_userstatereport_count_course_report_data(0, $typeofuserid, $statesid, 0, 1);
+            $stats->totalcertsissued = local_userstatereport_count_course_report_data(0, $typeofuserid, $statesid, 0, 2);
+        } else {
+            $stats->totalcompletions = 0;
+            $stats->totalcertsissued = 0;
+        }
+    } else {
+        $stats->totalcompletions = $DB->count_records_select('course_completions', 'timecompleted > 0');
+        $stats->totalcertsissued = $DB->count_records('customcert_issues');
+    }
 
     $stats->filteredtotal = local_userstatereport_count_course_report_data(
         $courseid,
@@ -792,7 +1001,8 @@ function local_userstatereport_get_course_stats(
         $enddate,
         $email,
         $mobile,
-        $districtid
+        $districtid,
+        $spabove
     );
 
     return $stats;
@@ -819,7 +1029,8 @@ function local_userstatereport_build_certificate_where_sql(
     string $enddate = '',
     string $email = '',
     string $mobile = '',
-    int $districtid = 0
+    int $districtid = 0,
+    int $spabove = -1
 ): array {
     $where = ["u.deleted = 0", "u.id > 1", "c.id > 1", "ci.id IS NOT NULL"];
     $params = [];
@@ -827,6 +1038,8 @@ function local_userstatereport_build_certificate_where_sql(
     if ($typeofuserid > 0) {
         $where[] = "cd.typeofuserid = :typeofuserid";
         $params['typeofuserid'] = $typeofuserid;
+    } else if ($typeofuserid < 0) {
+        $where[] = "1 = 2";
     }
 
     if ($statesid > 0) {
@@ -834,6 +1047,8 @@ function local_userstatereport_build_certificate_where_sql(
         $params['statesid'] = $statesid;
     } else if ($statesid == -1) {
         $where[] = "(cd.statesid = 0 OR (cd.statesothervalue IS NOT NULL AND cd.statesothervalue != ''))";
+    } else if ($statesid < -1) {
+        $where[] = "1 = 2";
     }
 
     if ($districtid > 0) {
@@ -848,6 +1063,12 @@ function local_userstatereport_build_certificate_where_sql(
         $params['deptid'] = $departmentid;
     } else if ($departmentid == -1) {
         $where[] = "(cd.departmentid = 0 OR (cd.departmentothervalue IS NOT NULL AND cd.departmentothervalue != ''))";
+    }
+
+    if ($spabove === 1) {
+        $where[] = "cd.spabove = 1";
+    } else if ($spabove === 0) {
+        $where[] = "(cd.spabove = 0 OR cd.spabove IS NULL)";
     }
 
     if ($email !== '') {
@@ -904,6 +1125,7 @@ function local_userstatereport_build_certificate_where_sql(
  * @param string $email
  * @param string $mobile
  * @param int $districtid
+ * @param int $spabove
  * @return array [$sql, $params]
  */
 function local_userstatereport_build_certificate_report_sql(
@@ -914,7 +1136,8 @@ function local_userstatereport_build_certificate_report_sql(
     string $enddate = '',
     string $email = '',
     string $mobile = '',
-    int $districtid = 0
+    int $districtid = 0,
+    int $spabove = -1
 ): array {
     [$whereclause, $params] = local_userstatereport_build_certificate_where_sql(
         $typeofuserid,
@@ -924,7 +1147,8 @@ function local_userstatereport_build_certificate_report_sql(
         $enddate,
         $email,
         $mobile,
-        $districtid
+        $districtid,
+        $spabove
     );
 
     $sql = "SELECT CONCAT(ci.id, '_', u.id) AS unique_id,
@@ -939,6 +1163,7 @@ function local_userstatereport_build_certificate_report_sql(
                    cd.postingid, cd.postingothervalue,
                    cd.departmentid, cd.departmentothervalue,
                    cd.mobile,
+                   cd.spabove,
                    tu.type AS type_name,
                    des.name AS desig_name,
                    st.name AS state_name,
@@ -976,6 +1201,7 @@ function local_userstatereport_build_certificate_report_sql(
  * @param string $email
  * @param string $mobile
  * @param int $districtid
+ * @param int $spabove
  * @return array
  */
 function local_userstatereport_get_certificate_report_data(
@@ -988,7 +1214,8 @@ function local_userstatereport_get_certificate_report_data(
     int $perpage = 20,
     string $email = '',
     string $mobile = '',
-    int $districtid = 0
+    int $districtid = 0,
+    int $spabove = -1
 ): array {
     global $DB;
     [$sql, $params] = local_userstatereport_build_certificate_report_sql(
@@ -999,7 +1226,8 @@ function local_userstatereport_get_certificate_report_data(
         $enddate,
         $email,
         $mobile,
-        $districtid
+        $districtid,
+        $spabove
     );
     return $DB->get_records_sql($sql, $params, $page * $perpage, $perpage);
 }
@@ -1015,6 +1243,7 @@ function local_userstatereport_get_certificate_report_data(
  * @param string $email
  * @param string $mobile
  * @param int $districtid
+ * @param int $spabove
  * @return int
  */
 function local_userstatereport_count_certificate_report_data(
@@ -1025,7 +1254,8 @@ function local_userstatereport_count_certificate_report_data(
     string $enddate = '',
     string $email = '',
     string $mobile = '',
-    int $districtid = 0
+    int $districtid = 0,
+    int $spabove = -1
 ): int {
     global $DB;
 
@@ -1037,7 +1267,8 @@ function local_userstatereport_count_certificate_report_data(
         $enddate,
         $email,
         $mobile,
-        $districtid
+        $districtid,
+        $spabove
     );
 
     $sql = "SELECT COUNT(ci.id)
@@ -1062,6 +1293,7 @@ function local_userstatereport_count_certificate_report_data(
  * @param string $email
  * @param string $mobile
  * @param int $districtid
+ * @param int $spabove
  * @return stdClass
  */
 function local_userstatereport_get_certificate_stats(
@@ -1072,12 +1304,21 @@ function local_userstatereport_get_certificate_stats(
     string $enddate = '',
     string $email = '',
     string $mobile = '',
-    int $districtid = 0
+    int $districtid = 0,
+    int $spabove = -1
 ): stdClass {
     global $DB;
 
     $stats = new stdClass();
-    $stats->totalcertsissued = $DB->count_records('customcert_issues');
+    if (!is_siteadmin()) {
+        if ($typeofuserid > 0 && $statesid > 0) {
+            $stats->totalcertsissued = local_userstatereport_count_certificate_report_data($typeofuserid, $statesid);
+        } else {
+            $stats->totalcertsissued = 0;
+        }
+    } else {
+        $stats->totalcertsissued = $DB->count_records('customcert_issues');
+    }
     $stats->filteredtotal = local_userstatereport_count_certificate_report_data(
         $typeofuserid,
         $statesid,
@@ -1086,8 +1327,83 @@ function local_userstatereport_get_certificate_stats(
         $enddate,
         $email,
         $mobile,
-        $districtid
+        $districtid,
+        $spabove
     );
 
     return $stats;
 }
+
+/**
+ * Determine the user-facing 'Created By' label based on createdby field, user ID, auth, and roles.
+ *
+ * Rules:
+ * - If created by the user themselves (or self signup where createdby is user id or 0 with non-manual auth): "Self"
+ * - If created by a user with the 'nodal' role: "State Nodal"
+ * - If created by an admin (or manual creation fallback): "I4C Admin"
+ *
+ * @param int $userid The ID of the user being reported on.
+ * @param int|null $createdby The createdby field from mdl_userstatedata_complete_data.
+ * @param string $auth The auth method of the user.
+ * @return string The display label ('Self', 'I4C Admin', or 'State Nodal').
+ */
+function local_userstatereport_get_created_by_label(int $userid, $createdby, string $auth = ''): string
+{
+    global $DB;
+    static $nodalusers = null;
+    static $adminusers = null;
+
+    $createdby = !empty($createdby) ? (int)$createdby : 0;
+
+    // 1. If createdby equals the user's own id -> Self
+    if ($createdby > 0 && $createdby === $userid) {
+        return get_string('createdby_self', 'local_userstatereport');
+    }
+
+    // 2. If createdby is set to another user ID
+    if ($createdby > 0) {
+        // Cache nodal role user IDs
+        if ($nodalusers === null) {
+            $nodalusers = $DB->get_fieldset_sql(
+                "SELECT DISTINCT ra.userid
+                   FROM {role_assignments} ra
+                   JOIN {role} r ON r.id = ra.roleid
+                  WHERE LOWER(r.shortname) = 'nodal'"
+            );
+            $nodalusers = array_map('intval', $nodalusers ?: []);
+        }
+
+        if (in_array($createdby, $nodalusers, true)) {
+            return get_string('createdby_nodal', 'local_userstatereport');
+        }
+
+        // Cache admin user IDs
+        if ($adminusers === null) {
+            $siteadmins = explode(',', get_config('core', 'siteadmins'));
+            $adminusers = array_map('intval', array_filter($siteadmins));
+        }
+
+        if (in_array($createdby, $adminusers, true) || is_siteadmin($createdby)) {
+            return get_string('createdby_admin', 'local_userstatereport');
+        }
+
+        // Check if creator has siteadmin / config capability
+        $creatorcontext = context_system::instance();
+        if (has_capability('moodle/site:config', $creatorcontext, $createdby)) {
+            return get_string('createdby_admin', 'local_userstatereport');
+        }
+
+        // Fallback for administrative users who created the account
+        return get_string('createdby_admin', 'local_userstatereport');
+    }
+
+    // 3. Fallback when createdby == 0 / null
+    // If account was created via self-registration / non-manual auth -> Self
+    if (!empty($auth) && $auth !== 'manual') {
+        return get_string('createdby_self', 'local_userstatereport');
+    }
+
+    // If manual creation without createdby set -> I4C Admin
+    return get_string('createdby_admin', 'local_userstatereport');
+}
+
