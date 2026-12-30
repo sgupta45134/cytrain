@@ -1,0 +1,38 @@
+
+# Moodle configuration
+/config.php
+
+# Composer dependencies (generated)
+vendor/
+
+# Node dependencies
+node_modules/
+
+# PHPUnit and Behat configuration
+/phpunit.xml
+/behat.yml
+/.phpunit/
+/behatdata/
+/behatfaildumps/
+
+# IDE configuration
+.idea/
+.vscode/
+*.sublime-workspace
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary and log files
+*.log
+*.tmp
+*.swp
+*.bak
+
+# Cache and generated files
+/cache/
+/localcache/
+/temp/
+/trashdir/
