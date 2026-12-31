@@ -116,7 +116,8 @@ $templatecontext = [
     'hasregionmainsettingsmenu' => !empty($regionmainsettingsmenu),
     'overflow' => $overflow,
     'headercontent' => $headercontent,
-    'addblockbutton' => $addblockbutton
+    'addblockbutton' => $addblockbutton,
+    'footerLogo' => $OUTPUT->image_url('cytn-logo', 'theme'),
 ];
 
 echo $OUTPUT->render_from_template('theme_boost/drawers', $templatecontext);

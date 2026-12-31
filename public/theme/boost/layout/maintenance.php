@@ -28,7 +28,8 @@ $templatecontext = [
     // We cannot pass the context to format_string, this layout can be used during
     // installation. At that stage database tables do not exist yet.
     'sitename' => format_string($SITE->shortname, true, ["escape" => false]),
-    'output' => $OUTPUT
+    'output' => $OUTPUT,
+    'footerLogo' => $OUTPUT->image_url('cytn-logo', 'theme'),
 ];
 
 echo $OUTPUT->render_from_template('theme_boost/maintenance', $templatecontext);

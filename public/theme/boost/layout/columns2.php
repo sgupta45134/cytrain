@@ -78,6 +78,7 @@ $templatecontext = [
     'headercontent' => $headercontent,
     'overflow' => $overflow,
     'addblockbutton' => $addblockbutton,
+    'footerLogo' => $OUTPUT->image_url('cytn-logo', 'theme'),
 ];
 
 echo $OUTPUT->render_from_template('theme_boost/columns2', $templatecontext);

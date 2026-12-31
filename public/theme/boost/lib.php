@@ -223,3 +223,48 @@ function theme_boost_get_pre_scss($theme) {
 
     return $scss;
 }
+
+function theme_boost_page_init(moodle_page $page) {
+    if ($page->pagetype === 'login-index') {
+        $page->requires->js_call_amd(
+            'theme_boost/login',
+            'init',
+            [
+                [
+                    'url' => (new moodle_url('/login/encryption_key.php'))->out(false),
+                ]
+            ]
+        );
+    }
+
+    if ($page->pagetype === 'login-signup') {
+        $page->requires->js_call_amd(
+            'theme_boost/signup',
+            'init',
+            [
+                [
+                    'otpenabled' => is_signup_otp_enabled(),
+                    'signupurl' => (new moodle_url('/login/signup.php'))->out(false),
+                    'resendlabel' => get_string('resendotp', 'auth'),
+                    'url' => (new moodle_url('/login/encryption_key.php'))->out(false),
+                ]
+            ]
+        );
+    }
+
+    if ($page->pagetype === 'login-change_password') {
+        $page->requires->js_call_amd(
+            'theme_boost/change_password',
+            'init',
+            [
+                [
+                    'url' => (new moodle_url('/login/encryption_key.php'))->out(false),
+                ]
+            ]
+        );
+    }
+
+    if ($page->pagetype === 'admin-user-editadvanced') {
+        $page->requires->js_call_amd('theme_boost/editadvanced', 'init');
+    }
+}

@@ -1,0 +1,263 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template theme_boost/footer
+
+    Page footer.
+
+    Example context (json):
+    {
+        "output": {
+            "page_doc_link": "Documentation for this page",
+            "supportemail": "<a href=\"#\">Contact site support</a>",
+            "has_popover_links": true,
+            "services_support": "Services and support",
+            "login_info": "You are logged in as cute kitten",
+            "moodle_release": "90210",
+            "has_communication_links": true,
+            "communication_url": "https://element:8081/#/room/#yourroom:synapse",
+            "communication_link": "<a href=\"#\">Communication room</a>"
+        }
+    }
+}}
+
+<footer id="page-footer" class="footer-popover footer-wrapper">
+<div class="container">
+    <div class="footer-inner">
+      <div class="row">
+        <div class="col-12 col-sm-6 col-lg-3 text-xs-center">
+          <div class="footer-block">
+            <div class="card-text">
+							<div class="footer-logo-wrapper">
+								<a href="{{{config.wwwroot}}}">
+									<img class="footer-logo" src="{{{footerLogo}}}" alt="logo" />
+								</a>
+							</div>
+              <p>
+                The CyTrain portal is a Massive Open Online Course (MOOC)
+                platform developed by the National Cybercrime Training Centre
+                (NCTC) under India's Indian Cybercrime Coordination Centre (I4C)
+                initiative.
+              </p>
+            </div>
+            <div class="block-bottom">
+              <div>
+                <p>
+                  <i class="fa fa-phone-alt me-3"></i>Telephone: (011) 26735450
+                </p>
+                <p><i class="fa fa-fax me-3"></i>Fax: (011) 26782257</p>
+                <p>
+                  <i class="fa fa-envelope me-3"></i>E-mail:
+                  nctc[at]ncrb[dot]gov[dot]in
+                </p>
+              </div>
+              <div class="social-media-block">
+                <ul>
+                  <li>
+                    <a
+                      href="https://twitter.com/NCRBHQ"
+                      target="_blank"
+                      class="social-twitter"
+                      ><i class="fa-brands fa-x-twitter" aria-hidden="true"></i
+                    ></a>
+                  </li>
+                  <li>
+                    <a
+                      href="https://www.facebook.com/officialNCRB"
+                      target="_blank"
+                      class="social-facebook"
+                      ><i class="fa fa-facebook" aria-hidden="true"></i
+                    ></a>
+                  </li>
+                  
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3 text-xs-center">
+          <div class="footer-block">
+            <h4 class="card-title">REACH US</h4>
+            <div class="card-text">
+              <p class="d-flex">
+                <i class="fa fa-map-marker-alt me-3"></i>Cyber and Information
+                Security (C&amp;IS) Division, <br />Ministry of Home Affairs,
+                <br />
+                North Block, Central Secretariat <br />
+                New Delhi - 110001 <br />
+              </p>
+              <p class="d-flex">
+                <i class="fa fa-map-marker-alt me-3"></i>
+                National Crime Records Bureau (NCRB) <br />
+                National Highway-8, <br />
+                Near SSB, Mahipalpur <br />
+                New Delhi - 110037
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3 text-xs-center">
+          <div class="footer-block">
+            <h4 class="title">QUICK LINKS</h4>
+            <ul class="menu-list">
+              <li>
+                <a
+                  href="{{{config.wwwroot}}}/local/staticpage/view.php?page=CyTrain"
+                  style="text-decoration: none"
+                  >About Cytrain</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://mha.gov.in/"
+                  style="text-decoration: none"
+                  target="_blank"
+                  ><span style="">Ministry of Home Affairs(MHA)</span></a
+                >
+              </li>
+              <li>
+                <a
+                  href="http://ncrb.gov.in/"
+                  style="text-decoration: none"
+                  target="_blank"
+                  >National Crime Records Bureau (NCRB)</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://www.cert-in.org.in/"
+                  style="text-decoration: none"
+                  target="_blank"
+                  >Computer Emergency Response Team (CERT-In)</a
+                >
+              </li>
+              <li>
+                <a
+                  href="http://cbiacademy.gov.in/chcit.php"
+                  style="text-decoration: none"
+                  target="_blank"
+                  >CBI Academy (CHCIT)</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://www.interpol.int/en/Crimes/Cybercrime"
+                  style="text-decoration: none"
+                  target="_blank"
+                  >Interpol (Cybercrime)</a
+                >
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-lg-3 text-xs-center">
+          <div class="footer-block">
+            <h4 class="card-title">Need Help?</h4>
+            <div class="menu-list">
+              <ul>
+                <li>
+                  <a
+                    href="{{{config.wwwroot}}}/staticpage/faqs.php"
+                    target="_top"
+                  >
+                    FAQs
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="{{{config.wwwroot}}}/staticpage/pdf/NCTC-Trainees-UserManual.pdf"
+                    target="_new"
+                    >Handbook</a
+                  >
+                </li>
+                <li>
+                  <a
+                    href="{{{config.wwwroot}}}/local/staticpage/view.php?page=recentworkshop"
+                    >Workshops Conducted
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <div class="row">
+          <div class="col-sm-4">
+            <a href="{{{config.wwwroot}}}/">cytrain.ncrb.gov.in</a>
+          </div>
+
+          <div class="col-sm-4">
+            <a
+              href="{{{config.wwwroot}}}/staticpage/cytrain_app_download.php"
+              ><b>Get the mobile app</b>
+              <i class="fa fa-android" aria-hidden="true"></i
+              ><img src="{{{config.wwwroot}}}/home/img/new-blink.gif"
+            /></a>
+          </div>
+
+          <div class="col-sm-4" style="color: #a0a0a0">
+            <a href="https://ncrb.gov.in/website-policies" target="_blank"
+              >Website Policies</a
+            >&nbsp; |&nbsp;
+            <a href="https://ncrb.gov.in/terms-conditions" target="_blank">
+              Terms &amp; Conditions</a
+            >
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom-bar">
+          <div class="row">
+            <div class="col-md-8 text-center text-md-start mb-3 mb-md-0">
+              &copy; <a class="border-bottom" href="#!">CyTrain</a>, All Right
+              Reserved. Website Content Managed by<a
+                class="border-bottom"
+                href="https://htmlcodex.com"
+              >
+                NCRB</a
+              >. Distributed by
+            </div>
+            <div class="col-md-4 text-center text-md-end">
+              <ul class="footer-menu">
+                <li><a href="{{{config.wwwroot}}}">Home</a></li>
+                <li><a href="#!">Cookies</a></li>
+                <li><a href="{{{config.wwwroot}}}/staticpage/faqs.php">FAQs</a></li>
+              </ul>
+            </div>
+          </div>
+      </div>
+    </div>
+  </div>
+  <div class="footer-content-popover container" data-region="footer-content-popover">              
+        <div class="footer-section">
+            {{{ output.standard_footer_html }}}
+            {{{ output.standard_end_of_body_html }}}
+        </div>        
+    </div>
+
+    <div class="footer-content-debugging footer-dark bg-dark text-light">
+        <div class="container-fluid footer-dark-inner">
+            {{{ output.debug_footer_html }}}
+        </div>
+    </div>
+</footer>
+{{#js}}
+require(['theme_boost/footer-popover'], function(FooterPopover) {
+    FooterPopover.init();
+});
+{{/js}}
