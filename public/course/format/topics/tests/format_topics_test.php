@@ -29,8 +29,8 @@ require_once($CFG->dirroot . '/course/lib.php');
  * @package    format_topics
  * @copyright  2015 Marina Glancy
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \format_topics
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(\format_topics::class)]
 final class format_topics_test extends \advanced_testcase {
 
     /**
@@ -234,43 +234,78 @@ final class format_topics_test extends \advanced_testcase {
 
     /**
      * Test for get_view_url().
-     *
-     * @covers ::get_view_url
      */
     public function test_get_view_url(): void {
-        global $CFG;
         $this->resetAfterTest();
 
-        // Generate a course with two sections (0 and 1) and two modules.
-        $generator = $this->getDataGenerator();
-        $course1 = $generator->create_course(['format' => 'topics']);
-        course_create_sections_if_missing($course1, [0, 1]);
+        // Generate a course with two sections (0 and 1), one delegated section and one subsection.
+        $course = $this->getDataGenerator()->create_course([
+            'format' => 'topics',
+            'numsections' => 1,
+        ]);
 
-        $data = (object)['id' => $course1->id];
-        $format = course_get_format($course1);
+        $subsectionmod = $this->getDataGenerator()->create_module('subsection', (object)['course' => $course->id, 'section' => 1]);
+        $subsection = get_fast_modinfo($course)->get_section_info_by_component('mod_subsection', $subsectionmod->id);
+
+        $data = (object)['id' => $course->id];
+        $format = course_get_format($course);
         $format->update_course_format_options($data);
+        $sections = $format->get_sections();
 
         // In page.
         $this->assertNotEmpty($format->get_view_url(null));
         $this->assertNotEmpty($format->get_view_url(0));
         $this->assertNotEmpty($format->get_view_url(1));
+        $this->assertNotEmpty($format->get_view_url($subsection));
 
         // Navigation.
         $this->assertStringContainsString('course/view.php', $format->get_view_url(0));
         $this->assertStringContainsString('course/view.php', $format->get_view_url(1));
-        $this->assertStringContainsString('course/section.php', $format->get_view_url(0, ['navigation' => 1]));
-        $this->assertStringContainsString('course/section.php', $format->get_view_url(1, ['navigation' => 1]));
-        // When sr parameter is defined, the section.php page should be returned.
-        $this->assertStringContainsString('course/section.php', $format->get_view_url(0, ['sr' => 1]));
-        $this->assertStringContainsString('course/section.php', $format->get_view_url(1, ['sr' => 1]));
-        $this->assertStringContainsString('course/section.php', $format->get_view_url(0, ['sr' => 0]));
-        $this->assertStringContainsString('course/section.php', $format->get_view_url(1, ['sr' => 0]));
+        $this->assertStringContainsString('course/view.php', $format->get_view_url($subsection));
+        $sectionurl = $format->get_view_url(0, ['navigation' => 1]);
+        $this->assertStringContainsString('course/section.php', $sectionurl->get_path());
+        $this->assertEmpty($sectionurl->get_encoded_anchor());
+        $sectionurl = $format->get_view_url(1, ['navigation' => 1]);
+        $this->assertStringContainsString('course/section.php', $sectionurl->get_path());
+        $this->assertEmpty($sectionurl->get_encoded_anchor());
+        $subsectionurl = $format->get_view_url($subsection, ['navigation' => 1]);
+        $this->assertStringContainsString('course/section.php', $subsectionurl->get_path());
+        $this->assertEquals('#section-' . $subsection->section, $subsectionurl->get_encoded_anchor());
+        // When pagesectionid option is defined, the section.php page should be returned.
+        $format->set_sectionid($sections[1]->id);
+        $this->assertStringContainsString(
+            'course/section.php',
+            $format->get_view_url(0, $format->get_return_options($sections[0]))
+        );
+        $this->assertStringContainsString(
+            'course/section.php',
+            $format->get_view_url(1, $format->get_return_options($sections[1]))
+        );
+        // When pagesectionid is for section number 1, anchor should be added.
+        $subsectionurl = $format->get_view_url($subsection, $format->get_return_options($subsection));
+        $this->assertStringContainsString('course/section.php', $subsectionurl->get_path());
+        $this->assertEquals('#section-' . $subsection->section, $subsectionurl->get_encoded_anchor());
+        // When pagesectionid is for the subsection, anchor should not be added.
+        $format->set_sectionid($subsection->id);
+        $subsectionurl = $format->get_view_url($subsection, $format->get_return_options($subsection));
+        $this->assertStringContainsString('course/section.php', $subsectionurl->get_path());
+        $this->assertEmpty($subsectionurl->get_encoded_anchor());
+        // Set pagesectionid for section 0.
+        $format->set_sectionid($sections[0]->id);
+        $this->assertStringContainsString(
+            'course/section.php',
+            $format->get_view_url(0, $format->get_return_options($sections[0]))
+        );
+        $this->assertStringContainsString(
+            'course/section.php',
+            $format->get_view_url(1, $format->get_return_options($sections[1]))
+        );
+        $subsectionurl = $format->get_view_url($subsection, $format->get_return_options($subsection));
+        $this->assertStringContainsString('course/section.php', $subsectionurl->get_path());
     }
 
     /**
      * Test get_required_jsfiles().
-     *
-     * @covers ::get_required_jsfiles
      */
     public function test_get_required_jsfiles(): void {
         $this->resetAfterTest();

@@ -120,9 +120,6 @@ class route {
         /** @var null|array Whether to require login or not */
         public readonly ?require_login $requirelogin = null,
 
-        /** @var string[] The list of scopes required to access this page */
-        public readonly ?array $scopes = null,
-
         // Note. We do not make use of these extras.
         // These allow us to add additional arguments in future versions, whilst allowing plugins to use this version.
         ...$extra,
@@ -156,6 +153,18 @@ class route {
         if (count(array_filter($this->headerparams, fn($pathtype) => $pathtype->get_in() !== 'header'))) {
             throw new coding_exception('All header properties must be in the path.');
         }
+
+        // We originally declared a scopes array in the route, but this has been moved to its own attribute.
+        // No-one should be using this, but declare it in case.
+        if (
+            array_key_exists('scopes', $extra)
+            && (
+                $extra['scopes'] === null
+                || ($extra['scopes']) > 0
+            )
+        ) {
+            throw new coding_exception('Scopes should be defined as a first-class attribute, and not within the route itself');
+        }
     }
 
     /**
@@ -167,6 +176,15 @@ class route {
     public function set_parent(route $parent): self {
         $this->parentroute = $parent;
         return $this;
+    }
+
+    /**
+     * Get the login requirement for this route, inheriting it from the parent route when needed.
+     *
+     * @return require_login|null
+     */
+    public function get_require_login(): ?require_login {
+        return $this->requirelogin ?? (isset($this->parentroute) ? $this->parentroute->get_require_login() : null);
     }
 
     /**

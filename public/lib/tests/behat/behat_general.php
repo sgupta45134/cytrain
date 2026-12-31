@@ -197,12 +197,74 @@ class behat_general extends behat_base {
                     $this->execute_js_on_node($iframe, "{{ELEMENT}}.name = '{$iframename}';");
                 }
                 $context->getSession()->switchToIFrame($iframename);
+                // Wait until the iframe is completely loaded and all pending operations complete.
+                $context->getSession()->wait(behat_base::get_extended_timeout(), behat_base::PAGE_READY_JS);
 
                 // If no exception we are done.
                 return true;
             },
             behat_base::get_extended_timeout()
         );
+    }
+
+    /**
+     * Wait until the specified iframe is interactable (visible, sized, and not occluded).
+     *
+     * @Given /^I wait until "(?P<iframe_name_string>(?:[^"]|\\")*)" iframe is interactable$/
+     * @Given /^I wait until "(?P<iframe_name_string>(?:[^"]|\\")*)" class iframe is interactable$/
+     * @param string $name The name or class of the iframe
+     */
+    public function wait_until_iframe_interactable(string $name): void {
+        if (!$this->running_javascript()) {
+            throw new DriverException(
+                'iFrame interactability checks are disabled in scenarios without Javascript support',
+            );
+        }
+        $this->spin(
+            function ($context) use ($name) {
+                $iframe = $context->find('iframe', $name);
+                $scrolljs = '{{ELEMENT}}.scrollIntoView({behavior: "auto", block: "center", inline: "center"});';
+                $this->execute_js_on_node($iframe, $scrolljs);
+                $this->ensure_node_is_visible($iframe);
+
+                // Check that the iframe is not occluded at its center point.
+                $iframexpath = $iframe->getXpath();
+                $js = <<<EOF
+                    (function() {
+                        const xpath = "{$iframexpath}";
+                        const el = document.evaluate(
+                            xpath,
+                            document,
+                            null,
+                            XPathResult.FIRST_ORDERED_NODE_TYPE,
+                            null
+                        ).singleNodeValue;
+                        if (!el) { return false; }
+                        const rect = el.getBoundingClientRect();
+                        if (rect.width === 0 || rect.height === 0) { return false; }
+                        const x = rect.left + rect.width / 2;
+                        const y = rect.top + rect.height / 2;
+                        const target = document.elementFromPoint(x, y);
+                        return target === el || el.contains(target);
+                    })()
+                EOF;
+
+                return (bool) $this->evaluate_script($js);
+            },
+            behat_base::get_extended_timeout()
+        );
+    }
+
+    /**
+     * Wait until the specified iframe is interactable (visible, sized, and not occluded) and switche to it.
+     *
+     * @Given /^I wait until "(?P<iframe_name_string>(?:[^"]|\\")*)" iframe is interactable and switch to it$/
+     * @Given /^I wait until "(?P<iframe_name_string>(?:[^"]|\\")*)" class iframe is interactable and switch to it$/
+     * @param string $name The name of the iframe
+     */
+    public function wait_until_iframe_interactable_and_switch_to(string $name): void {
+        $this->wait_until_iframe_interactable($name);
+        $this->switch_to_iframe($name);
     }
 
     /**
@@ -424,6 +486,22 @@ class behat_general extends behat_base {
     public function i_click_on($element, $selectortype) {
         // Gets the node based on the requested selector type and locator.
         $this->get_selected_node($selectortype, $element)->click();
+    }
+
+    /**
+     * Sets the focus on an element, generating a focus JS event.
+     *
+     * @When /^I set the focus on the "(?P<element_string>(?:[^"]|\\")*)" "(?P<selector_string>[^"]*)"$/
+     * @param string $element Element we look for
+     * @param string $selectortype The type of what we look for
+     */
+    public function i_set_the_focus_on_the($element, $selectortype) {
+        if (!$this->running_javascript()) {
+            throw new ExpectationException('Can\'t set the focus on "' . $element . '" in non-js mode', $this->getSession());
+        }
+        // Gets the node based on the requested selector type and locator.
+        $node = $this->get_selected_node($selectortype, $element);
+        $node->focus();
     }
 
     /**
@@ -1263,7 +1341,7 @@ EOF;
         // Do setup for cron task.
         \core\cron::setup_user();
 
-        // Discard task output as not appropriate for Behat output!
+        // Capture task output, in case we need it to report an error.
         ob_start();
 
         // Run all tasks which have a scheduled runtime of before now.
@@ -1283,11 +1361,9 @@ EOF;
             // If a task was successful it will be removed.
             // If it failed then it will still exist.
             if ($DB->record_exists('task_adhoc', ['id' => $task->get_id()])) {
-                // End ouptut buffering and flush the current buffer.
-                // This should be from just the current task.
-                ob_end_flush();
-
-                throw new DriverException('An adhoc task failed', 0);
+                // Report the error, including the task output up to the failure.
+                // This includes the output of any exception or other error that occurred.
+                throw new DriverException("An adhoc task failed. mtrace() output:\n\n" . ob_get_clean());
             }
         }
         ob_end_clean();
@@ -1695,8 +1771,9 @@ EOF;
     /**
      * Given the text of a link, download the linked file and return the contents.
      *
-     * A helper method used by the steps in {@see behat_download}, and the legacy
-     * {@see following_should_download_bytes()} and {@see following_should_download_between_and_bytes()}.
+     * A helper method used by the legacy {@see following_should_download_bytes()} and
+     * {@see following_should_download_between_and_bytes()} steps. New code should use
+     * {@see behat_download::download_file()}, which works with any element, not just links.
      *
      * @param string $link the text of the link.
      * @param string $containerlocator optional container element locator.
@@ -1705,34 +1782,12 @@ EOF;
      * @return string the content of the downloaded file.
      */
     public function download_file_from_link(string $link, string $containerlocator = '', string $containertype = ''): string {
-
-        // Find the link.
-        if ($containerlocator !== '' && $containertype !== '') {
-            $linknode = $this->get_node_in_container('link', $link, $containertype, $containerlocator);
-        } else {
-            $linknode = $this->find_link($link);
-        }
-
-        $this->ensure_node_is_visible($linknode);
-
-        // Get the href and check it.
-        $url = $linknode->getAttribute('href');
-        if (!$url) {
-            throw new ExpectationException(
-                'Download link does not have href attribute',
-                $this->getSession()
-            );
-        }
-        if (!preg_match('~^https?://~', $url)) {
-            throw new ExpectationException(
-                'Download link not an absolute URL: ' . $url,
-                $this->getSession()
-            );
-        }
-
-        // Download the URL and check the size.
-        $session = $this->getSession()->getCookie('MoodleSession');
-        return download_file_content($url, ['Cookie' => 'MoodleSession=' . $session]);
+        return behat_context_helper::get('behat_download')->download_file(
+            $link,
+            $containerlocator,
+            $containertype,
+            'link',
+        );
     }
 
     /**
@@ -2227,6 +2282,23 @@ EOF;
         }
 
         throw new \Moodle\BehatExtension\Exception\SkippedException();
+    }
+
+    /**
+     * Skips the current scenario if the run was started with a colour mode.
+     *
+     * The --colourmode option overrides the colour mode settings of the site, so a scenario about those settings
+     * cannot assert anything while it is in use.
+     *
+     * @Given the run is not using a colour mode
+     * @throws \Moodle\BehatExtension\Exception\SkippedException
+     */
+    public function the_run_is_not_using_a_colour_mode(): void {
+        if (behat_config_manager::get_behat_run_config_value('colourmode')) {
+            throw new \Moodle\BehatExtension\Exception\SkippedException(
+                'Skipping this scenario because the run was started with a colour mode.'
+            );
+        }
     }
 
     /**
@@ -2822,5 +2894,42 @@ EOF;
     public function the_time_is_no_longer_frozen(): void {
         unset_config('behat_frozen_clock');
         \core\di::set(\core\clock::class, new \core\system_clock());
+    }
+
+    /**
+     * Make the page report an element as fullscreen, and fire the events the Fullscreen API fires.
+     *
+     * WebDriver cannot request real fullscreen without a user gesture, and headless browsers
+     * resize the page to their own screen size when it does.
+     *
+     * @Given /^"(?P<element_string>(?:[^"]|\\")*)" "(?P<selector_string>[^"]*)" is shown in fullscreen$/
+     * @param string $element Element identifier
+     * @param string $selectortype Element type
+     */
+    #[\core\attribute\example('And ".video-js" "css_element" is shown in fullscreen')]
+    public function element_is_shown_in_fullscreen(string $element, string $selectortype): void {
+        $this->require_javascript();
+        $node = $this->get_selected_node($selectortype, $element);
+        $this->execute_js_on_node($node, <<<'JS'
+            const element = {{ELEMENT}};
+            Object.defineProperty(document, 'fullscreenElement', {configurable: true, get: () => element});
+            document.dispatchEvent(new Event('fullscreenchange'));
+            window.dispatchEvent(new Event('resize'));
+        JS);
+    }
+
+    /**
+     * Undo "is shown in fullscreen", firing the events the Fullscreen API fires on exit.
+     *
+     * @Given /^I leave fullscreen$/
+     */
+    #[\core\attribute\example('And I leave fullscreen')]
+    public function i_leave_fullscreen(): void {
+        $this->require_javascript();
+        $this->execute_script(<<<'JS'
+            delete document.fullscreenElement;
+            document.dispatchEvent(new Event('fullscreenchange'));
+            window.dispatchEvent(new Event('resize'));
+        JS);
     }
 }

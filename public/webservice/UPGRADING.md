@@ -1,9 +1,17 @@
 # core_webservice (subsystem / plugintype) Upgrade notes
 
-## 4.5rc1
+## 5.3
 
-### Deprecated
+### Added
 
-- The `token_table` and `token_filter` classes have been deprecated, in favour of new report builder implementation.
+- New "allowcorsrequests" property in external functions definition for allowing specific AJAX Web Services to support CORS
 
-  For more information see [MDL-79496](https://tracker.moodle.org/browse/MDL-79496)
+  For more information see [MDL-87150](https://tracker.moodle.org/browse/MDL-87150)
+
+## 5.2
+
+### Changed
+
+- The WebService core_webservice_get_site_info now returns three new fields: "usercanviewconfig" indicating whether the current user can see the administration tree, "usercanchangeconfig" indicating whether the current user can change the site configuration, and site secret.
+
+  For more information see [MDL-87034](https://tracker.moodle.org/browse/MDL-87034)

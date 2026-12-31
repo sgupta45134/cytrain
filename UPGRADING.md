@@ -6,21 +6,1544 @@ More detailed information on key changes can be found in the [Developer update n
 
 The format of this change log follows the advice given at [Keep a CHANGELOG](https://keepachangelog.com).
 
-## 5.1.1
+## 5.3.2+
 
 ### core
 
 #### Added
 
-- Added clean_string() that prevents double escaping in Mustache templates
+- Two new Behat steps simulate fullscreen: `"<element>" "<selector>" is shown in fullscreen` and `I leave fullscreen`. WebDriver cannot request real fullscreen without a user gesture, so these steps make the page report an element as fullscreen, and fire the events the Fullscreen API fires on entry and exit.
 
-  For more information see [MDL-87066](https://tracker.moodle.org/browse/MDL-87066)
+  For more information see [MDL-85151](https://tracker.moodle.org/browse/MDL-85151)
 
 #### Changed
 
+- The `core/chart` template now renders the "Show chart data" toggle as a `<button>` instead of a link with `role="button"`. Its `aria-expanded` attribute moved from `.chart-table-data` to the button, and `.chart-table-data` no longer has `role="complementary"`. When a chart has a data table, `.chart-image` now has `aria-hidden="true"` instead of `role="presentation"` and `aria-describedby`. Update Behat steps that use `"Show chart data" "link"`, CSS or JavaScript that targets `.chart-table-expand a`, and theme overrides of `core/chart`.
+
+  For more information see [MDL-66352](https://tracker.moodle.org/browse/MDL-66352)
+- Chart data tables built by `core/chart_output_htmltable` now put the header row in a `<thead>` and the data rows in a `<tbody>`. The first header cell, which was an empty `<td>`, is now a `<th scope="col">` naming the label column. Update CSS or JavaScript that relies on the old structure, such as `.chart-output-htmltable tr:first-child td`.
+
+  For more information see [MDL-90835](https://tracker.moodle.org/browse/MDL-90835)
+
+#### Fixed
+
+- A `\core\exception\required_capability_exception` thrown by a REST API route now returns a 403 response instead of a 500.
+
+  For more information see [MDL-90873](https://tracker.moodle.org/browse/MDL-90873)
+
+### core_courseformat
+
+#### Changed
+
+- The `<nav id="courseindex">` navigation landmark in `core_courseformat/local/courseindex/drawer` now sets `aria-label` using the `courseindex` language string from `core_courseformat`. Themes that override this template should make the same change so the navigation landmark has an accessible name.
+
+  For more information see [MDL-89762](https://tracker.moodle.org/browse/MDL-89762)
+
+### core_reportbuilder
+
+#### Changed
+
+- When using the `date` filter type with the range operator, both `to` and `from` dates are always inclusive
+
+  For more information see [MDL-89542](https://tracker.moodle.org/browse/MDL-89542)
+
+### mod_forum
+
+#### Changed
+
+- The `data-content="forum-post"` container in the `mod_forum/forum_discussion_post` and `mod_forum/forum_discussion_nested_v2_first_post` templates no longer has an `aria-label`. The enclosing article retains its accessible name through `aria-labelledby`. Behat steps that locate the whole post using an XPath such as `//div[@aria-label='Subject by Author']` should use the `mod_forum > Post` selector. In the standard layout, that XPath can still match the post actions menu. The named selector accepts the exact subject or the post label, for example `And I click on "Edit" "link" in the "Post subject by Student 1" "mod_forum > Post"`.
+
+  For more information see [MDL-90150](https://tracker.moodle.org/browse/MDL-90150)
+
+### qtype_multichoice
+
+#### Added
+
+- A new `qtype_multichoice > Answer option` Behat named selector finds the radio or checkbox of an answer by its accessible name, for example `the focused element is "One" "qtype_multichoice > Answer option"`. The core `field` selector cannot find these inputs, because they are named by `aria-labelledby`, not by a label element.
+
+  For more information see [MDL-89285](https://tracker.moodle.org/browse/MDL-89285)
+
+### theme_boost
+
+#### Changed
+
+- The course index drawer heading in `theme_boost/courseindexdrawerheading` is now rendered as an `<h2 id="courseindexdrawerheading">` element instead of a `<div>`. Themes or custom styles targeting `div#courseindexdrawerheading` should be updated to `#courseindexdrawerheading`.
+
+  For more information see [MDL-89762](https://tracker.moodle.org/browse/MDL-89762)
+
+## 5.3.2
+
+### core
+
+#### Changed
+
+- PHPUnit teardown now restores the plugin manager's initial cache baseline using `\core\plugin_manager::phpunit_restore()`.
+
+  Calls to `\core\plugin_manager::reset_caches()` continue to fully invalidate plugin manager caches.
+
+  Installed and enabled plugins are loaded lazily from the current configuration, rather than restored from the baseline. Tests that change plugin configuration or discovery state after loading plugin caches should invalidate those caches with `\core\plugin_manager::phpunit_reset()` or `\core\plugin_manager::reset_caches()`.
+
+  Note: This is already performed when calling `\advanced_testcase::add_mocked_plugintype()` and `\advanced_testcase::add_mocked_plugin()`.
+
+  For more information see [MDL-90264](https://tracker.moodle.org/browse/MDL-90264)
+- Cookie-authenticated REST API POST, PUT, PATCH and DELETE requests must include the current session key in the X-Moodle-Sesskey header. Missing or invalid keys receive HTTP 403. The @moodle/lms/core/fetch module supplies this header automatically. API key and OAuth2 authentication do not require it. Anonymous requests without a session cookie do not require a session key.
+
+  For more information see [MDL-90728](https://tracker.moodle.org/browse/MDL-90728)
+
+### core_course
+
+#### Changed
+
+- The `course_summary_exporter` accepts an optional `?int $userid` attribute in its related data structure, to specify for which user course progress should be obtained for (defaults to the current user). A new method on the exporter has been added to additionally facilitate that: `get_course_progress_for_user()`
+
+  For more information see [MDL-89830](https://tracker.moodle.org/browse/MDL-89830)
+- `core_course_get_contents` no longer returns an empty `activitybadge` for modules whose badge has no content. The key is now omitted.
+
+  For more information see [MDL-90249](https://tracker.moodle.org/browse/MDL-90249)
+- The `core_course/completion_manual` template no longer sets an `aria-label` on the manual completion button, and only sets a `title` when a teacher has overridden the completion state. The button's accessible name is now its visible label followed by the activity name in visually hidden text. When the button shows "Done", or when a teacher has overridden the completion state, the longer status text is now the button's description: an element with the `hidden` attribute after the button, referenced by `aria-describedby`. Themes that override this template should make the same change, so that the button's name starts with its visible label (WCAG 2.2 SC 2.5.3 Label in Name).
+
+  For more information see [MDL-90539](https://tracker.moodle.org/browse/MDL-90539)
+
+### core_reportbuilder
+
+#### Fixed
+
+- Report entity implementations of `get_deprecated_tables` can now return both lists: `['t1', 't2']`, and associative arrays: `['t3' => 't1']` within the same return structure to indicate deprecated tables and optional replacements
+
+  For more information see [MDL-89923](https://tracker.moodle.org/browse/MDL-89923)
+
+### smsgateway_aws
+
+#### Changed
+
+- The AWS SMS gateway now uses its configured default country code for phone numbers in local format. Before, these numbers were always sent with the country code 1, whatever was configured. Sites that relied on this, for example in the United States or Canada, must set the gateway's default country code to 1, otherwise local numbers are sent without a country code and fail.
+
+  For more information see [MDL-84943](https://tracker.moodle.org/browse/MDL-84943)
+
+### theme_boost
+
+#### Added
+
+- Styles previously referring to the `$primary-light-background` variable should now instead use `var(--#{$prefix}primary-light-bg)`, ensuring the layout is responsive to the current page colour mode (e.g. dark mode)
+
+  For more information see [MDL-90665](https://tracker.moodle.org/browse/MDL-90665)
+
+#### Changed
+
+- The focus rings built from Bootstrap's focus variables now follow the colour mode. To do that, `scss/bootstrap.scss` sets `$input-btn-focus-color` to `var(--#{$prefix}focus-ring-color)` and builds `$focus-ring-box-shadow` from the same custom property, for every preset. `$input-btn-focus-color` is therefore no longer a Sass colour. Themes and presets that pass it to a colour function such as `mix()`, `tint-color()` or `lighten()` will fail to compile, and those that pass it to `rgba()` will compile to a value browsers ignore, so their focus ring disappears. Use `$focus-ring-color`, which is still a colour, in those places instead.
+
+  For more information see [MDL-89920](https://tracker.moodle.org/browse/MDL-89920)
+- Open course index and block drawers on the course page (the limited-width layout) now keep `$drawer-edge-gap` (the same 1.25rem as the navbar side padding) from the screen edge and `$drawer-content-gap` (20px) from the course content in every drawer state. The page reserves room beside each open drawer to match, so the course content narrows when the screen is too narrow instead of a drawer touching the screen edge. Themes that override the drawer anchors or the page padding for this layout need to be checked.
+
+  For more information see [MDL-90206](https://tracker.moodle.org/browse/MDL-90206)
+
+#### Removed
+
+- The following SCSS variables have been removed from theme_boost: `$drawer-anchor-left-open`, `$drawer-right-anchor-left-open`, `$drawer-anchor-right-open`, `$drawer-right-anchor-right-open`, `$drawer-both-offset`, `$drawer-both-left-anchor`, `$drawer-both-right-anchor`, `$drawer-anchor-both-left`, `$drawer-anchor-both-right`, `$drawer-anchor-xxl-left-open`, `$drawer-anchor-xxl-right-open`, `$drawer-anchor-solo-left-open` and `$drawer-anchor-solo-right-open`. The `drawer-left-anchor()` and `drawer-right-anchor()` SCSS functions replace them. Themes that reference these variables need to be updated.
+
+  For more information see [MDL-90206](https://tracker.moodle.org/browse/MDL-90206)
+
+## 5.3.1
+
+### core
+
+#### Added
+
+- The behat steps `following "..." should download a file that:` and `following "..." in the "..." "..." should download a file that:` now accept an optional selector type, so a download can be triggered from any element, not just a link. For example: `following "Export as Moodle XML" "button" in the "#bulkactionsui-container" "css_element" should download a file that:`. Anything that submits a form is supported, and the form data is sent with the request as the browser would send it.
+
+  For more information see [MDL-86636](https://tracker.moodle.org/browse/MDL-86636)
+- Added `theme_build_editor_css_for_themes()` to `lib/outputlib.php` to build and cache the editor content CSS for themes without changing the theme revisions. The editor content CSS is now cached in the `core/postprocessedcss` cache, using the new `theme_config::get_editor_css_cache_key()`, `theme_config::get_editor_css_cached_content()` and `theme_config::set_editor_css_content_cache()` methods.
+
+  For more information see [MDL-90110](https://tracker.moodle.org/browse/MDL-90110)
+
+### core_completion
+
+#### Fixed
+
+- update_state() now accepts COMPLETION_COMPLETE_PASS when overriding, and a later automatic call (e.g. a grade change) recomputes the complete/complete-pass substate for an overridden activity instead of leaving it frozen.
+
+  For more information see [MDL-87084](https://tracker.moodle.org/browse/MDL-87084)
+
+### enrol_database
+
+#### Deprecated
+
+- The protected `db_get_sql()` method of `enrol_database_plugin` has been deprecated in favour of the new protected `db_get_query()` method. It takes the external database `ADOConnection` as its first parameter and returns an array of `[$sql, $params]`, so condition values are bound by the driver instead of being escaped and concatenated into the statement. The placeholders are generated with the connection's `Param()` method, so each ADOdb driver (including Oracle `oci8`) gets the syntax it binds natively. The plugin itself no longer calls `db_get_sql()`.
+
+  For more information see [MDL-90353](https://tracker.moodle.org/browse/MDL-90353)
+- The `db_addslashes()` method of `enrol_database_plugin` has been deprecated, because external database queries now use parameterised statements instead.
+
+  For more information see [MDL-90353](https://tracker.moodle.org/browse/MDL-90353)
+
+#### Removed
+
+- The `dbsybasequoting` admin setting has been removed, since it was only ever used by the now-deprecated `db_addslashes()` method. Any stored value is deleted on upgrade.
+
+  For more information see [MDL-90353](https://tracker.moodle.org/browse/MDL-90353)
+
+### qtype
+
+#### Changed
+
+- The standard question types no longer hardcode colours for the repeated answer, feedback and hint panels in their editing forms, so the panels follow the colour mode. Question type plugins with similar rules should replace them with design system tokens. For example `background-color: var(--mds-bg-surface-strong)` and `border-color: var(--mds-border-default)`.
+
+  For more information see [MDL-90067](https://tracker.moodle.org/browse/MDL-90067)
+
+## 5.3
+
+### core
+
+#### Added
+
+- Boost now has a dark colour mode, which a site turns on with the experimental theme_boost | enablecolourmodes setting, so a plugin's styles.css can no longer assume the page is light. Styles work in both modes if they take their colours from the Bootstrap custom properties (--bs-body-bg, --bs-body-color, --bs-secondary-bg, --bs-tertiary-bg, --bs-border-color, --bs-emphasis-color, --bs-link-color) or the design system tokens (--mds-bg-surface-*, --mds-text-*, --mds-border-*), all of which change with the mode. The equivalent utility classes (bg-body, bg-body-secondary, bg-body-tertiary, text-body, text-body-secondary, text-bg-*, border) do the same, and are safer than bg-white or text-dark. Where a colour genuinely has to differ between the modes, scope it with the [data-bs-theme="dark"] attribute selector, which is the Bootstrap standard rather than anything Boost-specific.
+  Two things to watch for. A literal colour is a problem when it is only half of a pair: a fixed light background behind text that follows the mode, or fixed dark text on a surface that follows the mode, will lose its contrast. Where a colour carries meaning and has to stay, such as a status tint, fix the other half of the pair alongside it rather than letting it follow the mode. And an SVG rendered through an <img> tag paints with the fill baked into the file, so icons should go through the icon API in order to inherit currentColor.
+
+  For more information see [MDL-68037](https://tracker.moodle.org/browse/MDL-68037)
+- `email_to_user()` now emits a hook `before_email_to_user`. This hook allows any subscriber to modify the email contents, add additional headers, or add reasons to block the email. If any block reasons are added, the email is stopped from being sent and the reasons are output.
+
+  For more information see [MDL-69724](https://tracker.moodle.org/browse/MDL-69724)
+- A new Behat step `I set the focus on the "<element>" "<selector>"` has been added to move keyboard focus onto an element without activating it.
+
+  For more information see [MDL-84065](https://tracker.moodle.org/browse/MDL-84065)
+- Token endpoint security improvements: earlier service validation, GET parameter sanitization. The 'appsitecheck' parameter has been removed from the token endpoint.
+
+  For more information see [MDL-87010](https://tracker.moodle.org/browse/MDL-87010)
+- New methods have been added to `\core\session\manager` to replace the `NO_MOODLE_COOKIES` constant.
+
+  The constant is still respected if defined before the inclusion of `config.php`,
+  but instead of being the final truth, it is used as the initial value for the
+  session manager.
+
+  Instead of checking the value of `NO_MOODLE_COOKIES`, you can check whether cookies are currently supported using:
+
+  ```php
+  \core\session\manager::supports_cookies();
+  ```
+
+  To update the value and start a new session you can use:
+
+  ```php
+  \core\session\manager::set_cookies_supported(true);
+  \core\session\manager::start();
+  ```
+  For routed controllers, you can set the `cookies` option to `true` or `false` to control whether cookies are supported for that route. This will call the above methods as needed to update the value and start a session if cookies are enabled.
+
+  ```php
+  #[\core\router\attributes\route(
+      // ...
+      cookies: false,
+  )]
+  ```
+
+  Note: disabling cookie support after it has been enabled is not recommended. If doing so you will need to determine whether to terminate the current session, or close it.
+
+  For more information see [MDL-87174](https://tracker.moodle.org/browse/MDL-87174)
+- The `moodle_page` class now includes `set_has_sticky_footer()` and `has_sticky_footer()` to track sticky footer presence and prevent redundant renders.
+
+  For more information see [MDL-87302](https://tracker.moodle.org/browse/MDL-87302)
+- Added `moodle_page::set_show_navigation_footer(bool $show)` to control whether the sticky navigation footer is rendered. Use $PAGE->set_show_navigation_footer(false); to suppress the footer on pages where it is not required.
+
+  For more information see [MDL-87575](https://tracker.moodle.org/browse/MDL-87575)
+- A new `\core\api\token_manager` class mints personal access tokens for the REST API, applying the secret format and maximum lifetime that the `\core\api\repository` classes deliberately leave to policy. Users manage their own tokens at `/user/personalaccesstokens.php`, gated by the new `moodle/api:createtoken` capability.
+
+  For more information see [MDL-87706](https://tracker.moodle.org/browse/MDL-87706)
+- Added new 'url' optional parameter to `core\output\action_menu\subpanel` so subpanel menu elements can have their own link.
+
+  For more information see [MDL-88312](https://tracker.moodle.org/browse/MDL-88312)
+- Added new `core\output\submenu` renderable, that can be added to a `core\output\action_menu\subpanel` to create menu sub-levels.
+
+  For more information see [MDL-88312](https://tracker.moodle.org/browse/MDL-88312)
+- Two new AMD modules are now available. `core/import` lets AMD code do a native ESM dynamic import without Babel rewriting it. `core/component` provides `appendToDom` and `prependToDom` to mount React components into the DOM, which are then picked up automatically by `react_autoinit`.
+
+  For more information see [MDL-88505](https://tracker.moodle.org/browse/MDL-88505)
+- A new `swizzle` command has been added to launch an interactive CLI wizard for ejecting or wrapping a React component into your theme:
+
+  ```bash
+  ./scripts/swizzle.mjs
+  ```
+
+  Plugin developers can run `./scripts/swizzle.mjs manifest generate` to generate an initial component manifest, and `./scripts/swizzle.mjs manifest set` to set the safety level for each component.
+
+  For more information see [MDL-88509](https://tracker.moodle.org/browse/MDL-88509)
+- The `moodle_exception` class now accepts a `$previous` Throwable.
+
+  For more information see [MDL-88579](https://tracker.moodle.org/browse/MDL-88579)
+- The internal password management functions and authentication plugin registry functions now delegate to new DI-resolvable classes `\core\authentication\password` and `\core\authentication` respectively. The global functions remain available as backward-compatible wrappers.
+
+  | Global function | New method |
+  |---|---|
+  | `validate_internal_user_password()` | `\core\authentication\password::validate()` |
+  | `hash_internal_user_password()` | `\core\authentication\password::hash()` |
+  | `update_internal_user_password()` | `\core\authentication\password::update()` |
+  | `password_is_legacy_hash()` | `\core\authentication\password::is_legacy_hash()` |
+  | `get_password_peppers()` | `\core\authentication\password::get_peppers()` |
+  | `exceeds_password_length()` | `\core\authentication\password::exceeds_max_length()` |
+  | `exists_auth_plugin()` | `\core\authentication::plugin_exists()` |
+  | `is_enabled_auth()` | `\core\authentication::is_enabled()` |
+  | `get_auth_plugin()` | `\core\authentication::get_plugin()` |
+  | `get_enabled_auth_plugins()` | `\core\authentication::get_enabled_plugins()` |
+  | `is_internal_auth()` | `\core\authentication::is_internal()` |
+  | `is_restored_user()` | `\core\authentication::is_restored_user()` |
+
+  For more information see [MDL-88580](https://tracker.moodle.org/browse/MDL-88580)
+- The `moodle_page` class now includes `set_supplementary_content()` and `get_supplementary_content()` methods to inject and retrieve secondary content within the sticky footer.
+
+  For more information see [MDL-88601](https://tracker.moodle.org/browse/MDL-88601)
+- A new `\core\oauth2\server\client_manager` class manages the lifecycle of OAuth2 server clients, their secrets and their redirect URIs.
+
+  For more information see [MDL-89181](https://tracker.moodle.org/browse/MDL-89181)
+- A new `core/imagedetails/modal` JavaScript module presents an image-details dialogue for an image the user is about to embed, collecting alternative text, a decorative flag and a display size. Any component that embeds an author-supplied image can use it to collect an accessible description before the image is stored.
+
+  For more information see [MDL-89214](https://tracker.moodle.org/browse/MDL-89214)
+- A new `\core\output\html_writer::react_component()` method has been added to assist with rendering a react component.
+
+  This should be used instead of manually writing the div.
+
+  Parameters should not be json-serialized before being passed into the method.
+
+  For more information see [MDL-89296](https://tracker.moodle.org/browse/MDL-89296)
+- A new `\core\output\react_component_renderable` interface has been created to
+  support rendering a renderable using React.
+
+  ```php
+  final class my_renderable implements \core\output\react_component_renderable {
+      #[\Override]
+      public function get_react_component_name(): string {
+          return 'block_timeline/Timeline';
+      }
+
+      #[\Override]
+      public function get_react_component_props(
+          \core\output\renderer_base $renderer,
+      ): \stdClass {
+          return (object) [
+              // ...
+          ];
+      }
+  }
+
+  // Create and prepare the renderable for React rendering.
+  $renderable = new my_renderable(...);
+  echo $OUTPUT->render($renderable);
+  ```
+
+  For more information see [MDL-89296](https://tracker.moodle.org/browse/MDL-89296)
+- New `flexible_table::set_columnheadersattributes(...)` method for tables to define additional attributes ('class', 'data-X', etc.) for column headers
+
+  For more information see [MDL-89384](https://tracker.moodle.org/browse/MDL-89384)
+- Closes an operational-visibility gap: available-updates check requests could not previously be attributed to a specific registered site, which limited abuse detection and support diagnostics on the hub side. \core\update\checker now sends two optional parameters with the available updates check: siteidentifier, the md5() of the site's registration secret, sent only when the site is registered with the sites directory, and countrycode, the configured $CFG->country, sent whenever it is set. Either parameter is omitted when it cannot be determined and the update check is never blocked by them.
+
+  For more information see [MDL-89513](https://tracker.moodle.org/browse/MDL-89513)
+- Support for Attribute-based Dependency Injection has been added:
+
+  ```php
+  class example_class {
+      #[\DI\Attribute\Inject]
+      private \core\formatting $formatter;
+  }
+  // Fetch the example class using the `get` method for entries // stored in the container. $example1 = di::get(\core\tests\di\example_class::class); // Fetch the example class using the `make` method for entries // built on each call. $example2 = di::make(\core\tests\di\example_class::class);
+  ```
+
+  Attribute-based Dependency Injection is the best practice and recommended approach for use in controllers.
+
+  This also makes it easier to support the use of Dependency Injection in other areas of the codebase, such as legacy code, and factories using the `make` method.
+
+  For more information see [MDL-89528](https://tracker.moodle.org/browse/MDL-89528)
+
+#### Changed
+
+- The title of a modal dialogue rendered by the `core/modal` template is now an `<h2>` element instead of an `<h5>`, so that dialogue titles no longer break the page's heading hierarchy for assistive technology users.
+
+  The element carries the Bootstrap `fs-5` font size utility class, so the title's appearance is unchanged.
+
+  If your plugin renders headings inside modal dialogue content, set their levels relative to this `<h2>` (i.e. start at `<h3>`) so that the heading structure remains correctly nested. Headings that were previously nested beneath the old `<h5>` will now skip levels. If your plugin renders its own modal header markup, or overrides the `header` block of the `core/modal` template, apply the same `<h2 class="modal-title fs-5">` pattern.
+
+  For more information see [MDL-75699](https://tracker.moodle.org/browse/MDL-75699)
+- - The `get_users_search_sql` method now includes two new  parameters, `allowcustom` and `custommappings`
+    The parameter `allowcustom` specifies whether we include the custom field in search query
+    The parameter `custommappings` is an array with custom field that has been mapped with table prefix.
+
+  For more information see [MDL-81096](https://tracker.moodle.org/browse/MDL-81096)
+- The secondary navigation bar (and, via `core/nav/PrimaryNav`, the primary navigation) is now rendered by the `core/nav/Nav` React component, using `@moodlehq/design-system`'s `NavPill` instead of legacy Bootstrap `.nav-link`/`.moremenu` markup.
+  Plugins or themes that targeted the old markup, classes, or IDs directly for the secondary/primary navigation bar should verify their CSS/JS still applies, as the DOM structure has changed (e.g. `.mds-nav-pill` instead of `.nav-link`).
+  Keyboard support (arrow keys, Home/End, and a single roving Tab stop per bar) is unchanged and continues to be driven by `core/menu_navigation`.
+
+  For more information see [MDL-87830](https://tracker.moodle.org/browse/MDL-87830)
+- The core/notification_base Mustache template now accepts an optional integer headinglevel context value to control the heading level used for the notification title. If not specified, the title continues to be rendered using the previous default heading level.
+
+  For more information see [MDL-88458](https://tracker.moodle.org/browse/MDL-88458)
+- The `search` landmark role in the `core/search_input_auto` template is enclosed within a `searchrole` Mustache block so that templates that use this template can override and remove the `search` landmark role when deemed unnecessary.
+
+  For more information see [MDL-88833](https://tracker.moodle.org/browse/MDL-88833)
+- The `\core\task\manager::set_scheduled_task_nextruntime()` method now returns a boolean indicating whether the next run time was updated. It returns `false` when the scheduled task is already running.
+
+  For more information see [MDL-89200](https://tracker.moodle.org/browse/MDL-89200)
+- Uninstalling a block plugin no longer deletes its instances synchronously. \core\plugininfo\block::uninstall_cleanup() now queues the new \core\task\delete_block_instances_task ad-hoc task, which deletes the instances and their related data (contexts, positions, user preferences and search index entries) in batches. This makes block removal upgrade steps and plugin uninstallation effectively instant on large sites. Remaining instances are not displayed anywhere once the block record has been deleted.
+
+  For more information see [MDL-89289](https://tracker.moodle.org/browse/MDL-89289)
+- The primary navigation in the Boost navbar is now rendered by the `core/nav/PrimaryNav` React component via the new `core/primarymoremenu` template, replacing `core/moremenu`. With JavaScript enabled the markup no longer includes the `.moremenu` wrapper, and navigation items are rendered as `a.mds-nav-pill` (selected items carry `.mds-nav-pill--selected` and `aria-current="page"`) instead of `a.nav-link.active`. Themes and plugins that style or script `.primary-navigation .moremenu` or `.primary-navigation .nav-link` need updating. A server-rendered `core/moremenu_children` fallback is still emitted inside the mount point for non-JavaScript clients.
+
+  For more information see [MDL-89294](https://tracker.moodle.org/browse/MDL-89294)
+- The Edit mode switch in the navbar now renders using the design system Switch component instead of a hand-rolled Bootstrap .form-switch, to meet WCAG SC 1.4.11 contrast requirements. Theme developers overriding the edit switch markup (core/editswitch template, primarynavigation.scss) should review their overrides against the new DOM structure and CSS classes.
+
+  For more information see [MDL-89814](https://tracker.moodle.org/browse/MDL-89814)
+
+#### Deprecated
+
+- The following functions from `user/lib.php` have been deprecated and moved to the `\core\user` class as static methods. Existing calls continue to work but will emit a `DEBUG_DEVELOPER` notice. Update your code to use the new class methods:
+
+   | Old function name                            | New method name                                          |
+   | ---                                          | ---                                                       |
+   | `user_create_user()`                         | `\core\user::create_user()`                               |
+   | `user_update_user()`                         | `\core\user::update_user()`                               |
+   | `user_delete_user()`                         | `\core\user::delete_user()`                               |
+   | `user_get_users_by_id()`                     | `\core\user::get_users_by_id()`                            |
+   | `user_get_default_fields()`                  | `\core\user::get_default_fields()`                         |
+   | `user_get_user_details()`                    | `\core\user::get_user_details()`                           |
+   | `user_get_user_details_courses()`            | `\core\user::get_user_details_courses()`                   |
+   | `can_view_user_details_cap()`                | `\core\user::can_view_user_details_cap()`                  |
+   | `user_count_login_failures()`                | `\core\user::count_login_failures()`                       |
+   | `user_convert_text_to_menu_items()`          | `\core\user::convert_text_to_menu_items()`                 |
+   | `user_get_default_homepage_options()`        | `\core\user::get_default_homepage_options()`               |
+   | `user_get_user_navigation_info()`             | `\core\user::get_user_navigation_info()`                   |
+   | `user_add_password_history()`                | `\core\user::add_password_history()`                       |
+   | `user_is_previously_used_password()`         | `\core\user::is_previously_used_password()`                |
+   | `user_remove_user_device()`                  | `\core\user::remove_user_device()`                         |
+   | `user_list_view()`                           | `\core\user::list_view()`                                  |
+   | `user_mygrades_url()`                        | `\core\user::mygrades_url()`                               |
+   | `user_can_view_profile()`                    | `\core\user::can_view_profile()`                           |
+   | `user_process_profile_callbacks()`           | `\core\user::process_profile_callbacks()`                  |
+   | `user_get_tagged_users()`                    | `\core\user::get_tagged_users()`                           |
+   | `user_get_course_lastaccess_sql()`           | `\core\user::get_course_lastaccess_sql()`                  |
+   | `user_get_user_lastaccess_sql()`             | `\core\user::get_user_lastaccess_sql()`                    |
+   | `user_get_lastaccess_sql()`                  | `\core\user::get_lastaccess_sql()`                         |
+   | `user_edit_map_field_purpose()`              | `\core\user::edit_map_field_purpose()`                     |
+   | `user_update_device_public_key()`            | `\core_user\devicekey::update_device_public_key()`         |
+
+  For more information see [MDL-82650](https://tracker.moodle.org/browse/MDL-82650)
+- The `FEATURE_GROUPMEMBERSONLY` constant has been deprecated and is no longer supported. It should be removed from any plugin code.
+
+  For more information see [MDL-83231](https://tracker.moodle.org/browse/MDL-83231)
+- `get_dataroot_size` in `\core\hub\registration` has been deprecated in favour of `get_filepool_usage`, which approximates disk usage from the database rather than scanning the dataroot directory, making it significantly more performant on large sites.
+
+  For more information see [MDL-88805](https://tracker.moodle.org/browse/MDL-88805)
+- The `core/external_content_banner` template has been deprecated. It was only used by the admin notifications page banners, which have been replaced by the `core_admin/notification_ctas` template. Final deprecation is planned for Moodle 6.0.
+
+  For more information see [MDL-89290](https://tracker.moodle.org/browse/MDL-89290)
+
+#### Fixed
+
+- The `core_course` scope classes for course content and course structure now resolve their summary and description language strings. The string identifiers in `lang/en/course.php` were missing the leading `course_` identifier segment, so `\core\router\scope\abstract_scope::get_summary()` failed for six scopes.
+
+  For more information see [MDL-87706](https://tracker.moodle.org/browse/MDL-87706)
+- Fixes an operational-visibility gap: a registered site whose reporting to the hub silently stopped previously gave administrators no indication of the failure. This is now surfaced to administrators. A new scheduled task core\task\registration_reporting_check_task runs daily and sends a notification through the new registrationreportingpaused message provider when reporting pauses, either because new registration fields await confirmation or because the Site registration scheduled task is disabled. \core\hub\registration gains get_reporting_paused_reason(), get_registration_page_notification() and check_reporting_paused_notification(); registration_reminder() is now also called from /my/index.php and /my/courses.php; and core_admin_renderer::registration_warning() renders a warning for a registered site whose reporting is paused because the task is disabled.
+
+  For more information see [MDL-89463](https://tracker.moodle.org/browse/MDL-89463)
+
+### core_admin
+
+#### Added
+
+- The following classes have been renamed and now support autoloading.
+  Existing classes are currently unaffected.
+
+  | Old class name                                        | New class name                                                     |
+  | ----------------------------------------------------- | ------------------------------------------------------------------ |
+  | `\admin_category`                                     | `\core_admin\setting\tree\category`                                |
+  | `\admin_externalpage`                                 | `\core_admin\setting\tree\externalpage`                            |
+  | `\admin_page_manageblocks`                            | `\core_admin\setting\page\manageblocks`                            |
+  | `\admin_page_managefilters`                           | `\core_admin\setting\page\managefilters`                           |
+  | `\admin_page_managemessageoutputs`                    | `\core_admin\setting\page\managemessageoutputs`                    |
+  | `\admin_page_managemods`                              | `\core_admin\setting\page\managemods`                              |
+  | `\admin_page_manageportfolios`                        | `\core_admin\setting\page\manageportfolios`                        |
+  | `\admin_page_manageqbehaviours`                       | `\core_admin\setting\page\manageqbehaviours`                       |
+  | `\admin_page_manageqtypes`                            | `\core_admin\setting\page\manageqtypes`                            |
+  | `\admin_page_managerepositories`                      | `\core_admin\setting\page\managerepositories`                      |
+  | `\admin_page_pluginsoverview`                         | `\core_admin\setting\page\pluginsoverview`                         |
+  | `\admin_root`                                         | `\core_admin\setting\tree\root`                                    |
+  | `\admin_setting`                                      | `\core_admin\setting`                                              |
+  | `\admin_setting_agedigitalconsentmap`                 | `\core_admin\setting\setting\agedigitalconsentmap`                 |
+  | `\admin_setting_bloglevel`                            | `\core_admin\setting\setting\bloglevel`                            |
+  | `\admin_setting_check`                                | `\core_admin\setting\setting\check`                                |
+  | `\admin_setting_configbackupfilenamemustachetemplate` | `\core_admin\setting\setting\configbackupfilenamemustachetemplate` |
+  | `\admin_setting_configcheckbox`                       | `\core_admin\setting\setting\configcheckbox`                       |
+  | `\admin_setting_configcheckbox_with_advanced`         | `\core_admin\setting\setting\configcheckbox_with_advanced`         |
+  | `\admin_setting_configcheckbox_with_lock`             | `\core_admin\setting\setting\configcheckbox_with_lock`             |
+  | `\admin_setting_configcolourpicker`                   | `\core_admin\setting\setting\configcolourpicker`                   |
+  | `\admin_setting_configdirectory`                      | `\core_admin\setting\setting\configdirectory`                      |
+  | `\admin_setting_configduration`                       | `\core_admin\setting\setting\configduration`                       |
+  | `\admin_setting_configduration_with_advanced`         | `\core_admin\setting\setting\configduration_with_advanced`         |
+  | `\admin_setting_configempty`                          | `\core_admin\setting\setting\configempty`                          |
+  | `\admin_setting_configexecutable`                     | `\core_admin\setting\setting\configexecutable`                     |
+  | `\admin_setting_configfile`                           | `\core_admin\setting\setting\configfile`                           |
+  | `\admin_setting_confightmleditor`                     | `\core_admin\setting\setting\confightmleditor`                     |
+  | `\admin_setting_configiplist`                         | `\core_admin\setting\setting\configiplist`                         |
+  | `\admin_setting_configmixedhostiplist`                | `\core_admin\setting\setting\configmixedhostiplist`                |
+  | `\admin_setting_configmulticheckbox`                  | `\core_admin\setting\setting\configmulticheckbox`                  |
+  | `\admin_setting_configmulticheckbox2`                 | `\core_admin\setting\setting\configmulticheckbox2`                 |
+  | `\admin_setting_configmultiselect`                    | `\core_admin\setting\setting\configmultiselect`                    |
+  | `\admin_setting_configmultiselect_modules`            | `\core_admin\setting\setting\configmultiselect_modules`            |
+  | `\admin_setting_configpasswordunmask`                 | `\core_admin\setting\setting\configpasswordunmask`                 |
+  | `\admin_setting_configpasswordunmask_with_advanced`   | `\core_admin\setting\setting\configpasswordunmask_with_advanced`   |
+  | `\admin_setting_configportlist`                       | `\core_admin\setting\setting\configportlist`                       |
+  | `\admin_setting_configselect`                         | `\core_admin\setting\setting\configselect`                         |
+  | `\admin_setting_configselect_autocomplete`            | `\core_admin\setting\setting\configselect_autocomplete`            |
+  | `\admin_setting_configselect_with_advanced`           | `\core_admin\setting\setting\configselect_with_advanced`           |
+  | `\admin_setting_configselect_with_lock`               | `\core_admin\setting\setting\configselect_with_lock`               |
+  | `\admin_setting_configstoredfile`                     | `\core_admin\setting\setting\configstoredfile`                     |
+  | `\admin_setting_configtext`                           | `\core_admin\setting\setting\configtext`                           |
+  | `\admin_setting_configtext_with_advanced`             | `\core_admin\setting\setting\configtext_with_advanced`             |
+  | `\admin_setting_configtext_with_maxlength`            | `\core_admin\setting\setting\configtext_with_maxlength`            |
+  | `\admin_setting_configtextarea`                       | `\core_admin\setting\setting\configtextarea`                       |
+  | `\admin_setting_configthemepreset`                    | `\core_admin\setting\setting\configthemepreset`                    |
+  | `\admin_setting_configtime`                           | `\core_admin\setting\setting\configtime`                           |
+  | `\admin_setting_countrycodes`                         | `\core_admin\setting\setting\countrycodes`                         |
+  | `\admin_setting_courselist_frontpage`                 | `\core_admin\setting\setting\courselist_frontpage`                 |
+  | `\admin_setting_description`                          | `\core_admin\setting\setting\description`                          |
+  | `\admin_setting_emoticons`                            | `\core_admin\setting\setting\emoticons`                            |
+  | `\admin_setting_enablemobileservice`                  | `\core_admin\setting\setting\enablemobileservice`                  |
+  | `\admin_setting_encryptedpassword`                    | `\core_admin\setting\setting\encryptedpassword`                    |
+  | `\admin_setting_filetypes`                            | `\core_admin\setting\setting\filetypes`                            |
+  | `\admin_setting_flag`                                 | `\core_admin\setting\setting\flag`                                 |
+  | `\admin_setting_forcetimezone`                        | `\core_admin\setting\setting\forcetimezone`                        |
+  | `\admin_setting_grade_profilereport`                  | `\core_admin\setting\setting\grade_profilereport`                  |
+  | `\admin_setting_gradecat_combo`                       | `\core_admin\setting\setting\gradecat_combo`                       |
+  | `\admin_setting_heading`                              | `\core_admin\setting\setting\heading`                              |
+  | `\admin_setting_langlist`                             | `\core_admin\setting\setting\langlist`                             |
+  | `\admin_setting_manage_fileconverter_plugins`         | `\core_admin\setting\setting\manage_fileconverter_plugins`         |
+  | `\admin_setting_manage_plugins`                       | `\core_admin\setting\setting\manage_plugins`                       |
+  | `\admin_setting_manageantiviruses`                    | `\core_admin\setting\setting\manageantiviruses`                    |
+  | `\admin_setting_manageauths`                          | `\core_admin\setting\setting\manageauths`                          |
+  | `\admin_setting_managecontentbankcontenttypes`        | `\core_admin\setting\setting\managecontentbankcontenttypes`        |
+  | `\admin_setting_managecustomfields`                   | `\core_admin\setting\setting\managecustomfields`                   |
+  | `\admin_setting_managedataformats`                    | `\core_admin\setting\setting\managedataformats`                    |
+  | `\admin_setting_manageenrols`                         | `\core_admin\setting\setting\manageenrols`                         |
+  | `\admin_setting_manageexternalservices`               | `\core_admin\setting\setting\manageexternalservices`               |
+  | `\admin_setting_manageformats`                        | `\core_admin\setting\setting\manageformats`                        |
+  | `\admin_setting_managemediaplayers`                   | `\core_admin\setting\setting\managemediaplayers`                   |
+  | `\admin_setting_managerepository`                     | `\core_admin\setting\setting\managerepository`                     |
+  | `\admin_setting_managewebserviceprotocols`            | `\core_admin\setting\setting\managewebserviceprotocols`            |
+  | `\admin_setting_my_grades_report`                     | `\core_admin\setting\setting\my_grades_report`                     |
+  | `\admin_setting_php_extension_enabled`                | `\core_admin\setting\setting\php_extension_enabled`                |
+  | `\admin_setting_pickfilters`                          | `\core_admin\setting\setting\pickfilters`                          |
+  | `\admin_setting_pickroles`                            | `\core_admin\setting\setting\pickroles`                            |
+  | `\admin_setting_question_behaviour`                   | `\core_admin\setting\setting\question_behaviour`                   |
+  | `\admin_setting_regradingcheckbox`                    | `\core_admin\setting\setting\regradingcheckbox`                    |
+  | `\admin_setting_requiredpasswordunmask`               | `\core_admin\setting\setting\requiredpasswordunmask`               |
+  | `\admin_setting_requiredtext`                         | `\core_admin\setting\setting\requiredtext`                         |
+  | `\admin_setting_savebutton`                           | `\core_admin\setting\setting\savebutton`                           |
+  | `\admin_setting_scsscode`                             | `\core_admin\setting\setting\scsscode`                             |
+  | `\admin_setting_searchsetupinfo`                      | `\core_admin\setting\setting\searchsetupinfo`                      |
+  | `\admin_setting_servertimezone`                       | `\core_admin\setting\setting\servertimezone`                       |
+  | `\admin_setting_sitesetcheckbox`                      | `\core_admin\setting\setting\sitesetcheckbox`                      |
+  | `\admin_setting_sitesetselect`                        | `\core_admin\setting\setting\sitesetselect`                        |
+  | `\admin_setting_sitesettext`                          | `\core_admin\setting\setting\sitesettext`                          |
+  | `\admin_setting_special_adminseesall`                 | `\core_admin\setting\setting\special_adminseesall`                 |
+  | `\admin_setting_special_backup_auto_destination`      | `\core_admin\setting\setting\special_backup_auto_destination`      |
+  | `\admin_setting_special_backupdays`                   | `\core_admin\setting\setting\special_backupdays`                   |
+  | `\admin_setting_special_calendar_weekend`             | `\core_admin\setting\setting\special_calendar_weekend`             |
+  | `\admin_setting_special_coursecontact`                | `\core_admin\setting\setting\special_coursecontact`                |
+  | `\admin_setting_special_debug`                        | `\core_admin\setting\setting\special_debug`                        |
+  | `\admin_setting_special_frontpagedesc`                | `\core_admin\setting\setting\special_frontpagedesc`                |
+  | `\admin_setting_special_gradebookroles`               | `\core_admin\setting\setting\special_gradebookroles`               |
+  | `\admin_setting_special_gradeexport`                  | `\core_admin\setting\setting\special_gradeexport`                  |
+  | `\admin_setting_special_gradeexportdefault`           | `\core_admin\setting\setting\special_gradeexportdefault`           |
+  | `\admin_setting_special_gradelimiting`                | `\core_admin\setting\setting\special_gradelimiting`                |
+  | `\admin_setting_special_grademinmaxtouse`             | `\core_admin\setting\setting\special_grademinmaxtouse`             |
+  | `\admin_setting_special_gradepointdefault`            | `\core_admin\setting\setting\special_gradepointdefault`            |
+  | `\admin_setting_special_gradepointmax`                | `\core_admin\setting\setting\special_gradepointmax`                |
+  | `\admin_setting_special_registerauth`                 | `\core_admin\setting\setting\special_registerauth`                 |
+  | `\admin_setting_special_selectsetup`                  | `\core_admin\setting\setting\special_selectsetup`                  |
+  | `\admin_setting_users_with_capability`                | `\core_admin\setting\setting\users_with_capability`                |
+  | `\admin_setting_webservicesoverview`                  | `\core_admin\setting\setting\webservicesoverview`                  |
+  | `\admin_settingdependency`                            | `\core_admin\setting\settingpage\dependency`                       |
+  | `\admin_settingpage`                                  | `\core_admin\setting\settingpage\settingpage`                      |
+  | `\admin_settings_country_select`                      | `\core_admin\setting\setting\country_select`                       |
+  | `\admin_settings_coursecat_select`                    | `\core_admin\setting\setting\coursecat_select`                     |
+  | `\admin_settings_h5plib_handler_select`               | `\core_admin\setting\setting\h5plib_handler_select`                |
+  | `\admin_settings_num_course_sections`                 | `\core_admin\setting\setting\num_course_sections`                  |
+  | `\admin_settings_sitepolicy_handler_select`           | `\core_admin\setting\setting\sitepolicy_handler_select`            |
+
+  For more information see [MDL-81935](https://tracker.moodle.org/browse/MDL-81935)
+- `core_admin_renderer::warning_with_label()` has been added. It prefixes a notification with a bold severity category label (for example "Security" or "Warning") and then delegates to `core_admin_renderer::warning()`, whose signature is unchanged.
+
+  For more information see [MDL-89290](https://tracker.moodle.org/browse/MDL-89290)
+
+#### Changed
+
+- The admin notifications page (`/admin/index.php`) now groups and orders notifications by severity (danger, then warning, then notice) and shows a severity count summary line above the list. The legacy campaign banner, services-and-support banner, Marketplace one-line notice and feedback-encouragement notice have been replaced by a single "From Moodle" call to action card grid, rendered by the new `core_admin\output\notification_ctas` renderable and the `core_admin/notification_ctas` template. Individual cards can be hidden with the new config.php-only `$CFG->disablenotificationctas` array setting.
+
+  For more information see [MDL-89290](https://tracker.moodle.org/browse/MDL-89290)
+
+#### Deprecated
+
+- The `core_admin_renderer::upgradekey_form_page(...)` method has been deprecated, existing callers and/or overrides of this method should instead use replacement `core_admin_renderer::upgradekey_form_page_with_validation(...)`
+
+  For more information see [MDL-87896](https://tracker.moodle.org/browse/MDL-87896)
+- `core_admin_renderer::admin_notifications_page()` has been deprecated in favour of `core_admin_renderer::notifications_page()`, which carries the same argument list without the `$showcampaigncontent`, `$showfeedbackencouragement` and `$showservicesandsupport` arguments. The deprecated method still renders the page and ignores those three arguments.
+
+  For more information see [MDL-89290](https://tracker.moodle.org/browse/MDL-89290)
+- The following `core_admin_renderer` methods have been deprecated, as the content they rendered has been replaced by the "From Moodle" call to action cards:
+
+  - `campaign_content()`
+  - `services_and_support_content()`
+  - `userfeedback_encouragement()`
+  - `marketplace_integration_notice()`
+
+  For more information see [MDL-89290](https://tracker.moodle.org/browse/MDL-89290)
+
+#### Removed
+
+- The `$CFG->showcampaigncontent` setting is no longer used, because the campaign banner it controlled has been removed from the admin notifications page. `$CFG->showservicesandsupportcontent` is still used, but now only controls the "Services and support" link in the help popover (`core_renderer::services_support_link()`); it no longer affects the notifications page.
+
+  For more information see [MDL-89290](https://tracker.moodle.org/browse/MDL-89290)
+
+### core_ai
+
+#### Added
+
+- The ai_action_register table now includes a courseid column, populated at log time (and backfilled in the background for existing rows) by resolving the action's context to a course. A new report_aiusage plugin adds a course-level AI usage report, with new report/aiusage:view and report/aiusage:viewown capabilities.
+
+  For more information see [MDL-80893](https://tracker.moodle.org/browse/MDL-80893)
+
+#### Changed
+
+- The `prompttokens` and `completiontokens` fields have been moved from the AI action child tables (`ai_action_generate_text`, `ai_action_summarise_text`, `ai_action_explain_text`) up to the parent `ai_action_register` table, since they describe the AI provider call rather than the action-specific content. The token counts are now written to the register record by `core_ai\manager::store_action_result()`. Any code querying these columns directly on the child tables will need to be updated.
+
+  For more information see [MDL-89123](https://tracker.moodle.org/browse/MDL-89123)
+
+### core_auth
+
+#### Added
+
+- A new `\core_auth\validate_user` class has been introduced to centralise user validation checks for authentication flows. It is available via DI and provides the following validation methods:
+
+  | Method | Purpose |
+  |---|---|
+  | `validate_before_external_login()` | Runs all pre-login checks for external services |
+  | `validate_before_token_login()` | Runs all pre-login checks for token-based login |
+  | `validate_before_web_login()` | Runs all pre-login checks for web login |
+  | `validate_maintenance_mode_access()` | Checks maintenance mode access |
+  | `validate_not_deleted()` | Ensures user is not deleted |
+  | `validate_is_confirmed()` | Ensures user is confirmed |
+  | `validate_is_not_suspended()` | Ensures user is not suspended |
+  | `validate_auth_not_disabled()` | Ensures auth plugin is enabled |
+  | `validate_credentials_not_expired()` | Checks password expiry |
+  | `validate_user_is_not_guest_user()` | Ensures user is not a guest |
+
+  Each method throws a specific exception from `\core_auth\exception` on failure.
+
+  For more information see [MDL-88580](https://tracker.moodle.org/browse/MDL-88580)
+
+### core_badges
+
+#### Changed
+
+- The `badge_message_from_template()` method accepts an additional `$user` argument, if specified then additional user name placeholders will also be interpolated in the returned message content
+
+  For more information see [MDL-87859](https://tracker.moodle.org/browse/MDL-87859)
+
+### core_behat
+
+#### Added
+
+- The Behat CLI tools take a --colourmode option, so that a whole run can be exercised in a given colour mode without every feature having to set a user preference, for example `php admin/tool/behat/cli/init.php --colourmode=dark`. The chosen mode is reported in the run header, and behat_get_colour_mode() exposes it to themes.
+  Precedence is user preference, then the run option, then the site settings, so a scenario which asserts a particular colour mode must pin it with a user preference rather than relying on the site default. See theme/boost/tests/behat/colour_mode_accessibility.feature. The option also turns colour modes on for the run, as they are off until a site opts in, so a scenario about them being off has to skip itself with "Given the run is not using a colour mode".
+
+  For more information see [MDL-68037](https://tracker.moodle.org/browse/MDL-68037)
+
+### core_course
+
+#### Added
+
+- Activity chooser items can now be disabled by adding the `disabled` and `disabledreason` parameters to the `content_item` class.
+
+  For more information see [MDL-87373](https://tracker.moodle.org/browse/MDL-87373)
+- New get_all_section_cms function has been added to course_navigation class to get all course modules of the given section in order, including also activities inside subsections
+
+  For more information see [MDL-88604](https://tracker.moodle.org/browse/MDL-88604)
+- New get_adjacent_section() function has been added to course_navigation class to get an adjacent section of a course in the given direction.
+
+  For more information see [MDL-88604](https://tracker.moodle.org/browse/MDL-88604)
+- New is_first_navigable() function has been added to course_navigation class to know whether a module is considered the first accessible element of a course.
+
+  For more information see [MDL-88604](https://tracker.moodle.org/browse/MDL-88604)
+- New is_last_navigable() function has been added to course_navigation class to know whether a module is considered the last accessible element of a course.
+
+  For more information see [MDL-88604](https://tracker.moodle.org/browse/MDL-88604)
+- New get_section() function has been added to get the main section (not delegated) of a course module in the course_navigation class.
+
+  For more information see [MDL-88604](https://tracker.moodle.org/browse/MDL-88604)
+
+#### Changed
+
+- Web services returning course modules now use standard_coursemodule_elements consistently, aligning core_course and module web services (forum, h5p, assign).
+
+  For more information see [MDL-87241](https://tracker.moodle.org/browse/MDL-87241)
+
+#### Deprecated
+
+- The core_courseformat\base:get_view_url() $options sr is now deprecated.  Use pagesectionid instead.
+
+  For more information see [MDL-86284](https://tracker.moodle.org/browse/MDL-86284)
+- The core_courseformat\base::get_return_section() function is now deprecated.  Use get_page_section() instead.
+
+  For more information see [MDL-86284](https://tracker.moodle.org/browse/MDL-86284)
+
+### core_courseformat
+
+#### Added
+
+- The `\core_courseformat\base::uses_linear_navigation()` method has been introduced to determine if a format supports linear navigation. Formats should override this to return true (optionally via a format setting) to enable the feature; it remains disabled by default.
+
+  For more information see [MDL-87302](https://tracker.moodle.org/browse/MDL-87302)
+- Two new steps have been added to simplify testing of linear navigation: the course linear navigation should/should not be visible
+
+  For more information see [MDL-87575](https://tracker.moodle.org/browse/MDL-87575)
+- Add a inline_help flag for course format setting elements.  When this flag is present in the setting definition, or set to true,  the help text is displayed as static text beneath the setting.
+
+  For more information see [MDL-88669](https://tracker.moodle.org/browse/MDL-88669)
+
+#### Changed
+
+- The course index tree semantics for subsections have moved from the delegated section wrapper to the activity that delegates it.
+
+  * The `li[role="treeitem"]` in `core_courseformat/local/courseindex/cm` should add the following attributes when the activity has a delegated section:
+    * `aria-owns`, set to the id of that section's collapsible content, `courseindexcollapse{{number}}`
+    * `aria-labelledby`, set to the id of that section's title element, `courseindexsection{{number}}-title`
+    * `aria-expanded`, set to `false` when the section's `indexcollapsed` is set and `true` otherwise
+  * In `core_courseformat/local/courseindex/section`, `role="treeitem"` and those same three attributes should no longer be set when the section is delegated, and the section title element needs `id="courseindexsection{{number}}-title"` so the tree item can reference it.
+
+  Note that the `core_courseformat/local/courseindex/section` JS keeps `aria-expanded` up to date by writing to the closest `[role="treeitem"]` ancestor, so the element carrying the role is the one that receives the state. Plugins overriding either template should update both, as the two are no longer independent.
+
+  For more information see [MDL-88949](https://tracker.moodle.org/browse/MDL-88949)
+- The collapse/expand-all toggle rendered by the core_courseformat/local/content template no longer has the collapsesections id. Use the [data-toggle="toggleall"] selector to target it instead.
+
+  For more information see [MDL-89496](https://tracker.moodle.org/browse/MDL-89496)
+
+#### Deprecated
+
+- The section collapse/expand-all toggle (collapsemenu) in core_courseformat\output\local\content\section and in the core_courseformat/local/content/section/content template is deprecated. It is still exported and rendered so that course formats and themes overriding the core_courseformat/local/content template keep working, but the toggle is now part of core_courseformat\output\local\content and the core_courseformat/local/content template, which suppresses the deprecated markup by overriding the core_courseformat/local/content/section/collapsemenu block. Course formats and themes overriding core_courseformat/local/content should update their copy to render the toggle above the section list.
+
+  For more information see [MDL-89496](https://tracker.moodle.org/browse/MDL-89496)
+
+### core_customfield
+
+#### Changed
+
+- MDL-88176 changed `\core_customfield\handler::create()` to cache every handler instance and advised extending handlers to remove their own `create()` implementations. That advice is superseded. The inherited `create()` method again returns a new handler instance by default. Handlers that removed their `create()` implementation following MDL-88176 and require caching can opt in by declaring `protected const CACHE_HANDLER_INSTANCES = true;`.
+
+  For more information see [MDL-89238](https://tracker.moodle.org/browse/MDL-89238)
+
+### core_external
+
+#### Deprecated
+
+- The following legacy classes and functions have been deprecated and replaced with correctly namespaced alternatives:
+
+   | Old class name                  | New class name                                |
+   | ---                             | ---                                           |
+   | `\external_api`                 | `\core_external\external_api`                 |
+   | `\restricted_context_exception` | `\core_external\restricted_context_exception` |
+   | `\external_description`         | `\core_external\external_description`         |
+   | `\external_value`               | `\core_external\external_value`               |
+   | `\external_format_value`        | `\core_external\external_format_value`        |
+   | `\external_single_structure`    | `\core_external\external_single_structure`    |
+   | `\external_multiple_structure`  | `\core_external\external_multiple_structure`  |
+   | `\external_function_parameters` | `\core_external\external_function_parameters` |
+   | `\external_util`                | `\core_external\util`                         |
+   | `\external_files`               | `\core_external\external_files`               |
+   | `\external_warnings`            | `\core_external\external_warnings`            |
+   | `\external_settings`            | `\core_external\external_settings`            |
+
+    | Old function name                            | New method name                                          |
+    | ---                                          | ---                                                      |
+    | `\external_generate_token()`                 | `\core_external\util::generate_token()`                  |
+    | `\external_create_service_token()`           | `\core_external\util::generate_token()`                  |
+    | `external_delete_descriptions()`             | `\core_external\util::delete_service_descriptions()`     |
+    | `external_validate_format()`                 | `\core_external\util::validate_format()`                 |
+    | `external_format_string()`                   | `\core_external\util::format_string()`                   |
+    | `external_format_text()`                     | `\core_external\util::format_text()`                     |
+    | `external_generate_token_for_current_user()` | `\core_external\util::generate_token_for_current_user()` |
+    | `external_log_token_request()`               | `\core_external\util::log_token_request()`               |
+
+  For more information see [MDL-81225](https://tracker.moodle.org/browse/MDL-81225)
+
+### core_filters
+
+#### Added
+
+- Rendered TeX/Algebra images are now stored using the File Storage API instead of the `$CFG->dataroot/filter/{tex,algebra}/` directory. A new `rendered_images` cache definition has been added to both `filter_tex` and `filter_algebra`. The upgrade step automatically migrates existing images from the legacy dataroot location to file storage and removes the old directory.
+
+  For more information see [MDL-87554](https://tracker.moodle.org/browse/MDL-87554)
+
+### core_form
+
+#### Changed
+
+- The `duration` form element type now more strictly enforces units as defined by the caller, to avoid undefined behaviour during submission. An exception will be thrown where `defaultunit` is not part of the element `units` array
+
+  For more information see [MDL-89434](https://tracker.moodle.org/browse/MDL-89434)
+
+### core_grades
+
+#### Added
+
+- Outcomes can now be created without an associated scale and linked to course modules. The `grade_outcome` class now provides the methods `add_outcome_to_module()`, `remove_outcome_from_module()`, `get_outcomes_in_module()`, and `get_used_outcomes_in_course()` to manage and query scale-less outcomes in course modules.
+
+  For more information see [MDL-88881](https://tracker.moodle.org/browse/MDL-88881)
+
+#### Changed
+
+- - The `grade/classes/output/general_action_bar.php` now uses the template name `core/navigation_action_bar` instead of `core_grades/general_action_bar`. - The `grade/templates/general_action_bar.mustache` file will be relocated to `lib/templates/navigation_action_bar.mustache` to enable usage across multiple components. - The `grade/report/grader/classes/output/action_bar.php` now uses the template name `core/action_bar` instead of `gradereport_grader/action_bar`. - The `grade/report/grader/templates/action_bar.mustache` file will be relocated to
+        `lib/templates/action_bar.mustache` to enable usage across multiple components.
+
+  For more information see [MDL-81096](https://tracker.moodle.org/browse/MDL-81096)
+- Courses containing a grade with a penalty deducted from it are now frozen on upgrade to prevent existing grades from being changed unexpectedly by a regrade (see MDL-88407). Courses with no grades identified as affected are not frozen. The pre-MDL-88407 calculation is retained until a user with the `moodle/grade:manage` capability reviews the affected grades and chooses whether to keep the existing grades or apply the fix. When the fix is applied, Assignment grades are used as the authoritative source to restore the affected `rawgrade` values before normal gradebook processing recalculates the final grades. Grades from other activity modules cannot be confidently identified as affected but are still recalculated with the fixed formula once the fix is applied, as every grade item in the course is regraded at that point.
+
+  For more information see [MDL-89497](https://tracker.moodle.org/browse/MDL-89497)
+
+#### Deprecated
+
+- The `grade_item::update_deducted_mark()` method has been deprecated and will be removed in a future release (See MDL-88663 for the final deprecation). Penalties are now applied directly in `penalty_manager` via `adjust_raw_grade()`. There is no replacement for this method.
+
+  For more information see [MDL-88407](https://tracker.moodle.org/browse/MDL-88407)
+
+### core_hub
+
+#### Fixed
+
+- Fixes a data-integrity bug: adding a new site registration field previously stopped ALL registration updates from being sent while that field awaited administrator confirmation, including fields the administrator had already confirmed. \core\hub\registration::update_cron() no longer returns early in that case; it now sends the previously confirmed field set, omitting only the fields returned by get_new_registration_fields(), until the administrator confirms them on the registration form. \core\hub\registration::get_site_info() accepts a new optional $excludefields parameter listing site info keys to omit from the payload, used to implement this.
+
+  For more information see [MDL-89464](https://tracker.moodle.org/browse/MDL-89464)
+- Fixes a data-integrity bug: initial site registration truncated at 2000 characters when the site info was spread across the redirect to the hub, silently dropping the remainder. \core\hub\registration::register() now sends only the token, site URL, privacy policy agreement, contact email and language, and \core\hub\registration::confirm_registration() always sends the full site info afterwards. confirm_registration() now returns a bool indicating whether that full payload reached the hub; when it did not, a new \core\task\complete_hub_registration_task adhoc task is queued to retry it. \core\hub\api::call_rest() now throws a moodle_exception when the hub responds with a non-200 status, an empty body or a body that is not valid JSON, instead of silently treating such responses as success and losing the update.
+
+  For more information see [MDL-89474](https://tracker.moodle.org/browse/MDL-89474)
+- Fixes a security gap: previously a registration secret alone was sufficient to submit registration updates for a site, so a leaked or stolen secret could be replayed by anyone holding it. \core\hub\api::update_registration() now signs each registration update: it sends additional timestamp and signature parameters with hub_update_site_info, where the signature is an HMAC-SHA256 over the site URL and timestamp keyed on md5() of the site's registration secret, proving control of the site rather than just possession of the secret. Signing is best effort; if a signature cannot be computed the update is still sent unsigned.
+
+  For more information see [MDL-89512](https://tracker.moodle.org/browse/MDL-89512)
+
+### core_question
+
+#### Added
+
+- The `\core\question\local\bank\bulk_action_base` class now defines the `get_action_icon` method. Bulk action classes must override this to return an icon identifier. The icon is displayed on the action's button in the sticky footer. See `\qbank_bulkmove\bulk_move_action` for an example.
+
+  For more information see [MDL-73051](https://tracker.moodle.org/browse/MDL-73051)
+
+### core_reportbuilder
+
+#### Added
+
+- There are three new date-related aggregation types for `TYPE_TIMESTAMP` columns: `week`, `month` and `year`. An abstract `datebase` aggregation class, upon which all date-related types should extend has also been created
+
+  For more information see [MDL-84635](https://tracker.moodle.org/browse/MDL-84635)
+- The report `join` trait contains new `prepend_join[s]` methods, which are called from the base entity to ensure entity joins are automatically prepended to all entity columns, filters and conditions
+
+  Entity implementations no longer have to manually add boilerplace to add the same joins to their own columns, filters and conditions
+
+  For more information see [MDL-87405](https://tracker.moodle.org/browse/MDL-87405)
+- New `add_header_attributes(...)` method on column class instances for defining additional header attributes for the column when rendered in a report
+
+  For more information see [MDL-89384](https://tracker.moodle.org/browse/MDL-89384)
+
+#### Changed
+
+- The default column `sortable` property is now true; for columns that were previously non-sortable by virtue of omitting a call to `->set_is_sortable(...)` they should now call this method passing false argument
+
+  Entity boilerplate that called the aforementioned method passing true argument can now be removed
+
+  For more information see [MDL-87404](https://tracker.moodle.org/browse/MDL-87404)
+- New method of the base report class for setting complex SQL as the main report table, `set_main_table_sql()`
+
+  The `$tablealias` parameter of the existing `set_main_table()` method in the same class is now mandatory
+
+  For more information see [MDL-88397](https://tracker.moodle.org/browse/MDL-88397)
+- The `add_fields()` method of the report class now accepts union type parameter of string or array of strings to define the column fields
+
+  For more information see [MDL-89004](https://tracker.moodle.org/browse/MDL-89004)
+
+#### Deprecated
+
+- The base report `get_main_table()` method has been deprecated, calling code should instead call `get_main_table_sql()`
+
+  For more information see [MDL-88397](https://tracker.moodle.org/browse/MDL-88397)
+
+### core_user
+
+#### Changed
+
+- The `user_convert_text_to_menu_items()` method now returns a typed array of `\core_user\output\user_action_menu\base` items
+
+  For more information see [MDL-88938](https://tracker.moodle.org/browse/MDL-88938)
+
+#### Deprecated
+
+- Consumers of the `\core_user\hook\extend_user_menu` hook class for extending the user menu should now call `add_menu_item()` on the hook instance, which accepts only a parameter of type `\core_user\output\user_action_menu\base`
+
+  The previous `add_navitem` method of the hook class has been deprecated in favour of the above
+
+  For more information see [MDL-88938](https://tracker.moodle.org/browse/MDL-88938)
+
+### core_webservice
+
+#### Added
+
+- New "allowcorsrequests" property in external functions definition for allowing specific AJAX Web Services to support CORS
+
+  For more information see [MDL-87150](https://tracker.moodle.org/browse/MDL-87150)
+
+### aiprovider_gemini
+
+#### Added
+
+- A new `gemini31flashimage` model class has been added to support `gemini-3.1-flash-image`, the model Google recommends as the migration path for the retiring Imagen 4 endpoints (`imagen-4.0-generate-001`, `-ultra`, `-fast`), and it is now the default model for the "Generate image" action.
+
+  For more information see [MDL-89431](https://tracker.moodle.org/browse/MDL-89431)
+
+#### Changed
+
+- `process_generate_image` now branches its request and response handling on the configured endpoint's method (`:predict` for Imagen vs `:generateContent` for Gemini's native image generation), instead of assuming the Imagen protocol. This is determined from the endpoint URL rather than the model name, so it also applies to any custom model an admin configures.
+
+  For more information see [MDL-89431](https://tracker.moodle.org/browse/MDL-89431)
+
+### assignfeedback_editpdf
+
+#### Fixed
+
+- Fixed multi-page assignment feedback PDF conversion on Windows. Ghostscript's page number placeholder is no longer stripped by escapeshellarg().
+
+  For more information see [MDL-76966](https://tracker.moodle.org/browse/MDL-76966)
+
+### block_myoverview
+
+#### Changed
+
+- For the correct display of title and context menus, fields like fullname are returned with numeric HTML entities (&#60;) instead of named entities (&lt;) and unencoded quotes.
+
+  For more information see [MDL-79755](https://tracker.moodle.org/browse/MDL-79755)
+
+### block_timeline
+
+#### Added
+
+- The legacy AMD/Mustache frontend for the Timeline block has been replaced with an ESM + React implementation.
+
+  For more information see [MDL-88287](https://tracker.moodle.org/browse/MDL-88287)
+
+#### Removed
+
+- block_timeline\output\main, block_timeline\output\renderer, and the block's external service classes (see db/services.php) have been removed entirely, with no deprecation stub — themes overriding the renderer, or code calling the removed external functions, must be updated.
+
+  For more information see [MDL-88287](https://tracker.moodle.org/browse/MDL-88287)
+
+### core\task\adhoc_task
+
+#### Added
+
+- Added set_soft_retry_delay(), get_soft_retry_delay() and is_adhoc_task_delayed() methods. Call set_soft_retry_delay() from within an adhoc task's execute() method to request a soft retry via manager::adhoc_task_delayed() without marking the task as failed. Pass null for automatic exponential backoff or a positive integer for an explicit delay in seconds.
+
+  For more information see [MDL-79763](https://tracker.moodle.org/browse/MDL-79763)
+
+### core\task\manager
+
+#### Added
+
+- Added adhoc_task_delayed() method to allow an adhoc task to be retried after a delay without marking it as failed. The delay uses exponential backoff based on elapsed time since the task first started, capped at 24 hours.
+
+  For more information see [MDL-79763](https://tracker.moodle.org/browse/MDL-79763)
+
+### editor_tiny
+
+#### Added
+
+- The editor follows the colour mode of the page it is on. The skin is chosen when the editor is set up, so an editor which is already open keeps the skin it started with until the page is loaded again, and the colour mode attribute is repeated on the root of the content iframe so that styles loaded through content_css can respond to it.
+  A plugin which styles the editor content, or its own dialogs, should take its colours the same way any other plugin does rather than assuming a light editor. Icons supplied to the toolbar are referenced by URL inside an <image> element, so they are an isolated document that neither currentColor nor a fill from the page stylesheet can reach; a monochrome icon drawn in a dark colour is lightened for dark mode by a filter on the svg[data-buttonsource="moodle"] wrapper.
+
+  For more information see [MDL-68037](https://tracker.moodle.org/browse/MDL-68037)
+- The Accordion and List Styles (advlist) bundled TinyMCE plugins have been enabled by default. HTMLPurifier now also allows the HTML5 <details> and <summary> elements, and the lower-greek CSS list-style-type value, so content produced by these plugins is preserved when saved.
+
+  For more information see [MDL-88618](https://tracker.moodle.org/browse/MDL-88618)
+
+### enrol_manual
+
+#### Deprecated
+
+- The manual enrol instance `->enrol_cohort(...)` method is deprecated as it is no longer used/lacked group support
+
+  For more information see [MDL-89439](https://tracker.moodle.org/browse/MDL-89439)
+
+### gradereport_user
+
+#### Changed
+
+- The external function `gradereport_user_get_grade_items` now includes the optional `parentcategoryid` field in its response for category grade items.
+
+  For more information see [MDL-64304](https://tracker.moodle.org/browse/MDL-64304)
+
+### mod_assign
+
+#### Added
+
+- Assignment override logic has been refactored and put in a new override_manager class. There are 3 new web services for managing assignment overrides: - mod_assign_save_overrides - mod_assign_get_overrides - mod_assign_delete_overrides
+
+  For more information see [MDL-86513](https://tracker.moodle.org/browse/MDL-86513)
+- mod_assign_get_submission_status now returns an optional feedback.markerfeedback array with per-marker feedback (marker id, position, workflow state, and plugin data) when the assignment uses marking workflow with marking allocation.
+
+  For more information see [MDL-89346](https://tracker.moodle.org/browse/MDL-89346)
+
+#### Changed
+
+- The `assign::calculate_penalised_grade()` method now applies grade-item scaling so the returned value now matches the `finalgrade` stored in the gradebook. It also accepts an optional `\grade_grade $usergraderecord` parameter to avoid redundant database lookups. Callers that previously applied their own grade-item scaling to the returned value should remove it to avoid double scaling.
+
+  For more information see [MDL-88407](https://tracker.moodle.org/browse/MDL-88407)
+- The feedback plugin `get_grading_batch_operation_details()` method can return a `'confirmationyes'` key to define the content of the confirmation save button
+
+  For more information see [MDL-88688](https://tracker.moodle.org/browse/MDL-88688)
+
+#### Deprecated
+
+- The delete_override, delete_all_overrides, move_group_override, reorder_group_overrides are now deprecated. Use the corresponding methods in the override_manager class instead: - override_manager::delete_override - override_manager::delete_all_overrides - override_manager::move_group_override - override_manager::reorder_group_overrides
+
+  For more information see [MDL-86513](https://tracker.moodle.org/browse/MDL-86513)
+- The ASSIGN_MULTIMARKING_MAX_MARKERS constant has been deprecated. Use ASSIGN_MULTIMARKING_DEFAULT_MAX_MARKERS instead.
+
+  For more information see [MDL-87709](https://tracker.moodle.org/browse/MDL-87709)
+- The assign::get_allocated_markers() and assign::update_allocated_markers() functions are now deprecated. Use assign::get_marker_allocations() and assign::update_marker_allocations() instead.
+
+  For more information see [MDL-87709](https://tracker.moodle.org/browse/MDL-87709)
+- Event mod_assign\event\marker_updated is no longer triggered. Observers listening to this event should instead listen to mod_assign\event\marker_added and mod_assign\event\marker_removed instead.
+
+  For more information see [MDL-87709](https://tracker.moodle.org/browse/MDL-87709)
+
+### mod_forum
+
+#### Added
+
+- Added the method `discussion::get_discussion_navigation_buttons()` that returns data for the discussion navigation template.
+
+  For more information see [MDL-88602](https://tracker.moodle.org/browse/MDL-88602)
+
+#### Changed
+
+- Add new mod_forum_set_read_state web service to allow clients to manually mark individual forum posts as read or unread (when manual read tracking is enabled), returning a simple status and warnings structure.
+
+  For more information see [MDL-87887](https://tracker.moodle.org/browse/MDL-87887)
+- The view and manage subscribers selector of the `mod_forum/forum_subscription_action` template is now rendered as a tertiary navigation selector (`core/tertiary_navigation_selector`) using the new `viewandmanageselectmenu` context variable, which holds `core\output\select_menu` data. Theme overrides of this template should be updated to use it.
+
+  For more information see [MDL-89890](https://tracker.moodle.org/browse/MDL-89890)
+
+#### Deprecated
+
+- The `viewandmanageselect` context variable of the `mod_forum/forum_subscription_action` template has been deprecated in favour of `viewandmanageselectmenu`. It is still exported with its `url_select` data, but is no longer used by the core template.
+
+  For more information see [MDL-89890](https://tracker.moodle.org/browse/MDL-89890)
+
+### mod_quiz
+
+#### Added
+
+- - Add a new external web service get_users_in_report to get the list of users in quiz report.
+
+  For more information see [MDL-81096](https://tracker.moodle.org/browse/MDL-81096)
+- A new function print_action_bar has been added to mod/quiz/classes/local/reports/report_base.php. This function is intended to be called by the Quiz report to render a new navigation bar with user-specific filters. Depending on the settings, the new navigation bar will consist of four components:
+    + Quiz Report selectors: Displays a list of the current quiz reports that the user can access.
+    + User search: Allows users to search and filter reports based on query string.
+    + Group selector: Provides a dropdown or selector to filter reports based on user groups.
+    + Initial bars filters
+  Quiz Report selectors is render by mod/quiz/classes/output/quiz_report_action_selector.php User search, group selector, initial bars filters is implement in mod/quiz/classes/output/quiz_report_navigation_bar.php Add new has_permission to check user permission for each quiz report. Add new setup_report_data function to allow reports customize their sql data and table class. Override QuizUserSearch from combosearch/user to allow quiz report can search and filter user.
+
+  For more information see [MDL-81096](https://tracker.moodle.org/browse/MDL-81096)
+- A new duedate field added to 'quiz' and 'quiz_overrides' tables
+
+  For more information see [MDL-82521](https://tracker.moodle.org/browse/MDL-82521)
+- The external function mod_quiz_get_users_in_report now also returns a new 'extrafieldsdisplay' array, containing the resolved display name label for each field listed in 'extrafields' (in the same order), including custom user profile fields.
+
+  For more information see [MDL-89765](https://tracker.moodle.org/browse/MDL-89765)
+
+#### Changed
+
+- If your plugin implements its own quiz report (a subclass of `mod_quiz\local\reports\report_base`), you need to update it to keep the old group selector working, because `report_base::print_header_and_tabs()` no longer prints it, and to pick up the new navigation bar (report selector, group selector, user search and initials filter).
+  There are two ways to upgrade, depending on how much of the new bar you want:
+  - Minimal (see `quiz_statistics_report` for an example): pass `null` for `$options` when calling `$this->print_action_bar('statistics', null, $cm, $reporturl);`. This restores the report selector and group selector while omitting the user search and initials filter widgets.
+  IMPORTANT: If your plugin calls `print_standard_header_and_messages()` but does NOT implement `setup_report_data()`, you must explicitly replace `$options` with `null` as the 4th parameter (`$this->print_standard_header_and_messages($cm, $course, $quiz, null, ...)`). Passing `$options` without implementing `setup_report_data()` will cause the AJAX user search widget to fail.
+  - Full (see `quiz_responses_report` or `quiz_overview_report` for an example): override `setup_report_data(stdClass $quiz, cm_info $cm, stdClass $course, ?context $context = null): array` to build and return `[$options, $table, $allowedjoins]` for your report (this is what the new `mod_quiz_get_users_in_report` web service calls to populate the search widget), and pass your `attempts_report_options` instance as `$options` into `print_standard_header_and_messages()`.
+  If your report enforces its own capability check instead of `mod/quiz:viewreports`, override `has_permission(context $context): void` (see `quiz_grading_report` for an example) rather than calling `require_capability()` directly in `display()`, since `has_permission()` is also called by the `mod_quiz_get_users_in_report` web service before it builds your report's data.
+
+  For more information see [MDL-81096](https://tracker.moodle.org/browse/MDL-81096)
+
+#### Deprecated
+
+- override_manager::get_effective_open_close_times() has been restored as a deprecated wrapper around override_manager::get_effective_times(), preserving its original 'timeopen'/'timeclose'-only return contract. It had been renamed without a backwards-compatible shim; call sites still using the old name should migrate to get_effective_times().
+
+  For more information see [MDL-89711](https://tracker.moodle.org/browse/MDL-89711)
+
+### mod_workshop
+
+#### Deprecated
+
+- Deprecated the Behat step `behat_mod_workshop::i_set_portfolio_instance_to`, please use `behat_portfolio::i_set_the_portfolio_instance_to` instead.
+
+  For more information see [MDL-89069](https://tracker.moodle.org/browse/MDL-89069)
+
+### theme
+
+#### Removed
+
+- Classic theme has been removed from core. During the upgrade, if the Classic theme files are not present, compatible Classic settings are migrated to the Boost theme and the Classic theme is uninstalled. The uninstallation removes all Classic theme settings, and any course, course category, cohort and user themes that referenced Classic are reset. To keep using the Classic theme with all its settings and theme selections intact, install it manually from the Moodle github repository BEFORE running the upgrade: the migration and uninstallation are then skipped entirely. Installing Classic after the upgrade results in a clean-slate theme, previous Classic settings and course/user theme selections are not restored and have to be configured again manually.
+  The upgrade cannot change values forced in config.php: sites with $CFG->theme set to 'classic' there must update or remove that line manually, otherwise the site keeps requesting the removed theme and falls back to the default theme with a warning on every page.
+  The migration copies the settings that were explicitly customised in Classic (unaddable blocks, brand colour, raw initial/pre SCSS, background and login background images) to Boost, keeping any existing Boost customisation where Classic held its default value. On sites where both themes had been customised, the resulting Boost configuration is therefore a mix of migrated Classic values and pre-existing Boost values, and should be reviewed after the upgrade. Theme presets and uploaded preset files are not migrated: presets are theme-specific SCSS entry points which Classic compiled wrapped in its own pre and post SCSS, so they would compile differently (or fail to compile) under Boost. Sites using a custom Classic preset should create an equivalent Boost preset after the upgrade. Migrated raw SCSS snippets that reference Classic variables or partials may also need to be reviewed. The Classic-only navbardark setting (dark navbar) has no Boost equivalent and is not migrated.
+  Block positions are not migrated. Classic provided two block columns (side-pre and side-post) while Boost provides one (side-pre): blocks placed in regions that do not exist in Boost are not lost, they are displayed at the end of the default block region of each page, but their previous column placement and ordering are not preserved. Sites and courses relying on specific block positioning should review their block layout after the upgrade.
+
+  For more information see [MDL-88351](https://tracker.moodle.org/browse/MDL-88351)
+
+### theme_boost
+
+#### Added
+
+- Boost supports a light and a dark colour mode, built on the Bootstrap 5.3 colour modes API. The mode in use is written to the data-bs-theme attribute of the html tag, and theme_boost\colour_mode is the entry point for reading or rendering it. The feature is experimental, so it is off until a site turns on enablecolourmodes on the new Experimental tab of the Boost settings, which is also where the default mode is chosen.
+  Themes inheriting from Boost need to be aware of three changes. Boost's stylesheets now refer to the greyscale and the body colours through var(--#{$prefix}gray-*), var(--#{$prefix}white), var(--#{$prefix}black), var(--#{$prefix}body-bg) and var(--#{$prefix}body-color) instead of the matching SCSS variables, so that they follow the mode; the light mode values are unchanged. $card-bg, $card-border-color and the $state-*-bg and $state-*-border variables now default to custom properties rather than literal colours, so a preset overriding them should set a colour that the dark mode can re-point, or override the custom property directly. The dark palette lives in scss/moodle/dark.scss, which is emitted through Bootstrap's color-mode mixin and must stay the last import so that it can override what comes before it.
+  A child theme which renders its own navbar should output theme_boost\colour_mode::render_menu() to give its users the switcher.
+  The chosen mode is stored as a user preference, and mirrored into a theme_boost_colourmode cookie so that a page which nobody is logged in to, the login page above all, can be rendered in it rather than reverting to the site default. The cookie holds one of light, dark or auto, is written by the browser with the site's own cookie path, domain and secure settings, and is only read when there is no preference to read. Sites which document the cookies they set should add it to their list. No cookie is set until a site turns colour modes on.
+
+  For more information see [MDL-68037](https://tracker.moodle.org/browse/MDL-68037)
+- The Noto Sans variable font's cyrillic and cyrillic-ext subsets (normal and italic styles, weights 100-900) are now included in `theme/boost/fonts/noto-sans/`. As a result, sites using cyrillic text will now render in Noto Sans.
+
+  For more information see [MDL-89024](https://tracker.moodle.org/browse/MDL-89024)
+- The Noto Sans JP variable font (weights 100-900) has been added to `theme/boost/fonts/noto-sans-jp/`. Noto Sans JP is scoped to `:lang(ja)` so that it is only served when the content language is Japanese, rather than being loaded as part of the global font stack. For sites using Japanese (`ja`, `ja_kids`, or `ja_wp`), the `<html>` element will have `lang="ja"` set. As a result, Japanese content on these sites will be rendered using Noto Sans JP. If the content language is not Japanese and Japanese text is not explicitly marked with `lang="ja"`, Noto Sans JP will not be served and the system font will be used instead.
+
+  For more information see [MDL-89024](https://tracker.moodle.org/browse/MDL-89024)
+
+#### Changed
+
+- The default UI typeface for Boost has changed from the system-ui font stack to Noto Sans. Noto Sans is now self-hosted under `theme/boost/fonts/` and declared via `@font-face` in `theme/boost/scss/moodle/fonts.scss`. The latin and latin-ext subsets are included (normal and italic, weight 100-900). The `$font-family-sans-serif` Bootstrap variable is now set from the `$mds-font-family-base` MDS token. Child themes that override `$font-family-sans-serif` are unaffected. Child themes that rely on the system-ui fallback behaviour will now render Noto Sans instead.
+
+  For more information see [MDL-88412](https://tracker.moodle.org/browse/MDL-88412)
+- The course index drawer now shows a single collapse/expand all toggle button instead of a dropdown menu. The `drawerheadercontent` block in `theme_boost/drawer` has been removed and replaced with a new `drawercontrols` block.
+
+  For more information see [MDL-89050](https://tracker.moodle.org/browse/MDL-89050)
+- The `core/loginform` template from the Boost theme has been moved to core.
+
+  The previously used core version has not been used in core for some
+  time, and was not tested or validated.
+
+  For more information see [MDL-89196](https://tracker.moodle.org/browse/MDL-89196)
+- The YUI dialogue variables in `theme_boost` now default to the design system's custom properties rather than literal colours, so that the dialogue chrome follows the colour mode:
+  * `$dialogue-base-bg` * `$dialogue-base-border-color` * `$dialogue-base-hd-border-color` * `$dialogue-exception-label-bg` * `$dialogue-exception-label-border-color` * `$dialogue-exception-pre-bg` * `$dialogue-exception-pre-border-color` * `$dialogue-exception-file-color` * `$dialogue-exception-call-color` * `$dialogue-exception-call-border-color` * `$dialogue-lightbox-bg`
+  A preset overriding any of these should set a colour which the dark mode can re-point, or override the custom property directly.
+  A new `$dialogue-exception-line-color` has been added for the stack trace line numbers, which previously took the warning theme colour directly. Light mode values are unchanged apart from those line numbers,  which were too pale to meet contrast on the dialogue surface.
+
+  For more information see [MDL-89735](https://tracker.moodle.org/browse/MDL-89735)
+
+#### Deprecated
+
+- AMD modules **must not** depend upon core Bootstrap modules from
+  `theme_boost/bootstrap/*`. Direct loading of Bootstrap submodules
+  is not supported by the Bootstrap project.
+
+  Instead of:
+  ```js
+  import Tooltip from 'theme_boost/bootstrap/tooltip';
+  ```
+
+  You can use either of the following approaches:
+
+  ### For Moodle 5.2 and earlier
+
+  ```js
+  // For Moodle 5.2 and earlier:
+  // This option will be supported until Moodle 7.0 when it will be removed.
+  // You are encouraged to switch to the new approach as soon as possible to
+  // avoid last-minute issues when upgrading to Moodle 7.0.
+  import {Tooltip} from 'theme_boost/index';
+
+  // For Moodle 5.3 and later
+  import {Tooltip} from 'bootstrap';
+  ```
+
+  ### Important note
+
+  The `util` and `dom` helper directories **must** still directly load modules.
+  These modules are _not_ a part of the public Bootstrap API.
+  Use of these modules is at your own risk.
+
+  To use these modules you can use:
+
+  ```js
+  // Moodle 5.2 and earlier:
+  import EventHandler from 'theme_boost/bootstrap/dom/event-handler';
+
+  // Moodle 5.3 and later:
+  import EventHandler from 'bootstrap/dom/event-handler';
+  ```
+
+  For more information see [MDL-88766](https://tracker.moodle.org/browse/MDL-88766)
+
+### tiny_premium
+
+#### Added
+
+- Added support for the TinyMCE Premium Markdown plugin, including per-plugin capability and editor configuration.
+
+  For more information see [MDL-88547](https://tracker.moodle.org/browse/MDL-88547)
+
+### tiny_recordrtc
+
+#### Added
+
+- You can now always download the recorded files.
+
+  For more information see [MDL-88603](https://tracker.moodle.org/browse/MDL-88603)
+
+#### Changed
+
+- When a recording file is too large to upload, users are presented with an option to download the file.
+
+  For more information see [MDL-88603](https://tracker.moodle.org/browse/MDL-88603)
+
+#### Fixed
+
+- Duration metadata is created when recording is stopped to accurately determine the recording duration.
+
+  For more information see [MDL-88603](https://tracker.moodle.org/browse/MDL-88603)
+
+### tool_mobile
+
+#### Changed
+
+- The `\tool_mobile\api::get_subscription_information()` method now accepts an optional `$errormessage` parameter, passed by reference. If an error occurs while contacting the Apps Portal, it will be populated with a description of that error; it is left as an empty string when the request succeeds or when cached data is returned without contacting the Apps Portal.
+
+  For more information see [MDL-88458](https://tracker.moodle.org/browse/MDL-88458)
+
+### tool_task
+
+#### Deprecated
+
+- The `\core\task\manager::task_is_scheduled()` method has been deprecated. Use `\core\task\manager::get_queued_adhoc_task_record()` directly instead.
+
+  For more information see [MDL-86422](https://tracker.moodle.org/browse/MDL-86422)
+
+#### Fixed
+
+- Change semantic of queue_adhoc_task so now it always returns the task id of newly inserted task or existing task (depending on the $checkforexisting) or false if the task component is deprecated or the task could not be queued due to DML error.
+
+  For more information see [MDL-86422](https://tracker.moodle.org/browse/MDL-86422)
+
+## 5.2
+
+### core
+
+#### Added
+
+- Appending an exclamation mark to template names ignores theme overrides
+
+  For more information see [MDL-77894](https://tracker.moodle.org/browse/MDL-77894)
+- Several core web services now include a new initials field in user data
+  structures. This change is backward-compatible and only adds an optional
+  field; no existing fields or field semantics have been changed.
+  Client applications should ensure they can handle the additional initials
+  field in web service responses, but clients that ignore unknown fields can
+  continue working without changes. The affected web services are:
+  - core_enrol_get_enrolled_users
+  - core_enrol_get_enrolled_users_with_capability
+  - core_enrol_get_potential_users
+  - core_enrol_search_users
+  - core_user_get_users_by_field
+  - core_user_get_users
+  - core_user_get_course_user_profiles
+  - core_grades_get_enrolled_users_for_selector
+  - core_grades_get_gradable_users
+  - gradereport_grader_get_users_in_report
+  - core_message_get_contact_requests
+  - core_message_get_conversation_members
+  - core_message_message_search_users
+  - core_message_get_user_contacts
+  - core_message_get_member_info
+  - core_message_get_conversation_messages
+  - mod_assign_list_participants
+  - mod_assign_get_participant
+  - mod_forum_get_forum_discussions
+
+  For more information see [MDL-84960](https://tracker.moodle.org/browse/MDL-84960)
+- Redis connection timeout settings for cachestores and sessions have been split into connection timeout and read timeout to allow for finer control. These settings now also accept floats.
+
+  For more information see [MDL-85336](https://tracker.moodle.org/browse/MDL-85336)
+- "grunt watch" now accepts a force flag. Run "grunt watch -f" or "grunt watch --force" to prevent grunt from cancelling builds when errors occur. This is especially useful during development, because js build files will be built even if, for example, jslint errors are still present in the files.
+
+  For more information see [MDL-86839](https://tracker.moodle.org/browse/MDL-86839)
+- The namespace for the `\core_shutdown_manager` has been moved to `\core\shutdown_manager`. The legacy namespace will continue to work for the moment.
+
+  For more information see [MDL-87046](https://tracker.moodle.org/browse/MDL-87046)
+- Added clean_string() that prevents double escaping in Mustache templates
+
+  For more information see [MDL-87066](https://tracker.moodle.org/browse/MDL-87066)
+- When creating upgrade notes, the issue number will be inferred from the current Git branch name by default
+
+  For more information see [MDL-87100](https://tracker.moodle.org/browse/MDL-87100)
+- The `upgrade_ensure_not_running()` function has been deprecated and replaced
+  with:
+
+  - `\core\setup::warn_if_upgrade_is_running()`;
+  - `\core\setup::ensure_upgrade_is_not_running()`; and
+  - `\core\setup::is_upgrade_running()`.
+
+  For more information see [MDL-87107](https://tracker.moodle.org/browse/MDL-87107)
+- The CLI script used to terminate user sessions (kill_all_sessions.php) has been improved to make it safer and more flexible.  A new '--run' parameter has been introduced. Without '--run', the script performs a dry run making no changes. The script now supports targeted session termination using '--for-users' parameter.
+
+  For more information see [MDL-87173](https://tracker.moodle.org/browse/MDL-87173)
+- Added new `core\router\parameter\query_course` and `core\router\parameter\query_coursemodule` parameter types, to allow course IDs and course module IDs to be accepted as query string parameters for routes, and automatically converted into the corresponding objects and contexts.
+
+  For more information see [MDL-87264](https://tracker.moodle.org/browse/MDL-87264)
+- The __construct() method of the confirm_action class now accepts two optional new parameters: `$title` (string) to set the dialogue's heading, and `$dialogtype` (string) to specify the visual style of the action ('delete' for displaying the danger button).
+
+  For more information see [MDL-87281](https://tracker.moodle.org/browse/MDL-87281)
+- A new path_module parameter type for routing has been created
+
+  For more information see [MDL-87283](https://tracker.moodle.org/browse/MDL-87283)
+- Public require_login() function in moodlelib.php has been change to redirect users to a restricted page when the activity restrictions are visible.
+
+  For more information see [MDL-87283](https://tracker.moodle.org/browse/MDL-87283)
+- There is a new Behat `toast_message` named selector to more easily assert the presence of Toast messages on the page
+
+  For more information see [MDL-87443](https://tracker.moodle.org/browse/MDL-87443)
+- Added new `options` parameter to loadingicon.js functions for displaying the icon as `overlay`.
+
+  For more information see [MDL-87517](https://tracker.moodle.org/browse/MDL-87517)
+- The Checks API now supports multiple results being returned for a single instance of `\core\check\check`.
+
+  To support this a new `get_results(): array;` method has been created which returns an array of `\core\check\result` objects.
+
+  For more information see [MDL-87648](https://tracker.moodle.org/browse/MDL-87648)
+- A new path_section parameter type for routing has been created
+
+  For more information see [MDL-87671](https://tracker.moodle.org/browse/MDL-87671)
+- Nodes from sections with visible restrictions have been added to the navigation tree
+
+  For more information see [MDL-87671](https://tracker.moodle.org/browse/MDL-87671)
+- New `\core\attribute\description` attribute, previously `\core_sms\description`, for representing a language string in code attributes
+
+  For more information see [MDL-87799](https://tracker.moodle.org/browse/MDL-87799)
+- A new JS module has been added to assist with deprecations.
+
+  This has similar behaviour to the `\core\attribute\deprecated` attribute in PHP and respects the `developerdebug` setting for displaying deprecation warnings.
+
+  To use:
+
+  ```js
+  import emitDeprecation from 'core/deprecated';
+
+  const deprecatedMethod = () => {
+      emitDeprecation('core/example::deprecatedMethod', {
+          mdl: 'MDL-12345',
+          since: '5.0',
+          replacement: 'myNewMethod',
+          reason: 'To support some new technology',
+      });
+  }
+  ```
+
+  When the item is _finally_ deprecated, meaning it has passed through the entire deprecation period and should now cause errors, passing the `final: true` option will cause this to Error instead of warning in the console.
+
+  ```js
+  import emitDeprecation from 'core/deprecated';
+
+  const deprecatedMethod = () => {
+      emitDeprecation('core/example::deprecatedMethod', {
+          mdl: 'MDL-12345',
+          since: '5.0',
+          replacement: 'myNewMethod',
+          reason: 'To support some new technology',
+          final: true,
+      });
+  }
+  ```
+
+  A `emit` option may also be passed and allows the UI message to be suppressed for non-final deprecations.
+  Items may be ignored by adding them to the `jsdeprecationignorelist` config setting, which is an array of strings matching the first argument passed to `emitDeprecation`.
+
+  For more information see [MDL-87867](https://tracker.moodle.org/browse/MDL-87867)
+- Added new metadata field to the page class for header-level information. Use this field to pass extra strings (like the activity dates) that need to be rendered adjacent to the activity header.
+
+  For more information see [MDL-87931](https://tracker.moodle.org/browse/MDL-87931)
+- The `core/toast` JS module now accepts a `visuallyHidden` configuration parameter to render visually hidden toast messages for screen reader users.
+
+  For more information see [MDL-87993](https://tracker.moodle.org/browse/MDL-87993)
+
+#### Changed
+
+- The `arg_separator.output` has been changed from a default of `amp;` to a default of `&` in line with PHP defaults.
+
+  If you were previously relying on the legacy default when using
+  `http_build_query()` then you should _actively_ specify the value as the third
+  parameter, for example:
+
+  ```
+  http_build_query($formdata, '', '&amp;');
+  ```
+
+  For more information see [MDL-71368](https://tracker.moodle.org/browse/MDL-71368)
+- The `\core\persistent::get_records(...)` class method now returns instances keyed by record ID
+
+  For more information see [MDL-79574](https://tracker.moodle.org/browse/MDL-79574)
+- The `core/drag_handle` template has been modified to use a native HTML button for a more accessible experience and a consistent look with other buttons on the page.
+
+  For more information see [MDL-86846](https://tracker.moodle.org/browse/MDL-86846)
 - The Hook Manager now uses localcache instead of caching via MUC.
 
   For more information see [MDL-87107](https://tracker.moodle.org/browse/MDL-87107)
+- `\core\output\core_renderer::confirm()`'s `$displayoptions` parameter now also accepts a `headinglevel` option that developers can use to specify the heading level of the confirmation's heading. If not specified, the confirmation heading will be rendered in an `h4` tag.
+
+  For more information see [MDL-87694](https://tracker.moodle.org/browse/MDL-87694)
+- The following classes have been renamed and now support autoloading.
+
+  The old names will be maintained without debugging until Moodle 6.0.
+
+   | Old class name            | New class name                      |
+   | ---                       | ---                                 |
+   | `\phpunit_coverage_info`  | `\core\test\phpunit\coverage_info`  |
+   | `\phpunit_event_mock`     | `\core\test\phpunit\event_mock`     |
+   | `\phpunit_event_sink`     | `\core\test\phpunit\event_sink`     |
+   | `\phpunit_message_sink`   | `\core\test\phpunit\message_sink`   |
+   | `\phpunit_phpmailer_sink` | `\core\test\phpunit\phpmailer_sink` |
+   | `\phpunit_util`           | `\core\test\phpunit\phpunit_util`   |
+   | `\testing_util`           | `\core\test\testing_util`           |
+
+  For more information see [MDL-87716](https://tracker.moodle.org/browse/MDL-87716)
+
+#### Deprecated
+
+- The get_moodlenet_info() method has been deprecated and will be removed in a future release (See MDL-87934 for the final deprecation). There is no replacement for this method.
+
+  For more information see [MDL-87350](https://tracker.moodle.org/browse/MDL-87350)
+
+#### Removed
+
+- Removed `qtype_random` from core. `core\component::is_valid_plugin_name` has an additional check to ensure no-one can create a new plugin called qtype_random, as this would conflict with the support for restoring old backups.
+
+  For more information see [MDL-73602](https://tracker.moodle.org/browse/MDL-73602)
+- The following AMD modules have been removed following the final deprecation process. It is no longer possible or necessary to manually register modal types. See MDL-78324 for further details.
+
+  - `core/modal_registry`
+  - `core/modal_factory`
+
+  For more information see [MDL-79182](https://tracker.moodle.org/browse/MDL-79182)
+- The `moodle-core-notification-confirm` YUI module has been removed after an extensive deprecation period. Please use the AMD `core/modal` module as a replacement.
+
+  For more information see [MDL-81962](https://tracker.moodle.org/browse/MDL-81962)
+- The following feaetures of the `moodle-core-notification` YUI module have been removed after an extensive deprecation process.:
+
+   - method: `keyDelegation`
+   - property: `lightbox`
+
+  There is no direct replacement for these features, but they were not widely used and their removal should not cause significant issues. If you were using these features, you will need to implement your own solutions for key delegation and lightbox functionality.
+
+  For more information see [MDL-81962](https://tracker.moodle.org/browse/MDL-81962)
+- Legacy constructors have been removed. These relate to PHP 4 and earlier.
+
+  For more information see [MDL-82284](https://tracker.moodle.org/browse/MDL-82284)
+- Removed $CFG->wwwrootendsinpublic flag to force users to configure their server accordingly.
+
+  For more information see [MDL-87072](https://tracker.moodle.org/browse/MDL-87072)
+- MoodleNet outbound sharing functionality has been removed. All classes, functions, web services, and entry files related to outbound sharing have been removed. The OAuth2 service type 'moodlenet' has also been removed. There is no replacement for this functionality as MoodleNet outbound sharing was an experimental feature that is being discontinued.
+
+  For more information see [MDL-87350](https://tracker.moodle.org/browse/MDL-87350)
+- The MoodleNet integration plugin (tool_moodlenet) has been removed from Moodle core. The public MoodleNet service (moodle.net) is being retired in April 2026. Sites using self-hosted MoodleNet instances can install the plugin from the Moodle HQ GitHub repository.
+
+  For more information see [MDL-87351](https://tracker.moodle.org/browse/MDL-87351)
+- The following functions have been removed from `public/lib/deprecatedlib.php` as part of the depreciation process:
+  - `print_course_request_buttons()`
+  - `cron_run()`
+  - `cron_run_scheduled_tasks()`
+  - `cron_run_adhoc_tasks()`
+  - `cron_run_inner_scheduled_task()`
+  - `cron_run_inner_adhoc_task()`
+  - `cron_set_process_title()`
+  - `cron_trace_time_and_memory()`
+  - `cron_prepare_core_renderer()`
+  - `cron_setup_user()`
+  - `badges_get_oauth2_service_options()`
+  - `theme_is_device_locked()`
+  - `theme_get_locked_theme_for_device()`
+  - `random_bytes_emulate()`
+  - `plagiarism_get_file_results()`
+  - `plagiarism_update_status()`
+  - `calendar_top_controls()`
+  - `calendar_get_link_previous()`
+  - `calendar_get_link_next()`
+
+  For more information see [MDL-87423](https://tracker.moodle.org/browse/MDL-87423)
+- The `MOD_PURPOSE_INTERFACE` constant has been removed from `public/lib/moodlelib.php`.
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+- The `public/lib/classes/navigation/flat_navigation_node.php` file has been removed.
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+- The `public/question/qengine.js` file has been removed.
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+- - The `public/lib/amd/src/addblockmodal.js` file has been removed.
+  - The `request()` has been removed from `public/lib/amd/src/pending.js`.
+  - The `triggerSelector()` has been removed from `public/lib/amd/src/comboboxsearch/search_combobox.js`.
+  - The `public/lib/classes/navigation/flat_navigation.php` file has been removed.
+  - The following methods have been removed from `public/lib/classes/output/action_menu.php`:
+    - `\core\output\action_menu::set_alignment()`
+    - `\core\output\action_menu::set_constraint()`
+  - The following methods have been removed from `public/lib/classes/output/core_renderer.php`:
+    - `\core\output\core_renderer::activity_information()`
+    - `\core\output\core_renderer::htmllize_file_tree()`
+  - The `\core\output\action_menu\link::instance` property has been removed from `public/lib/classes/output/action_menu/link.php`.
+  - The `\core\output\renderer_base::should_display_main_logo()` has been removed from `public/lib/classes/output/renderer_base.php`.
+  - The `\core\task\manager::ensure_adhoc_task_qos()` has been removed from `public/lib/classes/task/manager.php`.
+  - The following methods have been removed from `public/lib/classes/task/task_base.php`:
+    - `\core\task\task_base::set_blocking()`
+    - `\core\task\task_base::is_blocking()`
+  - The `\core\moodlenet\activity_sender::share_activity()` has been removed from `public/lib/classes/moodlenet/activity_sender.php`.
+  - The `\core\encryption::is_sodium_installed()` has been removed from `public/lib/classes/encryption.php`.
+  - The `\core\hook\manager::is_deprecated_plugin_callback()` has been removed from `public/lib/classes/hook/manager.php`.
+  - The `\core\report_helper::save_selected_report()` has been removed from `public/lib/classes/report_helper.php`.
+  - The `\core_text::reset_caches()` has been removed from `public/lib/classes/text.php`.
+  - The following methods have been removed from `public/lib/classes/useragent.php`:
+    - `\core_useragent::get_device_type_list()`
+    - `\core_useragent::get_device_type_theme()`
+    - `\core_useragent::get_device_type_cfg_var_name()`
+  - The `M.util.set_user_preference()` has been removed from `public/lib/javascript-static.js`.
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+- - The `\core\output\action_menu::do_not_enhance()` has been removed from `public/lib/classes/output/action_menu.php`.
+  - The following functions have been removed from `public/lib/javascript-static.js`:
+    - `M.util.init_toggle_class_on_click()`
+    - `M.util.focus_login_form()`
+    - `M.util.focus_login_error()`
+    - `checkall()`
+    - `checknone()`
+    - `select_all_in_element_with_id()`
+    - `select_all_in()`
+    - `deselect_all_in()`
+    - `confirm_if()`
+    - `findParentNode()`
+    - `filterByParent()`
+    - `fix_column_widths()`
+    - `fix_column_width()`
+    - `stripHTML()`
+    - `M.form.init_smartselect()`
+
+  For more information see [MDL-87426](https://tracker.moodle.org/browse/MDL-87426)
+- The `\admin_setting_configselect::output_select_html()` has been removed from `public/lib/adminlib.php`.
+
+  For more information see [MDL-87426](https://tracker.moodle.org/browse/MDL-87426)
+- The `relateduserid` key inside the `other` array has been removed.
+
+  For more information see [MDL-87427](https://tracker.moodle.org/browse/MDL-87427)
+- - The following files have been removed:
+    - `public/lib/classes/event/content_viewed.php`
+    - `public/lib/classes/exception/webservice_parameter_exception.php`
+  - The `lightbox` attribute has been removed from `public/lib/yui/src/notification/js/dialogue.js`. - The following functions have been removed from `public/lib/deprecatedlib.php`:
+    - `get_context_instance()`
+    - `can_use_rotated_text()`
+    - `get_system_context()`
+    - `print_arrow()`
+
+  For more information see [MDL-87427](https://tracker.moodle.org/browse/MDL-87427)
 
 #### Fixed
 
@@ -34,6 +1557,90 @@ The format of this change log follows the advice given at [Keep a CHANGELOG](htt
 - When responding to pcntl signals, call existing signal handlers.
 
   For more information see [MDL-87079](https://tracker.moodle.org/browse/MDL-87079)
+
+### core_analytics
+
+#### Removed
+
+- The `\core_analytics\manager::add_builtin_models()` has been removed from `public/analytics/classes/manager.php`.
+
+  For more information see [MDL-87426](https://tracker.moodle.org/browse/MDL-87426)
+
+### core_availability
+
+#### Removed
+
+- - The `public/availability/amd/src/availability_more.js` file has been removed.
+  - The `public/availability/renderer.php` file has been removed.
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+
+### core_backup
+
+#### Removed
+
+- - The following methods have been removed from `public/backup/controller/base_controller.class.php`:
+    - `\base_controller::set_copy()`
+    - `\base_controller::get_copy()`
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+
+### core_badges
+
+#### Added
+
+- The following classes and functions are now also available in the following new
+  locations. They will continue to work in their old locations:
+
+  | Old classname/function | New classname/function |
+  | --- | --- |
+  | `\badge_award_selector_base` | `\core_badges\award_selector_base` |
+  | `\badge_potential_users_selector` | `\core_badges\potential_award_selector` |
+  | `\badge_existing_users_selector` | `\core_badges\existing_award_selector` |
+  | `process_manual_award()` | `\core_badges\award_manager::process_manual_award()` |
+  | `process_manual_revoke()` | `\core_badges\award_manager::process_manual_revoke()` |
+
+  For more information see [MDL-83902](https://tracker.moodle.org/browse/MDL-83902)
+
+#### Changed
+
+- The create_issued_badge generator now returns the issued badge object.
+
+  For more information see [MDL-85621](https://tracker.moodle.org/browse/MDL-85621)
+
+#### Deprecated
+
+- The class core_badges_assertion has been deprecated and replaced by \core_badges\achievement_credential. The method badges_get_default_issuer() has also been deprecated because it is no longer needed. The file badges/endorsement.php has been removed because it stopped being used when MDL-84323 was integrated.
+
+  For more information see [MDL-85621](https://tracker.moodle.org/browse/MDL-85621)
+
+#### Removed
+
+- - The following methods have been removed from `public/badges/renderer.php`:
+    - `\core_badges_renderer::print_badge_table_actions()`
+    - `\core_badges_renderer::render_badge_collection()`
+    - `\core_badges_renderer::render_badge_management()`
+    - `\core_badges_renderer::render_badge_recipients()`
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+
+### core_block
+
+#### Removed
+
+- Removed block_activity_modules from Moodle 5.2.
+
+  For more information see [MDL-86832](https://tracker.moodle.org/browse/MDL-86832)
+
+### core_calendar
+
+#### Removed
+
+- - The `calendar_add_event_metadata()` has been removed from `public/calendar/deprecatedlib.php`.
+  - The `\core_external\external_api\calendar_information::prepare_for_view()` has been removed from `public/calendar/lib.php`.
+  - The `\core_calendar_renderer::event()` has been removed from `public/calendar/renderer.php`.
+
+  For more information see [MDL-87426](https://tracker.moodle.org/browse/MDL-87426)
 
 ### core_completion
 
@@ -50,6 +1657,238 @@ The format of this change log follows the advice given at [Keep a CHANGELOG](htt
 - The external function `core_course_get_course_contents` now includes the `candisplay` property for each returned module. If this is false, the module should not be displayed on the course page (for example, for question banks).
 
   For more information see [MDL-85405](https://tracker.moodle.org/browse/MDL-85405)
+- Add a new invalidation event for course action state so we can purge the courseactionsinstances cache when needed.
+
+  For more information see [MDL-86862](https://tracker.moodle.org/browse/MDL-86862)
+- Two optional new strings, `modulename_summary` and `modulename_tip`, have been added to modules and will be displayed in the activity chooser interface when defined.
+
+  For more information see [MDL-87117](https://tracker.moodle.org/browse/MDL-87117)
+- Add new routes for course module, so we can predict what would be the next page to show when using course linear navigation. The route url will be like course/cms/<cmid>/next. If there is not next page, this will return a 404 error.
+
+  For more information see [MDL-87467](https://tracker.moodle.org/browse/MDL-87467)
+- New 'restricted' parameter has been added to course_section_view() function to define whether the section was restricted for the user or not.
+
+  For more information see [MDL-87679](https://tracker.moodle.org/browse/MDL-87679)
+- The `cm_info` class now includes `get_navigation_url()`, `set_navigation_url(?url $url)`, and `reset_navigation_url()` methods, allowing activities to explicitly define, override, or suppress their navigation URL. This customisation can be managed within the `cm_info_dynamic callback`. By setting the navigation URL to null, a module can be effectively excluded from the linear navigation flow, such as the automatic "Previous" and "Next" routing URLs. In cases where no override is specified, `get_navigation_url()` will return the default `$cm->url` by fallback.
+
+  For more information see [MDL-87984](https://tracker.moodle.org/browse/MDL-87984)
+- A new protected hidesettings property has been added to pagelib  to force the page to hide the settings menu. Use set_hide_settings()  and get_hide_setting() to fully hide the settings menu.
+
+  For more information see [MDL-88214](https://tracker.moodle.org/browse/MDL-88214)
+
+#### Changed
+
+- The description field is no longer available on the edit form for delegated sections like mod_subsection.
+
+  For more information see [MDL-87279](https://tracker.moodle.org/browse/MDL-87279)
+
+#### Deprecated
+
+- Deprecates moveto_module (core_course) in favor of cmactions::move_before or cmactions::move_end_section (core_courseformat\local\cmactions).
+
+  For more information see [MDL-86854](https://tracker.moodle.org/browse/MDL-86854)
+- The following methods have been deprecated and should no longer be used: - `course_delete_module` - `course_module_flag_for_async_deletion` Please consider using the equivalent methods, delete and delete_async, in `core_courseformat\local\cmactions` instead.
+
+  For more information see [MDL-86856](https://tracker.moodle.org/browse/MDL-86856)
+- Deprecates set_coursemodule_groupmode in favor of core_courseformat\cmactions::set_groupmode
+
+  For more information see [MDL-86857](https://tracker.moodle.org/browse/MDL-86857)
+- The duplicate_module has been deprecated in favor of core_courseformat\cmactions::duplicate
+
+  For more information see [MDL-86858](https://tracker.moodle.org/browse/MDL-86858)
+- The `course_set_marker` function has been deprecated and should no longer be used. Please consider using the equivalent methods, `set_marker` or `remove_all_markers`, in `core_courseformat\local\sectionactions` instead.
+
+  For more information see [MDL-86860](https://tracker.moodle.org/browse/MDL-86860)
+
+#### Removed
+
+- - The `\core_course_bulk_activity_completion_renderer::edit_default_completion()` has been removed from `public/course/classes/output/bulk_activity_completion_renderer.php`.
+  - The `\core_course\reportbuilder\local\formatters\enrolment::enrolment_name()` has been removed from `public/course/classes/reportbuilder/local/formatters/enrolment.php`.
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+- The `replaceSectionActionItem()` has been removed from `public/course/amd/src/actions.js`.
+
+  For more information see [MDL-87426](https://tracker.moodle.org/browse/MDL-87426)
+- - The `\core_courseformat\output\section_renderer\core_course_renderer::course_category_tree_category()` has removed in `public/course/renderer.php`.
+
+  For more information see [MDL-87427](https://tracker.moodle.org/browse/MDL-87427)
+
+### core_courseformat
+
+#### Added
+
+- Add core_courseformat\cmactions::move_before that will allow to move a coursemodule to a position before another coursemodule. Add core_courseformat\cmactions::move_end_section that will allow to move a coursemodule the end of a section.
+
+  For more information see [MDL-86854](https://tracker.moodle.org/browse/MDL-86854)
+- Add delete method to the core_courseformat\cmactions
+
+  For more information see [MDL-86856](https://tracker.moodle.org/browse/MDL-86856)
+- Add set_groupmode method to the core_courseformat\cmactions (course format actions)
+
+  For more information see [MDL-86857](https://tracker.moodle.org/browse/MDL-86857)
+- Create a new core_courseformat\cmactions::duplicate aiming to replace the course/lib.php version
+
+  For more information see [MDL-86858](https://tracker.moodle.org/browse/MDL-86858)
+- Added `set_marker` and `remove_all_markers` methods to the `core_courseformat\sectionactions` class.
+
+  For more information see [MDL-86860](https://tracker.moodle.org/browse/MDL-86860)
+- Added the `set_visibility` method to the `core_courseformat\sectionactions` class. To optimize performance, this method does not return the list of affected resources, avoiding unnecessary database queries since the return value is unused.
+
+  For more information see [MDL-86861](https://tracker.moodle.org/browse/MDL-86861)
+- Add a new core_courseformat\sectionactions::move_after to replace the current move_section_to logic.
+
+  For more information see [MDL-86862](https://tracker.moodle.org/browse/MDL-86862)
+- Add sectionactions::move_at to move a section at a given position.
+
+  For more information see [MDL-86862](https://tracker.moodle.org/browse/MDL-86862)
+- A new restricted page has been created using routing for users to access the activity information. Only the activities with visible restrictions will be available.
+
+  For more information see [MDL-87283](https://tracker.moodle.org/browse/MDL-87283)
+- Public course_section_cm_unavailable_error_message() function has been changed to return the same message for all restricted activities.
+
+  For more information see [MDL-87283](https://tracker.moodle.org/browse/MDL-87283)
+
+#### Changed
+
+- The `$cm` attribute in `activityoverviewbase` has been updated to public visibility, allowing direct access to the course module instance
+
+  For more information see [MDL-86660](https://tracker.moodle.org/browse/MDL-86660)
+- A new `available` attribute has been added to `activityname_exporter` class. It allows the external API to return the activity's availability status relative to the current user.
+
+  For more information see [MDL-86660](https://tracker.moodle.org/browse/MDL-86660)
+- Two new public static methods have been added to the `overviewtable`
+  class:
+  - `is_cm_displayable`: Determines if a course module should be listed in the overview table.
+  - `is_cm_available`: Checks if a course module is accessible to the user (and should therefore be rendered as a link).
+
+  For more information see [MDL-86660](https://tracker.moodle.org/browse/MDL-86660)
+- Subsections are now always displayed inline within their respective sections (the separate subsection page is no longer used). Descriptions are no longer shown for delegated sections.
+
+  For more information see [MDL-87276](https://tracker.moodle.org/browse/MDL-87276)
+
+#### Deprecated
+
+- The `set_section_visible` function has been deprecated and should no longer be used. Please consider using the equivalent method, `set_visibility`, in `core_courseformat\local\sectionactions` instead.
+
+  For more information see [MDL-86861](https://tracker.moodle.org/browse/MDL-86861)
+- Deprecates the move_section_to logic
+
+  For more information see [MDL-86862](https://tracker.moodle.org/browse/MDL-86862)
+- Deprecates and remove all usages of reorder_sections that is used only internally.
+
+  For more information see [MDL-86862](https://tracker.moodle.org/browse/MDL-86862)
+
+#### Removed
+
+- - The `\core_courseformat\output\local\content\section\availability::availability_info()` has been removed from `public/course/format/classes/output/local/content/section/availability.php`.
+  - The `\core_courseformat\base::get_section_number()` has been removed from `public/course/format/classes/base.php`.
+  - The `\core_courseformat\stateactions::section_move()` has been removed from `public/course/format/classes/stateactions.php`.
+  - The `\core_courseformat\output\section_renderer\core_course_renderer::render_activity_information()` has been removed from `public/course/renderer.php`.
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+
+### core_customfield
+
+#### Added
+
+- Added new `\core_customfield\api::is_shortname_unique(...)` method to determine whether a shortname is available for use inside a given handler
+
+  For more information see [MDL-87059](https://tracker.moodle.org/browse/MDL-87059)
+- A new WebService `core_customfield_convert_category` has been added. It allows the conversion of any entity custom field category to a shared category.
+
+  For more information see [MDL-87690](https://tracker.moodle.org/browse/MDL-87690)
+
+#### Changed
+
+- The base `\core_customfield\handler` class now implements static caching/reset itself, so all implementations of the same from extending handler classes should be removed
+
+  For more information see [MDL-88176](https://tracker.moodle.org/browse/MDL-88176)
+
+#### Deprecated
+
+- The Javascript module `core_customfield/repository/toggle_shared` has been deprecated. Please, use `core_customfield/repository` instead.
+
+  For more information see [MDL-87690](https://tracker.moodle.org/browse/MDL-87690)
+
+### core_enrol
+
+#### Changed
+
+- The external function core_enrol::get_enrolled_users() now behaves consistently with the web version; returning the basic user information even if the current user does not have permission to view the full details.
+
+  For more information see [MDL-87242](https://tracker.moodle.org/browse/MDL-87242)
+
+#### Removed
+
+- - The `\enrol_plugin::update_communication()` has been removed from `public/lib/enrollib.php`.
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+
+### core_files
+
+#### Added
+
+- A new method called `removeopt()` has been created in the `curl` class to allow users to remove options previously set with `setopt()`.
+
+  For more information see [MDL-87822](https://tracker.moodle.org/browse/MDL-87822)
+- User can pass `'CURLOPT_USERPWD' => false` to the `$options` array for the `put()` method of `curl` to remove the `CURLOPT_USERPWD` option from the request.
+
+  For more information see [MDL-87822](https://tracker.moodle.org/browse/MDL-87822)
+
+#### Removed
+
+- The following methods have been removed from `public/lib/filestorage/file_storage.php`:
+  - `\file_storage::content_exists()`
+  - `\file_storage::try_content_recovery()`
+
+  For more information see [MDL-87426](https://tracker.moodle.org/browse/MDL-87426)
+
+### core_filters
+
+#### Removed
+
+- MimeTeX support has been removed from both `filter_tex` and `filter_algebra`. These filters now depend on LaTeX tools (`latex`, `dvips`, and `convert`/`dvisvgm`), and as a result, the `pathmimetex` setting has been removed.
+
+  For more information see [MDL-85233](https://tracker.moodle.org/browse/MDL-85233)
+
+### core_form
+
+#### Removed
+
+- - The following methods have been removed from `public/lib/antivirus/clamav/classes/scanner.php`:
+    - `\antivirus_clamav\scanner::scan_data_execute_unixsocket()`
+    - `\antivirus_clamav\scanner::scan_file_execute_unixsocket()`
+  - The following methods have been removed from `public/lib/form/classes/filetypes_util.php`:
+    - `\core_form\filetypes_util::is_whitelisted()`
+    - `\core_form\filetypes_util::get_not_whitelisted()`
+
+  For more information see [MDL-87426](https://tracker.moodle.org/browse/MDL-87426)
+
+### core_grades
+
+#### Removed
+
+- In Moodle 4.2, the legacy Gradebook base widget from 4.1 has been removed and replaced with a simpler class-based system due to a breaking change and excessive complexity in the old pattern. The files `core/grades/basewidget.js` and templates in `grade/templates/searchwidget/` have been deleted, with minimal expected third-party impact.
+
+  For more information see [MDL-78325](https://tracker.moodle.org/browse/MDL-78325)
+- - The `\grade_report::get_lang_string()` has been removed from `public/grade/report/lib.php`.
+  - The following methods have been removed from `public/grade/tests/behat/behat_grade.php`:
+    - `\behat_grade::select_in_gradebook_tabs()`
+    - `\behat_grade::select_in_gradebook_navigation_selector()`
+  - The following methods have been removed from `public/grade/lib.php`:
+    - `\grade_structure::get_element_icon()`
+    - `\grade_structure::get_element_type_string()`
+    - `\grade_structure::get_element_header()`
+    - `\grade_structure::get_activity_link()`
+    - `\grade_structure::get_grade_analysis_icon()`
+    - `\grade_structure::get_reset_icon()`
+    - `\grade_structure::get_edit_icon()`
+    - `\grade_structure::get_hiding_icon()`
+    - `\grade_structure::get_locking_icon()`
+    - `\grade_structure::get_calculation_icon()`
+    - `\grade_helper::get_lang_string()`
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
 
 ### core_group
 
@@ -59,6 +1898,408 @@ The format of this change log follows the advice given at [Keep a CHANGELOG](htt
 
   For more information see [MDL-81514](https://tracker.moodle.org/browse/MDL-81514)
 
+### core_message
+
+#### Removed
+
+- - The following methods have been removed from `public/message/classes/api.php`:
+    - `\core_message\api::search_users_in_course()`
+    - `\core_message\api::search_users()`
+    - `\core_message\api::get_contacts()`
+    - `\core_message\api::get_contacts_with_unread_message_count()`
+    - `\core_message\api::get_non_contacts_with_unread_message_count()`
+    - `\core_message\api::get_messages()`
+    - `\core_message\api::get_most_recent_message()`
+    - `\core_message\api::get_profile()`
+    - `\core_message\api::delete_conversation()`
+    - `\core_message\api::mark_all_read_for_user()`
+    - `\core_message\api::can_post_message()`
+    - `\core_message\api::is_user_non_contact_blocked()`
+    - `\core_message\api::is_user_blocked()`
+    - `\core_message\api::get_individual_conversations_between_users()`
+    - `\core_message\api::create_conversation_between_users()`
+  - The following methods have been removed from `public/message/classes/helper.php`:
+    - `\core_message\helper::get_messages()`
+    - `\core_message\helper::create_messages()`
+    - `\core_message\helper::get_conversations_legacy_formatter()`
+
+  For more information see [MDL-87426](https://tracker.moodle.org/browse/MDL-87426)
+
+### core_mnet
+
+#### Removed
+
+- The `\mnet_peer::get_public_key()` has been removed from `public/mnet/peer.php`.
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+
+### core_question
+
+#### Added
+
+- During restore of a question_set_reference, mapping of IDs in the filtercondition is now delegated to qbank plugins. If your qbank plugin defines a filter condition that uses database IDs, add an override of `restore_filtercondition()` to the `condition` class, which checks the condition's data and replaces the IDs with mapped values if required. See  `qbank_managecategories\category_condition` for an example.
+
+  For more information see [MDL-86524](https://tracker.moodle.org/browse/MDL-86524)
+- Moved the route for returning counts of questions in each of a course's question banks to `/api/rest/v2/question/counts`, for a more RESTful URL and consistency with other `core_question` routes.
+
+  For more information see [MDL-87264](https://tracker.moodle.org/browse/MDL-87264)
+- Added a new route at `/api/rest/v2/question/categories` for returning a list of question categories in a particular course module.
+
+  For more information see [MDL-87264](https://tracker.moodle.org/browse/MDL-87264)
+
+#### Changed
+
+- The UI for switching question banks is now encapsulated in the `core_question/bank_switcher` Javascript module. This takes an existing modal and replaces the content with the switcher. It will then emit a custom `bankSwitched` event on the modal's DOM element when a new bank is selected.
+
+  For more information see [MDL-87264](https://tracker.moodle.org/browse/MDL-87264)
+
+#### Deprecated
+
+- `get_next_version()` from questionlib.php is now deprecated. Use `\core_question\versions::get_next_version()` instead.
+
+  For more information see [MDL-86798](https://tracker.moodle.org/browse/MDL-86798)
+- The `\core_question\output\switch_question_bank` renderable is now deprecated, as rendering of the switch_question_bank template is now all handled client-side by the `core_question/bank_switcher` Javascript module.
+
+  For more information see [MDL-87264](https://tracker.moodle.org/browse/MDL-87264)
+- `core_question\output\question_category_selector::question_count_sql` has been replaces with `core_question\local\bank\question_counts\by_category_query`, to keep all the question counting logic together in one place.
+
+  For more information see [MDL-87848](https://tracker.moodle.org/browse/MDL-87848)
+
+#### Removed
+
+- core_question:
+      - message: |
+          Final deprecation of `moodle-question-chooser` YUI module.
+        type: removed
+      - message: |
+          Final deprecation of `core_question/qbank_chooser` template.
+        type: removed
+
+  For more information see [MDL-81961](https://tracker.moodle.org/browse/MDL-81961)
+- - The following methods have been removed from `public/question/renderer.php`:
+    - `\core_question_bank_renderer::render_category_condition()`
+    - `\core_question_bank_renderer::render_category_condition_advanced()`
+    - `\core_question_bank_renderer::render_hidden_condition_advanced()`
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+
+#### Fixed
+
+- In order to prevent re-use of question version numbers after a version is deleted, the `nextversion` column was added to `question_bank_entries`. This serves as a counter incremented each time a version is created.
+  Do not query this field directly. Instead use `core_question\versions::get_next_version()` to read the value, which will initialise it based on the existing versions if it is not set yet. By default, it will increment the version number automatically, unless you pass `increment: false`. Because of this, it is advisable to call it inside a transaction, that is only committed after the version number is used in a `question_versions` record.
+
+  For more information see [MDL-86798](https://tracker.moodle.org/browse/MDL-86798)
+
+### core_reportbuilder
+
+#### Added
+
+- The text filter "Contains" and "Not contains" operators now support `*` and `?` wildcard characters for better text content filtering
+
+  For more information see [MDL-84082](https://tracker.moodle.org/browse/MDL-84082)
+- The base entity class now implements a default `initialise` method, that will automatically call each of the following methods to load entity report data:
+
+  * `get_available_columns()`
+  * `get_available_filters()`
+  * `get_available_conditions()`
+
+  This change allows for a lot of boilerplate to be removed from report entity classes
+
+  For more information see [MDL-86678](https://tracker.moodle.org/browse/MDL-86678)
+- There are two new entities intended for reports specific to course module data, in order to provide a baseline in terms of module reporting and API usage:
+
+  * `core_course\reportbuilder\local\entities\{course_module,course_module_base}`
+
+  For more information see [MDL-86699](https://tracker.moodle.org/browse/MDL-86699)
+
+#### Changed
+
+- The order in which `$entitynames` are passed to the datasource `add_all_from_entities()` method is now observed, taking precedence over the order in which they were already added to the report
+
+  For more information see [MDL-87263](https://tracker.moodle.org/browse/MDL-87263)
+- The following methods now support both string or entity instance types for parameters referring to entities by name, which prevents lookups of instances which most report sources will already have:
+
+  * `add_all_from_[entity|entities]()`
+  * `add_[columns|filters|conditions]_from_entity()`
+
+  For more information see [MDL-87451](https://tracker.moodle.org/browse/MDL-87451)
+
+#### Deprecated
+
+- The following `user_filter_manager` methods have been deprecated:
+
+  * `reset_all()` - to be replaced by new `reset()` method
+  * `reset_single()`
+  * `merge()`
+
+  For more information see [MDL-86997](https://tracker.moodle.org/browse/MDL-86997)
+- The following enrolment entity formatter methods have been deprecated:
+
+  * `enrolment_status()`
+  * `enrolment_values()`
+
+  For more information see [MDL-87000](https://tracker.moodle.org/browse/MDL-87000)
+
+#### Removed
+
+- The following deprecated report helper methods have been removed:
+  - `audience::get_all_audiences_menu_types()`
+  - `report::get_available_columns()`
+
+  The stub `get_default_table_aliases()` method of the base entity class has also been removed as it hasn't been supported for some time
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+
+### core_repository
+
+#### Removed
+
+- The `\repository::get_file_size()` has been removed from `public/repository/lib.php`.
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+
+### core_tag
+
+#### Removed
+
+- The `public/tag/classes/manage_table.php` file has been removed.
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+
+### core_user
+
+#### Added
+
+- Added new optional parameter `userid` to the `user_remove_user_device` function.
+
+  For more information see [MDL-87795](https://tracker.moodle.org/browse/MDL-87795)
+
+#### Deprecated
+
+- The MoodleNet profile field has been migrated from a core user table field to a custom profile field. Any existing moodlenetprofile data will be automatically migrated to a custom profile field during upgrade. The core moodlenetprofile column will be removed from the user table.
+
+  For more information see [MDL-87361](https://tracker.moodle.org/browse/MDL-87361)
+
+#### Removed
+
+- - The `\profile_field_base::profile_field_base()` has been removed from `public/user/profile/lib.php`.
+  - The `\core_user_renderer::unified_filter()` has been removed from `public/user/renderer.php`.
+
+  For more information see [MDL-87426](https://tracker.moodle.org/browse/MDL-87426)
+
+### core_webservice
+
+#### Changed
+
+- The WebService core_webservice_get_site_info now returns three new fields: "usercanviewconfig" indicating whether the current user can see the administration tree, "usercanchangeconfig" indicating whether the current user can change the site configuration, and site secret.
+
+  For more information see [MDL-87034](https://tracker.moodle.org/browse/MDL-87034)
+
+### aiplacement
+
+#### Added
+
+- A new page-level property has been added to moodle_page to indicate whether AI-related UI elements are preferred to be shown on a given page. This value acts as an advisory hint only. It does not enforce the visibility of AI-related UI elements globally.
+
+  For more information see [MDL-87658](https://tracker.moodle.org/browse/MDL-87658)
+
+### aiprovider_openai
+
+#### Added
+
+- A new `aiprovider_openai\aimodel\openai_image_base` interface has been added. Image generation model classes must now implement this interface to declare their `response_format`, `output_format`, size, and quality mappings. Existing custom model classes that handle image generation should implement this interface to ensure correct API parameters are sent.
+
+  For more information see [MDL-85352](https://tracker.moodle.org/browse/MDL-85352)
+- A new `gptimage1` model class has been added to support gpt-image-1.5.
+  This model uses `output_format=png` instead of `response_format`, and maps Moodle quality values to the values expected by the API: 'standard' maps to 'medium' and 'hd' maps to 'high'.
+
+  For more information see [MDL-85352](https://tracker.moodle.org/browse/MDL-85352)
+
+#### Changed
+
+- The `dalle3` model class now implements `openai_image_base` and switches from returning a URL to returning `response_format=b64_json`.
+  The image is now decoded directly from the API response instead of being downloaded via a second HTTP request. Size and quality logic has been moved into the model class.
+
+  For more information see [MDL-85352](https://tracker.moodle.org/browse/MDL-85352)
+
+### auth_db
+
+#### Deprecated
+
+- The `ext_addslashes()` method has been deprecated from `auth_plugin_db`, because external database queries now use parameterized statements instead. As a result, the `sybasequoting` setting has also been removed, since it was only ever used by that method.
+
+  For more information see [MDL-88138](https://tracker.moodle.org/browse/MDL-88138)
+
+### auth_ldap
+
+#### Removed
+
+- - The following methods have been removed from `auth/ldap/lib.php`:
+    - `\auth_plugin_ldap::auth_plugin_ldap()`
+    - `\auth_plugin_ldap::iscreator()`
+  - The `public/auth/ldap/cli/sync_users.php` file has been removed.
+
+  For more information see [MDL-87426](https://tracker.moodle.org/browse/MDL-87426)
+
+### block_html
+
+#### Changed
+
+- Treat Dashboard (pagetype 'my-index') as trusted in web services so get_content_for_external preserves embedded HTML (e.g. iframes) on user Dashboard.
+
+  For more information see [MDL-85322](https://tracker.moodle.org/browse/MDL-85322)
+
+### customfield_number
+
+#### Changed
+
+- In order to fully support shared custom field categories, additional component/area/itemid parameters have been added to the following:
+
+  * The `customfield_number_recalculate_value` external method
+  * The abstract `\customfield_number\provider_base::recalculate()` method
+  * The `\customfield_number\task\recalculate` helpers for queueing task instances
+
+  For more information see [MDL-87714](https://tracker.moodle.org/browse/MDL-87714)
+
+### enrol_manual
+
+#### Removed
+
+- The unused parameter 'roleid' has been removed from the external function `unenrol_users()`
+
+  For more information see [MDL-51152](https://tracker.moodle.org/browse/MDL-51152)
+
+### enrol_self
+
+#### Removed
+
+- The `\enrol_self_plugin::get_welcome_email_contact()` has been removed from `public/enrol/self/lib.php`
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+
+### gradereport_grader
+
+#### Removed
+
+- - The `\behat_gradereport_grader::get_grade_item_id()` has been removed from `public/grade/report/grader/tests/behat/behat_gradereport_grader.php`.
+  - The following methods have been removed from `public/grade/report/grader/lib.php`:
+    - `\grade_report_grader::get_left_icons_row()`
+    - `\grade_report_grader::get_right_icons_row()`
+    - `\grade_report_grader::get_right_avg_row()`
+    - `\grade_report_grader::get_icons()`
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+
+### gradereport_singleview
+
+#### Removed
+
+- - The `public/grade/report/singleview/classes/local/screen/select.php` file has been removed.
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+
+### message_airnotifier
+
+#### Added
+
+- A new scheduled task, `message_airnotifier\task\cleanup_task`, has been added. This task removes orphaned records in the `message_airnotifier_devices` table.
+
+  For more information see [MDL-87795](https://tracker.moodle.org/browse/MDL-87795)
+
+### mod_assign
+
+#### Removed
+
+- - The `ASSIGN_ATTEMPT_REOPEN_METHOD_NONE` constant has been removed from the `public/mod/assign/locallib.php`.
+  - The `public/mod/assign/renderer.php` file has been removed.
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+
+### mod_book
+
+#### Removed
+
+- The `book_get_nav_classes()` has been removed from `public/mod/book/deprecatedlib.php`.
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+
+### mod_choice
+
+#### Changed
+
+- mod_choice_get_choice_results web service: new userresponse structure. The mod_choice_get_choice_results web service now includes a new userresponse field that returns the current user selections in a structured format with optionid and text properties. This enhancement provides better access to user choice data for API consumers.
+
+  For more information see [MDL-86932](https://tracker.moodle.org/browse/MDL-86932)
+- Undo the deletion of public/mod/choice/classes/event/answer_updated.php file.
+
+  For more information see [MDL-87426](https://tracker.moodle.org/browse/MDL-87426)
+
+#### Removed
+
+- - The following files have been removed:
+    - `public/mod/choice/classes/event/answer_submitted.php`
+    - `public/mod/choice/classes/event/answer_updated.php`
+
+  For more information see [MDL-87426](https://tracker.moodle.org/browse/MDL-87426)
+
+### mod_data
+
+#### Removed
+
+- - The following functions have been removed from `public/mod/data/deprecatedlib.php`:
+    - `data_print_template()`
+    - `data_preset_name()`
+    - `data_get_available_presets()`
+    - `data_get_available_site_presets()`
+    - `data_delete_site_preset()`
+    - `data_presets_save()`
+    - `data_presets_generate_xml()`
+    - `data_presets_export()`
+    - `data_user_can_delete_preset()`
+    - `data_view()`
+    - `is_directory_a_preset()`
+  - The `\mod_data_renderer::import_setting_mappings()` has been removed from `public/mod/data/renderer.php`.
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+
+### mod_feedback
+
+#### Deprecated
+
+- The method `feedback_init_feedback_session()` has been deprecated, along with all other direct access to `$SESSION` from the module
+
+  For more information see [MDL-86607](https://tracker.moodle.org/browse/MDL-86607)
+
+#### Removed
+
+- - The following files have been removed:
+    - `public/mod/feedback/edit_form.php`.
+    - `public/mod/feedback/use_templ_form.php`.
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+
+### mod_folder
+
+#### Removed
+
+- - The `\mod_folder_renderer::htmllize_tree()` has been removed from `public/mod/folder/renderer.php`.
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+
+### mod_forum
+
+#### Deprecated
+
+- The forum report entity `->get_context_joins()` method is deprecated, replaced with `->get_course_modules_joins(...)`
+
+  For more information see [MDL-86699](https://tracker.moodle.org/browse/MDL-86699)
+
+#### Removed
+
+- The `forum_print_discussion_header()` has been removed from `public/mod/forum/deprecatedlib.php`.
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+
 ### mod_glossary
 
 #### Added
@@ -66,6 +2307,288 @@ The format of this change log follows the advice given at [Keep a CHANGELOG](htt
 - Function mod_glossary_rating_can_see_item_ratings is now implemented for checking permissions to view ratings.
 
   For more information see [MDL-86960](https://tracker.moodle.org/browse/MDL-86960)
+
+### mod_imscp
+
+#### Removed
+
+- The `imscp_libxml_disable_entity_loader()` has been removed from `public/mod/imscp/deprecatedlib.php`.
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+
+### mod_lesson
+
+#### Removed
+
+- - The following files have been removed:
+    - `public/mod/lesson/classes/event/highscore_added.php`
+    - `public/mod/lesson/classes/event/highscores_viewed.php`
+
+  For more information see [MDL-87426](https://tracker.moodle.org/browse/MDL-87426)
+
+### mod_lti
+
+#### Removed
+
+- The `lti_libxml_disable_entity_loader()` has been removed from `public/mod/lti/deprecatedlib.php`.
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+
+### mod_quiz
+
+#### Added
+
+- `mod_quiz_cm_info_dynamic()` now uses the new `quiz_overrides` cache via `override_manager`, performing a single cache fetch per quiz/user. This significantly reduces cache calls on course pages with many quizzes and groups.
+  The new `mod_quiz:quiz_overrides` cache is keyed by `quizid_userid` using datasource `\mod_quiz\cache\quiz_overrides_cache`. This cache returns all applicable overrides for a user in a quiz (the user override, if any, plus all group overrides for groups they belong to in the quiz's course).
+  New class `\mod_quiz\local\quiz_overrides_cache_manager` to interact with the cache:
+    - `get_overrides(int $quizid, int $userid): array`
+    - `purge_for_user(int $quizid, int $userid): void`
+    - `purge_for_users(int $quizid, array $userids): void`
+    - `purge_for_group(int $quizid, int $groupid): void`
+    - `purge_for_group_members(int $groupid, array $userids): void`
+
+  Hook callbacks in `db/hooks.php` to keep the cache in sync with group membership changes:
+    - `\core_group\hook\after_group_membership_added`
+    - `\core_group\hook\after_group_membership_removed`
+
+  For more information see [MDL-86493](https://tracker.moodle.org/browse/MDL-86493)
+
+#### Changed
+
+- The WebServices mod_quiz_get_user_best_grade and mod_quiz_get_user_quiz_attempts have been updated to return overall feedback even when quiz marks are hidden in the review options. This change aligns the WebService behaviour with Moodle LMS display logic.
+
+  For more information see [MDL-86916](https://tracker.moodle.org/browse/MDL-86916)
+
+#### Deprecated
+
+- The language strings `addpagebreak` and `removepagebreak` have been deprecated and should no longer be used. These have been replaced by the `addpagebreakafter` and `removepagebreakafter` language strings.
+
+  For more information see [MDL-81608](https://tracker.moodle.org/browse/MDL-81608)
+- The quiz overrides cache implementation has been replaced with a faster alternative with a different API. This should be a transparent change but any direct references will still need to be updated.
+
+  For more information see [MDL-86493](https://tracker.moodle.org/browse/MDL-86493)
+- The `mod_quiz_output_fragment_switch_question_bank()` Fragment API callback is deprecated in favour of `core_question\route\api\bank::banks()`, available via the route `/api/rest/v2/core/question/banks?courseid=X`.
+
+  For more information see [MDL-87264](https://tracker.moodle.org/browse/MDL-87264)
+- The "gobacktoquiz" and "selectquestionbank" lang strings have been deprecated. These are only used by the question bank switching UI, so have been replaced with the "switchergoback" and "switcherselectbank" strings in the core_question component.
+
+  For more information see [MDL-87264](https://tracker.moodle.org/browse/MDL-87264)
+
+#### Removed
+
+- - The following functions have been removed from `public/mod/quiz/deprecatedlib.php`:
+    - `quiz_has_question_use()`
+    - `quiz_update_sumgrades()`
+    - `quiz_update_all_attempt_sumgrades()`
+    - `quiz_update_all_final_grades()`
+    - `quiz_set_grade()`
+    - `quiz_save_best_grade()`
+    - `quiz_calculate_best_grade()`
+    - `quiz_calculate_best_attempt()`
+    - `quiz_delete_override()`
+    - `quiz_delete_all_overrides()`
+    - `quiz_add_random_questions()`
+  - The following functions have been removed from `public/mod/quiz/classes/output/renderer.php`:
+    - `\mod_quiz\output\renderer::no_questions_message()`
+    - `\mod_quiz\output\renderer::render_mod_quiz_links_to_other_attempts()`
+    - `\mod_quiz\output\renderer::render_quiz_nav_question_button()`
+    - `\mod_quiz\output\renderer::render_quiz_nav_section_heading()`
+  - The following functions have been removed from `public/mod/quiz/classes/local/structure/slot_random.php`:
+    - `\mod_quiz\local\structure\slot_random::set_tags()`
+    - `\mod_quiz\local\structure\slot_random::set_tags_by_id()`
+  - The `\mod_quiz\structure::is_display_number_customised()` has been removed from `public/mod/quiz/classes/structure.php`.
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+
+### mod_subsection
+
+#### Added
+
+- A new ad-hoc task, `migrate_subsection_descriptions_task`, has been added. This task will migrate all existing subsection descriptions into Text and media. To ensure system stability, the task processes records in batches of 100 and clears the original description upon successful migration.
+
+  For more information see [MDL-87281](https://tracker.moodle.org/browse/MDL-87281)
+- The subsection generator now includes support for the `summary` field. This has been added specifically to test migration tool compatibility and will be removed in Moodle 7.0. Developers should use this field only for testing migration workflows.
+
+  For more information see [MDL-87621](https://tracker.moodle.org/browse/MDL-87621)
+- A new ad-hoc task, `remove_existing_descriptions`, has been added. This task will remove the descriptions for all existing subsection instances. To ensure system stability, the task processes records in batches of 100 and clears the original description upon completion.
+
+  For more information see [MDL-87621](https://tracker.moodle.org/browse/MDL-87621)
+- The `manager::clear_description()` method has been added to remove legacy data. When called, it deletes the description text associated with a subsection and any files linked to that description.
+
+  For more information see [MDL-87621](https://tracker.moodle.org/browse/MDL-87621)
+
+#### Changed
+
+- When restoring backups, subsection descriptions are now ignored. This change ensures that subsection do not incorrectly restore legacy summary.
+
+  For more information see [MDL-87621](https://tracker.moodle.org/browse/MDL-87621)
+
+### mod_wiki
+
+#### Removed
+
+- The `\mod_wiki_renderer::wiki_info()` has been removed from `public/mod/wiki/renderer.php`.
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+
+### qbank
+
+#### Removed
+
+- - The following methods have been removed from `public/question/engine/bank.php`:
+    - `\question_finder::get_questions_from_categories_with_usage_counts()`
+    - `\question_finder::get_questions_from_categories_and_tags_with_usage_counts()`
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+
+### qbank_columnsortorder
+
+#### Removed
+
+- The Behat selector `column move handle` for the `qbank_columnsortorder` plugin has been removed.
+  When interacting with the column's move handle, please use the move handle's accessible name and type.
+  For example: - `And I drag "Move Created by" "button" and I drop it in "Move T" "button"`
+
+  For more information see [MDL-86855](https://tracker.moodle.org/browse/MDL-86855)
+
+### qbank_history
+
+#### Removed
+
+- The `\qbank_history\question_history_view::display_advanced_search_form()` has been removed from `public/question/bank/history/classes/question_history_view.php`.
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+
+### qbank_managecategories
+
+#### Deprecated
+
+- Support for displaying multiple contexts has been removed from the question category management UI. As such, the `editlists` property, `contexts`, `courseid` and `thiscontext` constructor parameters in `qbank_managecategories\question_categories` are deprecated. The constructor now just uses `cmid` to determine the current context  parent course.
+
+  For more information see [MDL-87264](https://tracker.moodle.org/browse/MDL-87264)
+
+#### Removed
+
+- - The following methods have been removed from `public/question/bank/managecategories/classes/category_condition.php`:
+    - `\qbank_managecategories\category_condition::display_options()`
+    - `\qbank_managecategories\category_condition::display_options_adv()`
+    - `\qbank_managecategories\category_condition::display_category_form()`
+    - `\qbank_managecategories\category_condition::print_choose_category_message()`
+    - `\qbank_managecategories\category_condition::get_current_category()`
+    - `\qbank_managecategories\category_condition::print_category_info()`
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+
+### qbank_statistics
+
+#### Removed
+
+- - The following methods have been removed from `public/question/bank/statistics/classes/helper.php`:
+    - `\qbank_statistics\helper::calculate_average_question_facility()`
+    - `\qbank_statistics\helper::calculate_average_question_discriminative_efficiency()`
+    - `\qbank_statistics\helper::calculate_average_question_discrimination_index()`
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+
+### report_eventlist
+
+#### Removed
+
+- - The following methods have been removed from `public/report/eventlist/classes/list_generator.php`:
+    - `\report_eventlist_list_generator::get_core_events_list()`
+    - `\report_eventlist_list_generator::get_non_core_event_list()`
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+
+### report_log
+
+#### Removed
+
+- The `public/report/log/graph.php` has been removed.
+
+  For more information see [MDL-87426](https://tracker.moodle.org/browse/MDL-87426)
+
+### repository_onedrive
+
+#### Removed
+
+- - The following methods have been removed from `public/repository/onedrive/lib.php`:
+    - `\repository_onedrive::can_import_skydrive_files()`
+    - `\repository_onedrive::import_skydrive_files()`
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+
+### scormreport_graphs
+
+#### Removed
+
+- The `public/mod/scorm/report/graphs/graph.php` has been removed.
+
+  For more information see [MDL-87426](https://tracker.moodle.org/browse/MDL-87426)
+
+### theme
+
+#### Added
+
+- The manual completion button and activity dates have been moved to the activity header to improve visibility and proximity to the activity name. A new theme layout option, `activityinfoinheader`, has been introduced to control this behaviour and is enabled by default. Themes that set `activityinfoinheader` to false must manually override the relevant template (such as `activity_header` or `activity_info`) to ensure the completion information and the activity dates are displayed correctly.
+
+  For more information see [MDL-87662](https://tracker.moodle.org/browse/MDL-87662)
+- The `core_courseformat\base` class now includes `set_show_restrictions_expanded()` and `get_show_restrictions_expanded()` to allow course formats to define whether restrictions are displayed as expanded (defaulting to collapsed).
+
+  For more information see [MDL-87929](https://tracker.moodle.org/browse/MDL-87929)
+
+#### Deprecated
+
+- These icons are no longer in use and have been deprecated:
+    - `core:t/blocks_drawer`
+    - `core:t/blocks_drawer_rtl`
+    - `core:t/index_drawer`
+
+  For more information see [MDL-88085](https://tracker.moodle.org/browse/MDL-88085)
+
+### theme_boost
+
+#### Removed
+
+- - The `public/theme/boost/templates/flat_navigation.mustache` file has been removed.
+  - The `public/theme/boost/templates/nav-drawer.mustache` file has been removed.
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+
+### tool_behat
+
+#### Added
+
+- The `behat_session_trait::ensure_element_[does_not_]exists(...)` methods now accept optional `$container` parameter to define the parent node to look within
+
+  For more information see [MDL-75067](https://tracker.moodle.org/browse/MDL-75067)
+
+### tool_mfa
+
+#### Removed
+
+- The `\tool_mfa\output\renderer::setup_factor()` has been removed from `public/admin/tool/mfa/classes/output/renderer.php`.
+
+  For more information see [MDL-87425](https://tracker.moodle.org/browse/MDL-87425)
+
+### tool_mobile
+
+#### Changed
+
+- The WS tool_mobile_get_public_config now returns whether MFA and reCAPTCHA are enabled for login/recover password.
+
+  For more information see [MDL-87003](https://tracker.moodle.org/browse/MDL-87003)
+- Improve the mobile app subscription page UI and add a subscription cache refresh task and an application-level cache. The cache name used for mobile subscription information has changed, the get_subscription() helper now accepts additional parameters and the undocumented config.php setting $CFG->disablemobileappsubscription has been removed.
+
+  For more information see [MDL-87494](https://tracker.moodle.org/browse/MDL-87494)
+
+### tool_xmldb
+
+#### Changed
+
+- Generated `rename_field(...)` upgrade step code now checks for field existence, to ensure it can be executed multiple times
+
+  For more information see [MDL-87158](https://tracker.moodle.org/browse/MDL-87158)
 
 ## 5.1
 

@@ -23,13 +23,13 @@ use customfield_number\task\recalculate;
 /**
  * Testing event observers
  *
- * @covers     \customfield_number\observer
- * @covers     \customfield_number\task\recalculate
  * @package    customfield_number
  * @category   test
  * @copyright  Marina Glancy
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(\customfield_number\observer::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\customfield_number\task\recalculate::class)]
 final class observer_test extends \advanced_testcase {
 
     /**
@@ -192,7 +192,7 @@ final class observer_test extends \advanced_testcase {
         $this->assertEquals([$course1->id => 3], $alldata);
 
         // Delete one module.
-        course_delete_module($assign1->cmid);
+        \core_courseformat\formatactions::cm($course1->id)->delete($assign1->cmid);
 
         // Execute scheduled ad-hoc tasks and it will update the data for the course.
         $this->ensure_number_adhoc_task_is_scheduled(true);
@@ -239,7 +239,7 @@ final class observer_test extends \advanced_testcase {
         $this->ensure_number_adhoc_task_is_scheduled(false);
 
         // Delete one module.
-        course_delete_module($assign1->cmid);
+        \core_courseformat\formatactions::cm($course1->id)->delete($assign1->cmid);
         $this->ensure_number_adhoc_task_is_scheduled(false);
     }
 }

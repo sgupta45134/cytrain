@@ -5,7 +5,7 @@ defined('MOODLE_INTERNAL') || die();
  * Hook called after require_login().
  * Forces user to OTP verification page if OTP is pending.
  */
-function local_multichannelotp_after_require_login() {
+function local_multichannelotp_after_require_login33() {
     global $USER, $SESSION, $CFG, $PAGE;
     
     // Skip for guest users

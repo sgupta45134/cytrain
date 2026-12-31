@@ -23,8 +23,8 @@ namespace qbank_tagquestion\event;
  * @copyright 2023 onwards Catalyst IT EU {@link https://catalyst-eu.net}
  * @author    Mark Johnson <mark.johnson@catalyst-eu.net>
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    \qbank_tagquestion\event\question_deleted_observer
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(\qbank_tagquestion\event\question_deleted_observer::class)]
 final class question_deleted_observer_test extends \advanced_testcase {
 
     /**
@@ -43,6 +43,27 @@ final class question_deleted_observer_test extends \advanced_testcase {
 
         $this->assertCount(1, \core_tag_tag::get_item_tags('core_question', 'question', $question->id));
 
+        question_delete_question($question->id);
+
+        $this->assertEmpty(\core_tag_tag::get_item_tags('core_question', 'question', $question->id));
+    }
+
+    /**
+     * Tag a question as one user, delete it as another user, confirm the tag was deleted.
+     */
+    public function test_delete_question_with_user_tags(): void {
+        $this->resetAfterTest();
+        $questiongenerator = $this->getDataGenerator()->get_plugin_generator('core_question');
+        $user = $this->getDataGenerator()->create_user();
+        [, , $qcat, $questions] = $questiongenerator->setup_course_and_questions();
+        $questioncontext = \context::instance_by_id($qcat->contextid);
+        $question = reset($questions);
+        $tag = random_string();
+        \core_tag_tag::add_item_tag('core_question', 'question', $question->id, $questioncontext, $tag, $user->id);
+
+        $this->assertCount(1, \core_tag_tag::get_item_tags('core_question', 'question', $question->id));
+
+        $this->setAdminUser();
         question_delete_question($question->id);
 
         $this->assertEmpty(\core_tag_tag::get_item_tags('core_question', 'question', $question->id));

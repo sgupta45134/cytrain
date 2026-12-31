@@ -57,33 +57,11 @@ class comment extends base {
     }
 
     /**
-     * Initialise the entity
-     *
-     * @return base
-     */
-    public function initialise(): base {
-        $columns = $this->get_all_columns();
-        foreach ($columns as $column) {
-            $this->add_column($column);
-        }
-
-        // All the filters defined by the entity can also be used as conditions.
-        $filters = $this->get_all_filters();
-        foreach ($filters as $filter) {
-            $this
-                ->add_filter($filter)
-                ->add_condition($filter);
-        }
-
-        return $this;
-    }
-
-    /**
      * Returns list of all available columns
      *
      * @return column[]
      */
-    protected function get_all_columns(): array {
+    protected function get_available_columns(): array {
         $commentalias = $this->get_table_alias('comments');
         $contextalias = $this->get_table_alias('context');
 
@@ -93,12 +71,10 @@ class comment extends base {
             new lang_string('content'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_LONGTEXT)
             ->add_join($this->get_context_join())
             ->add_fields("{$commentalias}.content, {$commentalias}.format")
             ->add_fields(context_helper::get_preload_record_columns_sql($contextalias))
-            ->set_is_sortable(true)
             ->add_callback(static function(?string $content, stdClass $comment): string {
                 if ($content === null || $comment->ctxid === null) {
                     return '';
@@ -116,9 +92,7 @@ class comment extends base {
             new lang_string('plugin'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
-            ->add_fields("{$commentalias}.component")
-            ->set_is_sortable(true);
+            ->add_fields("{$commentalias}.component");
 
         // Area.
         $columns[] = (new column(
@@ -126,9 +100,7 @@ class comment extends base {
             new lang_string('pluginarea'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
-            ->add_fields("{$commentalias}.commentarea")
-            ->set_is_sortable(true);
+            ->add_fields("{$commentalias}.commentarea");
 
         // Item ID.
         $columns[] = (new column(
@@ -136,9 +108,7 @@ class comment extends base {
             new lang_string('pluginitemid'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
-            ->add_fields("{$commentalias}.itemid")
-            ->set_is_sortable(true);
+            ->add_fields("{$commentalias}.itemid");
 
         // Time created.
         $columns[] = (new column(
@@ -146,10 +116,8 @@ class comment extends base {
             new lang_string('timecreated', 'core_reportbuilder'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_TIMESTAMP)
             ->add_fields("{$commentalias}.timecreated")
-            ->set_is_sortable(true)
             ->add_callback([format::class, 'userdate']);
 
         return $columns;
@@ -160,7 +128,7 @@ class comment extends base {
      *
      * @return filter[]
      */
-    protected function get_all_filters(): array {
+    protected function get_available_filters(): array {
         $commentalias = $this->get_table_alias('comments');
 
         // Content.
@@ -170,8 +138,7 @@ class comment extends base {
             new lang_string('content'),
             $this->get_entity_name(),
             "{$commentalias}.content"
-        ))
-            ->add_joins($this->get_joins());
+        ));
 
         // Time created.
         $filters[] = (new filter(
@@ -181,7 +148,6 @@ class comment extends base {
             $this->get_entity_name(),
             "{$commentalias}.timecreated"
         ))
-            ->add_joins($this->get_joins())
             ->set_limited_operators([
                 date::DATE_ANY,
                 date::DATE_RANGE,

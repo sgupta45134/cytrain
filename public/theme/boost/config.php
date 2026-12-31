@@ -67,7 +67,7 @@ $THEME->layouts = [
     ),
     // The site home page.
     'frontpage' => array(
-        'file' => 'frontpage.php',
+        'file' => 'drawers.php',
         'regions' => array('side-pre'),
         'defaultregion' => 'side-pre',
         'options' => array('nonavbar' => true),
@@ -87,7 +87,7 @@ $THEME->layouts = [
     ),
     // My dashboard page.
     'mydashboard' => array(
-        'file' => 'dashboard.php',
+        'file' => 'drawers.php',
         'regions' => array('side-pre'),
         'defaultregion' => 'side-pre',
         'options' => array('nonavbar' => true, 'langmenu' => true),
@@ -189,8 +189,3 @@ $THEME->usescourseindex = true;
 $THEME->activityheaderconfig = [
     'notitle' => true
 ];
-
-//$THEME->removedprimarynavitems = array('home');
-
-
-

@@ -28,7 +28,6 @@ require('../config.php');
 require_once($CFG->dirroot . '/user/editlib.php');
 require_once($CFG->libdir . '/authlib.php');
 require_once('lib.php');
-require_once('otp_lib.php');
 
 if (!$authplugin = signup_is_enabled()) {
     throw new \moodle_exception('notlocalisederrormessage', 'error', '', 'Sorry, you may not use this page.');
@@ -78,27 +77,7 @@ if (\core_auth\digital_consent::is_age_digital_consent_verification_enabled()) {
 // Can be used to force additional actions before sign up such as acceptance of policies, validations, etc.
 core_login_pre_signup_requests();
 
-// Handle AJAX OTP send request
-if (isset($_POST['ajax_send_otp'])) {
-    $email = required_param('email', PARAM_EMAIL);
-    $result = send_signup_otp($email);
-    if ($result['success']) {
-        $_SESSION['otp_sent'] = true;
-        $_SESSION['otp_email'] = $email;
-        echo json_encode(array('success' => true));
-    } else {
-        echo json_encode(array('success' => false, 'message' => $result['message']));
-    }
-    exit;
-}
-
 $mform_signup = $authplugin->signup_form();
-
-// Show OTP error if redirected
-if (isset($_SESSION['otp_error'])) {
-    echo '<div id="otp_message" class="alert alert-danger">' . $_SESSION['otp_error'] . '</div>';
-    unset($_SESSION['otp_error']);
-}
 
 if ($mform_signup->is_cancelled()) {
     redirect(get_login_url());
@@ -109,10 +88,6 @@ if ($mform_signup->is_cancelled()) {
 
     // Plugins can perform post sign up actions once data has been validated.
     core_login_post_signup_requests($user);
-
-    // Clean up OTP session data
-    unset($_SESSION['otp_sent']);
-    unset($_SESSION['otp_email']);
 
     $authplugin->user_signup($user, true); // prints notice and link to login/index.php
     exit; //never reached
@@ -144,15 +119,4 @@ if ($mform_signup instanceof renderable) {
     // Fall back for auth plugins not using renderables.
     $mform_signup->display();
 }
-
-$PAGE->requires->js_call_amd(
-    'local_captcha/captcha',
-    'init',
-    [
-        [
-            'url' => (new moodle_url('/local/captcha/ajax.php'))->out(false)
-        ]
-    ]
-);
-
 echo $OUTPUT->footer();

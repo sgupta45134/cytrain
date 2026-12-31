@@ -56,30 +56,11 @@ class tool_types extends base {
     }
 
     /**
-     * Initialize the entity
-     *
-     * @return base
-     */
-    public function initialise(): base {
-        $columns = $this->get_all_columns();
-        foreach ($columns as $column) {
-            $this->add_column($column);
-        }
-
-        $filters = $this->get_all_filters();
-        foreach ($filters as $filter) {
-            $this->add_filter($filter);
-        }
-
-        return $this;
-    }
-
-    /**
      * Returns list of all available columns
      *
      * @return column[]
      */
-    protected function get_all_columns(): array {
+    protected function get_available_columns(): array {
         $tablealias = $this->get_table_alias('lti_types');
 
         // Name column.
@@ -88,10 +69,8 @@ class tool_types extends base {
             new lang_string('name', 'core'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_TEXT)
             ->add_fields("{$tablealias}.name, {$tablealias}.icon")
-            ->set_is_sortable(true)
             ->add_callback(static function(string $name, \stdClass $data) {
                 global $OUTPUT;
 
@@ -111,10 +90,8 @@ class tool_types extends base {
             new lang_string('description', 'core'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_TEXT)
-            ->add_field("{$tablealias}.description")
-            ->set_is_sortable(true);
+            ->add_field("{$tablealias}.description");
 
         // Course column.
         $columns[] = (new column(
@@ -122,10 +99,8 @@ class tool_types extends base {
             new lang_string('course', 'core'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_INTEGER)
-            ->add_field("{$tablealias}.course")
-            ->set_is_sortable(true);
+            ->add_field("{$tablealias}.course");
 
         // LTI Version column.
         $columns[] = (new column(
@@ -133,10 +108,8 @@ class tool_types extends base {
             new lang_string('version'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_TEXT)
-            ->add_field("{$tablealias}.ltiversion")
-            ->set_is_sortable(true);
+            ->add_field("{$tablealias}.ltiversion");
 
         return $columns;
     }
@@ -146,7 +119,7 @@ class tool_types extends base {
      *
      * @return filter[]
      */
-    protected function get_all_filters(): array {
+    protected function get_available_filters(): array {
         $tablealias = $this->get_table_alias('lti_types');
 
         return [
@@ -157,8 +130,7 @@ class tool_types extends base {
                 new lang_string('name'),
                 $this->get_entity_name(),
                 "{$tablealias}.name"
-            ))
-                ->add_joins($this->get_joins()),
+            )),
 
             // Description filter.
             (new filter(
@@ -167,8 +139,7 @@ class tool_types extends base {
                 new lang_string('description'),
                 $this->get_entity_name(),
                 "{$tablealias}.description"
-            ))
-                ->add_joins($this->get_joins()),
+            )),
 
             // LTI Version filter.
             (new filter(
@@ -178,7 +149,6 @@ class tool_types extends base {
                 $this->get_entity_name(),
                 "{$tablealias}.ltiversion"
             ))
-                ->add_joins($this->get_joins())
                 ->set_options_callback(static function(): array {
                     return ['LTI-1p0' => 'Legacy LTI', '1.3.0' => "LTI Advantage"];
                 })

@@ -42,11 +42,11 @@ Feature: Users can add the ##actionsmenu## replacement to the database templates
       | Header         | <table>                                              |
       | Repeated entry | <tr><td>[[field1]]</td><td>##actionsmenu##</td><tr>  |
       | Footer         | </table>                                             |
-    And I click on "Save" "button" in the "sticky-footer" "region"
+    And I click on "Save" "button"
     And I set the field "Templates tertiary navigation" to "Single view template"
     And I set the following fields to these values:
       | Single view template | <table><tr><td>[[field1]]</td><td>[[field2]]</td><td>##actionsmenu##</td><tr></table> |
-    And I click on "Save" "button" in the "sticky-footer" "region"
+    And I click on "Save" "button"
 
   @javascript
   Scenario: The ##actionsmenu## replacement displays the expected actions with default settings depending on the user permissions
@@ -184,7 +184,7 @@ Feature: Users can add the ##actionsmenu## replacement to the database templates
     And the following config values are set as admin:
       | enableportfolios | 1 |
     And I navigate to "Plugins > Portfolios > Manage portfolios" in site administration
-    And I set portfolio instance "File download" to "Enabled and visible"
+    And I set the portfolio instance "File download" to "Enabled and visible"
     And I click on "Save" "button"
     And I log out
     And I am on the "Test database name" "data activity" page logged in as teacher1
@@ -247,7 +247,7 @@ Feature: Users can add the ##actionsmenu## replacement to the database templates
     # If we enable, at least, one portfolio, the Export to portfolio option should be displayed.
     But I log in as "admin"
     And I navigate to "Plugins > Portfolios > Manage portfolios" in site administration
-    And I set portfolio instance "File download" to "Enabled and visible"
+    And I set the portfolio instance "File download" to "Enabled and visible"
     And I click on "Save" "button"
     And I log out
     And I am on the "Test database name" "data activity" page logged in as teacher1

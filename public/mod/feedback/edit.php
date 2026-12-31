@@ -25,8 +25,6 @@
 require_once('../../config.php');
 require_once('lib.php');
 
-feedback_init_feedback_session();
-
 $id = required_param('id', PARAM_INT);
 
 if (($formdata = data_submitted()) AND !confirm_sesskey()) {
@@ -79,6 +77,7 @@ $lastposition++;
 
 $PAGE->set_url($url);
 $PAGE->set_heading($course->fullname);
+$PAGE->set_show_navigation_footer(false);
 
 /** @var \mod_feedback\output\renderer $renderer */
 $renderer = $PAGE->get_renderer('mod_feedback');

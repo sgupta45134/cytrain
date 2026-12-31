@@ -29,8 +29,7 @@ require_once($CFG->dirroot . '/user/lib.php');
  *
  * @param int $userid
  */
-function cancel_email_update($userid)
-{
+function cancel_email_update($userid) {
     unset_user_preference('newemail', $userid);
     unset_user_preference('newemailattemptsleft', $userid);
     delete_user_key('core_user/email_change', $userid);
@@ -44,8 +43,7 @@ function cancel_email_update($userid)
  * @param int $courseid The optional course id if we came from a course context.
  * @return array containing the user and course records.
  */
-function useredit_setup_preference_page($userid, $courseid)
-{
+function useredit_setup_preference_page($userid, $courseid) {
     global $PAGE, $SESSION, $DB, $CFG, $OUTPUT, $USER;
 
     // Guest can not edit.
@@ -61,7 +59,7 @@ function useredit_setup_preference_page($userid, $courseid)
         require_login($course);
     } else if (!isloggedin()) {
         if (empty($SESSION->wantsurl)) {
-            $SESSION->wantsurl = $CFG->wwwroot . '/user/preferences.php';
+            $SESSION->wantsurl = $CFG->wwwroot.'/user/preferences.php';
         }
         redirect(get_login_url());
     } else {
@@ -87,7 +85,7 @@ function useredit_setup_preference_page($userid, $courseid)
         redirect($CFG->wwwroot . "/user/view.php?course={$course->id}");
     }
 
-    $systemcontext = context_system::instance();
+    $systemcontext   = context_system::instance();
     $personalcontext = context_user::instance($user->id);
 
     // Check access control.
@@ -134,8 +132,7 @@ function useredit_setup_preference_page($userid, $courseid)
  * @param stdClass $user The user object, modified by reference.
  * @param bool $reload
  */
-function useredit_load_preferences(&$user, $reload = true)
-{
+function useredit_load_preferences(&$user, $reload=true) {
     global $USER;
 
     if (!empty($user->id)) {
@@ -146,7 +143,7 @@ function useredit_load_preferences(&$user, $reload = true)
 
         if ($preferences = get_user_preferences(null, null, $user->id)) {
             foreach ($preferences as $name => $value) {
-                $user->{'preference_' . $name} = $value;
+                $user->{'preference_'.$name} = $value;
             }
         }
     }
@@ -164,10 +161,9 @@ function useredit_load_preferences(&$user, $reload = true)
  *
  * @param stdClass|array $usernew object or array that has user preferences as attributes with keys starting with preference_
  */
-function useredit_update_user_preference($usernew)
-{
+function useredit_update_user_preference($usernew) {
     global $USER;
-    $ua = (array) $usernew;
+    $ua = (array)$usernew;
     if (is_object($usernew) && isset($usernew->id) && isset($usernew->deleted) && isset($usernew->confirmed)) {
         // This is already a full user object, maybe not completely full but these fields are enough.
         $user = $usernew;
@@ -196,8 +192,7 @@ function useredit_update_user_preference($usernew)
  * @param stdClass $user The current user object.
  * @param stdClass $usernew The updated user object.
  */
-function useredit_update_bounces($user, $usernew)
-{
+function useredit_update_bounces($user, $usernew) {
     if (!isset($usernew->email)) {
         // Locked field.
         return;
@@ -214,15 +209,14 @@ function useredit_update_bounces($user, $usernew)
  * @param stdClass $user The original user object.
  * @param stdClass $usernew The updated user object.
  */
-function useredit_update_trackforums($user, $usernew)
-{
+function useredit_update_trackforums($user, $usernew) {
     global $CFG;
     if (!isset($usernew->trackforums)) {
         // Locked field.
         return;
     }
     if ((!isset($user->trackforums) || ($usernew->trackforums != $user->trackforums)) and !$usernew->trackforums) {
-        require_once($CFG->dirroot . '/mod/forum/lib.php');
+        require_once($CFG->dirroot.'/mod/forum/lib.php');
         forum_tp_delete_read_records($usernew->id);
     }
 }
@@ -233,15 +227,9 @@ function useredit_update_trackforums($user, $usernew)
  * @param stdClass $user
  * @param array $interests
  */
-function useredit_update_interests($user, $interests)
-{
-    core_tag_tag::set_item_tags(
-        'core',
-        'user',
-        $user->id,
-        context_user::instance($user->id),
-        $interests
-    );
+function useredit_update_interests($user, $interests) {
+    core_tag_tag::set_item_tags('core', 'user', $user->id,
+            context_user::instance($user->id), $interests);
 }
 
 /**
@@ -252,8 +240,7 @@ function useredit_update_interests($user, $interests)
  * @param array $filemanageroptions
  * @param stdClass $user
  */
-function useredit_shared_definition(&$mform, $editoroptions, $filemanageroptions, $user)
-{
+function useredit_shared_definition(&$mform, $editoroptions, $filemanageroptions, $user) {
     global $CFG, $USER, $DB;
 
     if ($user->id > 0) {
@@ -265,10 +252,10 @@ function useredit_shared_definition(&$mform, $editoroptions, $filemanageroptions
 
     // Add the necessary names.
     foreach (useredit_get_required_name_fields() as $fullname) {
-        $purpose = user_edit_map_field_purpose($user->id, $fullname);
-        $mform->addElement('text', $fullname, get_string($fullname), 'maxlength="100" size="30"' . $purpose);
-        if ($stringman->string_exists('missing' . $fullname, 'core')) {
-            $strmissingfield = get_string('missing' . $fullname, 'core');
+        $purpose = \core\user::edit_map_field_purpose($user->id, $fullname);
+        $mform->addElement('text', $fullname,  get_string($fullname),  'maxlength="100" size="30"' . $purpose);
+        if ($stringman->string_exists('missing'.$fullname, 'core')) {
+            $strmissingfield = get_string('missing'.$fullname, 'core');
         } else {
             $strmissingfield = $strrequired;
         }
@@ -279,19 +266,19 @@ function useredit_shared_definition(&$mform, $editoroptions, $filemanageroptions
     $enabledusernamefields = useredit_get_enabled_name_fields();
     // Add the enabled additional name fields.
     foreach ($enabledusernamefields as $addname) {
-        $purpose = user_edit_map_field_purpose($user->id, $addname);
-        $mform->addElement('text', $addname, get_string($addname), 'maxlength="100" size="30"' . $purpose);
+        $purpose = \core\user::edit_map_field_purpose($user->id, $addname);
+        $mform->addElement('text', $addname,  get_string($addname), 'maxlength="100" size="30"' . $purpose);
         $mform->setType($addname, PARAM_NOTAGS);
     }
 
     // Do not show email field if change confirmation is pending.
     if ($user->id > 0 and !empty($CFG->emailchangeconfirmation) and !empty($user->preference_newemail)) {
         $notice = get_string('emailchangepending', 'auth', $user);
-        $notice .= '<br /><a href="edit.php?cancelemailchange=1&amp;id=' . $user->id . '">'
-            . get_string('emailchangecancel', 'auth') . '</a>';
+        $notice .= '<br /><a href="edit.php?cancelemailchange=1&amp;id='.$user->id.'">'
+                . get_string('emailchangecancel', 'auth') . '</a>';
         $mform->addElement('static', 'emailpending', get_string('email'), $notice);
     } else {
-        $purpose = user_edit_map_field_purpose($user->id, 'email');
+        $purpose = \core\user::edit_map_field_purpose($user->id, 'email');
         $mform->addElement('text', 'email', get_string('email'), 'maxlength="100" size="30"' . $purpose);
         $mform->addRule('email', $strrequired, 'required', null, 'client');
         $mform->setType('email', PARAM_RAW_TRIMMED);
@@ -305,19 +292,13 @@ function useredit_shared_definition(&$mform, $editoroptions, $filemanageroptions
     $mform->setDefault('maildisplay', core_user::get_property_default('maildisplay'));
     $mform->addHelpButton('maildisplay', 'emaildisplay');
 
-    if (get_config('tool_moodlenet', 'enablemoodlenet')) {
-        $mform->addElement('text', 'moodlenetprofile', get_string('moodlenetprofile', 'user'), 'maxlength="255" size="30"');
-        $mform->setType('moodlenetprofile', PARAM_NOTAGS);
-        $mform->addHelpButton('moodlenetprofile', 'moodlenetprofile', 'user');
-    }
-
     $mform->addElement('text', 'city', get_string('city'), 'maxlength="120" size="21"');
     $mform->setType('city', PARAM_TEXT);
     if (!empty($CFG->defaultcity)) {
         $mform->setDefault('city', $CFG->defaultcity);
     }
 
-    $purpose = user_edit_map_field_purpose($user->id, 'country');
+    $purpose = \core\user::edit_map_field_purpose($user->id, 'country');
     $choices = get_string_manager()->get_list_of_countries();
     $choices = array('' => get_string('selectacountry') . '...') + $choices;
     $mform->addElement('select', 'country', get_string('selectacountry'), $choices, $purpose);
@@ -336,7 +317,7 @@ function useredit_shared_definition(&$mform, $editoroptions, $filemanageroptions
     }
 
     if ($user->id < 0) {
-        $purpose = user_edit_map_field_purpose($user->id, 'lang');
+        $purpose = \core\user::edit_map_field_purpose($user->id, 'lang');
         $translations = get_string_manager()->get_list_of_translations();
         $mform->addElement('select', 'lang', get_string('preferredlanguage'), $translations, $purpose);
         $lang = empty($user->lang) ? $CFG->lang : $user->lang;
@@ -349,7 +330,7 @@ function useredit_shared_definition(&$mform, $editoroptions, $filemanageroptions
         $themes = get_list_of_themes();
         foreach ($themes as $key => $theme) {
             if (empty($theme->hidefromselector)) {
-                $choices[$key] = get_string('pluginname', 'theme_' . $theme->name);
+                $choices[$key] = get_string('pluginname', 'theme_'.$theme->name);
             }
         }
         $mform->addElement('select', 'theme', get_string('preferredtheme'), $choices);
@@ -385,7 +366,7 @@ function useredit_shared_definition(&$mform, $editoroptions, $filemanageroptions
     if (count($disabledusernamefields) > 0) {
         $mform->addElement('header', 'moodle_additional_names', get_string('additionalnames'));
         foreach ($disabledusernamefields as $allname) {
-            $purpose = user_edit_map_field_purpose($user->id, $allname);
+            $purpose = \core\user::edit_map_field_purpose($user->id, $allname);
             $mform->addElement('text', $allname, get_string($allname), 'maxlength="100" size="30"' . $purpose);
             $mform->setType($allname, PARAM_NOTAGS);
         }
@@ -393,12 +374,8 @@ function useredit_shared_definition(&$mform, $editoroptions, $filemanageroptions
 
     if (core_tag_tag::is_enabled('core', 'user') and empty($USER->newadminuser)) {
         $mform->addElement('header', 'moodle_interests', get_string('interests'));
-        $mform->addElement(
-            'tags',
-            'interests',
-            get_string('interestslist'),
-            array('itemtype' => 'user', 'component' => 'core')
-        );
+        $mform->addElement('tags', 'interests', get_string('interestslist'),
+            array('itemtype' => 'user', 'component' => 'core'));
         $mform->addHelpButton('interests', 'interestslist');
     }
 
@@ -424,14 +401,6 @@ function useredit_shared_definition(&$mform, $editoroptions, $filemanageroptions
 
     $mform->addElement('text', 'address', get_string('address'), 'maxlength="255" size="25"');
     $mform->setType('address', core_user::get_property_type('address'));
-
-    // Plugins can inject additional form elements here.
-    $callbacks = get_plugins_with_function('extend_user_edit_form');
-    foreach ($callbacks as $type => $plugins) {
-        foreach ($plugins as $plugin => $pluginfunction) {
-            $pluginfunction($mform, $user);
-        }
-    }
 }
 
 /**
@@ -439,8 +408,7 @@ function useredit_shared_definition(&$mform, $editoroptions, $filemanageroptions
  *
  * @return array required user name fields in order according to settings.
  */
-function useredit_get_required_name_fields()
-{
+function useredit_get_required_name_fields() {
     global $CFG;
 
     // Get the name display format.
@@ -473,8 +441,7 @@ function useredit_get_required_name_fields()
  *
  * @return array Enabled user name fields.
  */
-function useredit_get_enabled_name_fields()
-{
+function useredit_get_enabled_name_fields() {
     global $CFG;
 
     // Get all of the other name fields which are not ranked as necessary.
@@ -498,18 +465,15 @@ function useredit_get_enabled_name_fields()
  * @param array $enabledadditionalusernames Current enabled additional user name fields.
  * @return array Disabled user name fields.
  */
-function useredit_get_disabled_name_fields($enabledadditionalusernames = null)
-{
+function useredit_get_disabled_name_fields($enabledadditionalusernames = null) {
     // If we don't have enabled additional user name information then go and fetch it (try to avoid).
     if (!isset($enabledadditionalusernames)) {
         $enabledadditionalusernames = useredit_get_enabled_name_fields();
     }
 
     // These are the additional fields that are not currently enabled.
-    $nonusednamefields = array_diff(
-        \core_user\fields::get_name_fields(),
-        array_merge(array('firstname', 'lastname'), $enabledadditionalusernames)
-    );
+    $nonusednamefields = array_diff(\core_user\fields::get_name_fields(),
+            array_merge(array('firstname', 'lastname'), $enabledadditionalusernames));
 
     // It may not be significant anywhere, but for compatibility, this used to return an array
     // with keys and values the same.
@@ -518,4 +482,31 @@ function useredit_get_disabled_name_fields($enabledadditionalusernames = null)
         $result[$field] = $field;
     }
     return $result;
+}
+
+/**
+ * Validate the length of the user profile description field.
+ *
+ * Shared by user_edit_form and user_editadvanced_form to ensure consistent
+ * validation of the description_editor field length.
+ *
+ * The limit can be overridden in config.php by setting USER_DESCRIPTION_MAX_LENGTH constant.
+ *
+ * @param array $data Form data submitted by the user.
+ * @return array Validation errors, keyed by field name. Empty if valid.
+ */
+function useredit_validate_description_length(array $data): array {
+    if (defined('USER_DESCRIPTION_MAX_LENGTH')) {
+        $maxlength = USER_DESCRIPTION_MAX_LENGTH;
+    } else {
+        // Default maximum character length for a user profile description.
+        $maxlength = 50000;
+    }
+    $errors = [];
+    if (!empty($data['description_editor']['text'])) {
+        if (core_text::strlen($data['description_editor']['text']) > $maxlength) {
+            $errors['description_editor'] = get_string('maximumchars', '', $maxlength);
+        }
+    }
+    return $errors;
 }

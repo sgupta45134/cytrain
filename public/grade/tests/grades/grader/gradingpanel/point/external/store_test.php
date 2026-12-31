@@ -125,8 +125,14 @@ final class store_test extends advanced_testcase {
 
         $gradeitem = component_gradeitem::instance('mod_forum', $forum->get_context(), 'forum');
 
-        $result = store::execute('mod_forum', (int) $forum->get_context()->id, 'forum',
-                (int) $student->id, false, http_build_query($formdata));
+        $result = store::execute(
+            'mod_forum',
+            (int) $forum->get_context()->id,
+            'forum',
+            (int) $student->id,
+            false,
+            http_build_query($formdata),
+        );
         $result = external_api::clean_returnvalue(store::execute_returns(), $result);
 
         // The result should still be empty.
@@ -260,10 +266,10 @@ final class store_test extends advanced_testcase {
     /**
      * Ensure that an out-of-range value is rejected.
      *
-     * @dataProvider execute_out_of_range_provider
      * @param int $maxvalue The max value of the forum
      * @param int $suppliedvalue The value that was submitted
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('execute_out_of_range_provider')]
     public function test_execute_store_out_of__range(int $maxvalue, float $suppliedvalue): void {
         $this->resetAfterTest();
 

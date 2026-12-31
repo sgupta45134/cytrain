@@ -54,33 +54,11 @@ class role_assignment extends base {
     }
 
     /**
-     * Initialise the entity
-     *
-     * @return base
-     */
-    public function initialise(): base {
-        $columns = $this->get_all_columns();
-        foreach ($columns as $column) {
-            $this->add_column($column);
-        }
-
-        // All the filters defined by the entity can also be used as conditions.
-        $filters = $this->get_all_filters();
-        foreach ($filters as $filter) {
-            $this
-                ->add_filter($filter)
-                ->add_condition($filter);
-        }
-
-        return $this;
-    }
-
-    /**
      * Returns list of all available columns
      *
      * @return column[]
      */
-    protected function get_all_columns(): array {
+    protected function get_available_columns(): array {
         $raalias = $this->get_table_alias('role_assignments');
 
         // Time modified column.
@@ -89,10 +67,8 @@ class role_assignment extends base {
             new lang_string('timemodified', 'core_reportbuilder'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_TIMESTAMP)
             ->add_field("{$raalias}.timemodified")
-            ->set_is_sortable(true)
             ->set_callback([format::class, 'userdate']);
 
         // Component column.
@@ -101,9 +77,7 @@ class role_assignment extends base {
             new lang_string('plugin'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
-            ->add_field("{$raalias}.component")
-            ->set_is_sortable(true);
+            ->add_field("{$raalias}.component");
 
         // Item ID column.
         $columns[] = (new column(
@@ -111,9 +85,7 @@ class role_assignment extends base {
             new lang_string('pluginitemid'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
-            ->add_field("{$raalias}.itemid")
-            ->set_is_sortable(true);
+            ->add_field("{$raalias}.itemid");
 
         return $columns;
     }
@@ -123,7 +95,7 @@ class role_assignment extends base {
      *
      * @return filter[]
      */
-    protected function get_all_filters(): array {
+    protected function get_available_filters(): array {
         $raalias = $this->get_table_alias('role_assignments');
 
         // Time modified filter.
@@ -133,8 +105,7 @@ class role_assignment extends base {
             new lang_string('timemodified', 'core_reportbuilder'),
             $this->get_entity_name(),
             "{$raalias}.timemodified"
-        ))
-            ->add_joins($this->get_joins());
+        ));
 
         return $filters;
     }

@@ -149,7 +149,8 @@ class section implements named_templatable, renderable {
         $data = (object)[
             'num' => $section->section ?? '0',
             'id' => $section->id,
-            'sectionreturnnum' => $format->get_sectionnum(),
+            'sectionreturnnum' => $format->get_sectionnum(), // Deprecated since Moodle 5.3 (MDL-86284).
+            'returnoptions' => json_encode((object)($format->get_return_options($section))),
             'insertafter' => false,
             'summary' => $summary->export_for_template($output),
             'highlightedlabel' => $format->get_section_highlighted_name(),
@@ -158,6 +159,7 @@ class section implements named_templatable, renderable {
             'displayonesection' => ($course->id != SITEID && $format->get_sectionid() == $section->id),
             // Section name is used as data attribute is to facilitate behat locators.
             'sectionname' => $format->get_section_name($section),
+            'isdelegated' => $section->is_delegated(),
         ];
 
         $haspartials = [];
@@ -213,7 +215,7 @@ class section implements named_templatable, renderable {
 
         $showsummary = ($section->section != 0 &&
             $section->section != $format->get_sectionnum() &&
-            $format->get_course_display() == COURSE_DISPLAY_MULTIPAGE &&
+            ($format->get_course_display() == COURSE_DISPLAY_MULTIPAGE && !$section->is_delegated()) &&
             !$format->show_editor()
         );
 
@@ -327,11 +329,18 @@ class section implements named_templatable, renderable {
         $section = $this->section;
         $format = $this->format;
 
-        $data->iscoursedisplaymultipage = ($format->get_course_display() == COURSE_DISPLAY_MULTIPAGE);
+        $data->iscoursedisplaymultipage = (
+            $format->get_course_display() == COURSE_DISPLAY_MULTIPAGE &&
+            !$section->is_delegated()
+        );
 
-        if ($data->num === 0 && !$data->iscoursedisplaymultipage) {
-            $data->collapsemenu = true;
-        }
+        // The collapsemenu attribute is deprecated since Moodle 5.3. The collapse/expand all sections
+        // toggle is now exported by \core_courseformat\output\local\content and rendered above the
+        // section list. It is kept here only for course formats and themes still overriding the
+        // core_courseformat/local/content template with a version that does not render the toggle.
+        // It must always be set: \core_courseformat\output\local\content exports a collapsemenu
+        // attribute too, and Mustache would otherwise fall back to it for every section.
+        $data->collapsemenu = ($data->num === 0 && !$data->iscoursedisplaymultipage);
 
         $data->contentcollapsed = $this->is_section_collapsed();
 

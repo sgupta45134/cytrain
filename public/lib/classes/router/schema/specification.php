@@ -82,22 +82,23 @@ class specification implements
 
                 // The add_component method does not support securitySchemes because we hard-code these.
                 'securitySchemes' => (object) [
+                    // We define the oauth schema in the finalise method, but we declare it here to ensure ordering.
+                    'oauth2' => (object) [],
                     'api_key' => (object) [
-                        'type' => 'apiKey',
-                        'name' => 'api_key',
-                        'in' => parameter::IN_HEADER,
+                        'type' => 'http',
+                        'scheme' => 'bearer',
+                        'bearerFormat' => 'API Key',
                     ],
                     'cookie' => (object) [
                         'type' => 'apiKey',
                         'name' => 'MoodleSession',
                         'in' => parameter::IN_COOKIE,
                     ],
-                    // TODO MDL-82242: Add support for OAuth2.
                 ],
             ],
-            // TODO MDL-82242: Add support for OAuth2.
             'security' => [
                 (object) [
+                    'oauth2' => [],
                     'api_key' => [],
                     'cookie' => [],
                 ],
@@ -167,6 +168,30 @@ class specification implements
         // Add the Moodle site version here.
         $this->data->info->version = $CFG->version;
 
+        // Add OAuth2 scopes to the security schemes.
+        $scopes = \core\di::get(\core\router\scope\util::class)->get_scope_map();
+
+        // Convert the scopes into a name => description list.
+        $finalscopes = array_map(
+            fn($scope): string => $scope::get_description(),
+            $scopes,
+        );
+
+        // Only sort them after processing.
+        ksort($finalscopes);
+
+        $this->data->components->securitySchemes->oauth2 = (object) [
+            'type' => 'oauth2',
+            'flows' => (object) [
+                // We support authorization code flow for user-interactive requests.
+                'authorizationCode' => (object) [
+                    'authorizationUrl' => util::get_path_for_callable([\core\route\oauth2::class, 'authorize'])->out(false),
+                    'tokenUrl' => util::get_path_for_callable([\core\route\oauth2::class, 'token'])->out(false),
+                    'scopes' => $finalscopes,
+                ],
+            ],
+        ];
+
         // Add the server configuration.
         $serverdescription = str_replace("'", "\'", format_string(get_site()->fullname));
         $this->add_server(
@@ -221,7 +246,9 @@ class specification implements
      */
     public function add_component(openapi_base $object): self {
         match (true) {
-            is_a($object, header_object::class) => $this->add_header($object),
+            // Note: There is a `schema\header_object` class for response headers,
+            // and a `schema\parameters\header_object` class for request headers.
+            is_a($object, \core\router\schema\header_object::class) => $this->add_header($object),
             is_a($object, parameter::class) => $this->add_parameter($object),
             is_a($object, response::class) => $this->add_response($object),
             is_a($object, example::class) => $this->add_example($object),
@@ -257,11 +284,13 @@ class specification implements
      *
      * @param string $component The Moodle component
      * @param route $route The route which handles this request
+     * @param \core\router\scope\scopeset[] $scopesets,
      * @return specification
      */
     public function add_path(
         string $component,
         route $route,
+        array $scopesets = [],
     ): self {
         // Compile the final path, complete with component prefix.
         $path = "/";
@@ -271,7 +300,7 @@ class specification implements
         // Helper to add the path to the specification.
         // Note: We use this helper because OpenAPI does not support optional parameters.
         // Therefore we must handle that in Moodle, adding path variants with and without each optional parameter.
-        $addpath = function (string $path) use ($route, $component) {
+        $addpath = function (string $path) use ($route, $component, $scopesets) {
             $path = str_replace(
                 [
                     // Remove the optional parameters delimiters from the path.
@@ -292,6 +321,7 @@ class specification implements
                 route: $route,
                 component: $component,
                 path: $path,
+                scopesets: $scopesets,
             );
 
             if (!property_exists($this->data->paths, $path)) {
@@ -363,11 +393,11 @@ class specification implements
     /**
      * Add a header to the shared components section of the specification.
      *
-     * @param header_object $header
+     * @param \core\router\schema\header_object $header
      * @return self
      */
     protected function add_header(
-        header_object $header,
+        \core\router\schema\header_object $header,
     ): self {
         $name = $header->get_reference(qualify: false);
         $this->data->components->headers->$name = $header->get_openapi_description($this);
@@ -453,12 +483,14 @@ class specification implements
      * @param route $route
      * @param string $component
      * @param string $path
+     * @param \core\router\scope\scopeset[] $scopesets
      * @return stdClass
      */
     public function get_openapi_schema_for_route(
         route $route,
         string $component,
         string $path,
+        array $scopesets = [],
     ): stdClass {
         $data = (object) [
             'description' => $route->description,
@@ -504,6 +536,27 @@ class specification implements
             ),
             fn($param) => $param !== null,
         ));
+
+        // Add all sets of oauth2 scopes.
+        if (count($scopesets) > 0) {
+            // Note: Swagger UI currently does not display the scopes that a route requires,
+            // so we include them in the description.
+            $data->description .= "\n\n" . get_string('openapi_required_scope_description', 'admin') . "\n";
+            $security = $data->security ?? [];
+            foreach ($scopesets as $scopeset) {
+                $security[] = ['oauth2' => $scopeset->requiredscopes];
+                $data->description .= "- " . get_string('openapi_required_scope_allof', 'admin') . "\n";
+                $data->description .= "  - " . implode("\n  - ", $scopeset->requiredscopes) . "\n";
+            }
+
+            // Also define the api_key security requirement for this route.
+            // This is applied identically to the oauth2 security requirement but without explicit mention of scopes.
+            $security[] = ['api_key' => []];
+
+            if ($security) {
+                $data->security = $security;
+            }
+        }
 
         foreach ($this->get_common_request_responses() as $callable) {
             $data = $callable($route, $data);

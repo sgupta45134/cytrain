@@ -21,12 +21,6 @@
  * @copyright  Andrew Lyons <andrew@nicols.co.uk>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-
 require_once('config.php');
-global $CFG,$DB;
-$user = $DB->get_record('user',['id' =>2]);
-complete_user_login($user);
-$url = $CFG->wwwroot.'/my';
-redirect($url);
 
 throw new \core\exception\moodle_exception('rootdirpublic', 'error');

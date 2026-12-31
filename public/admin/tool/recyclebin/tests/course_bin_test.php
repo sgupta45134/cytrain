@@ -26,6 +26,8 @@ use stdClass;
  * @copyright  2015 University of Kent
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(course_bin::class)]
+#[\PHPUnit\Framework\Attributes\CoversFunction('store_item')]
 final class course_bin_test extends \advanced_testcase {
 
     /**
@@ -65,7 +67,7 @@ final class course_bin_test extends \advanced_testcase {
         $this->assertEquals(0, $DB->count_records('tool_recyclebin_course'));
 
         // Delete the course module.
-        course_delete_module($this->quiz->cmid);
+        \core_courseformat\formatactions::cm($this->course->id)->delete($this->quiz->cmid);
 
         // Check the course module is now in the recycle bin.
         $this->assertEquals(1, $DB->count_records('tool_recyclebin_course'));
@@ -84,7 +86,7 @@ final class course_bin_test extends \advanced_testcase {
         $startcount = $DB->count_records('course_modules');
 
         // Delete the course module.
-        course_delete_module($this->quiz->cmid);
+        \core_courseformat\formatactions::cm($this->course->id)->delete($this->quiz->cmid);
 
         // Try restoring.
         $recyclebin = new \tool_recyclebin\course_bin($this->course->id);
@@ -106,7 +108,7 @@ final class course_bin_test extends \advanced_testcase {
         $startcount = $DB->count_records('course_modules');
 
         // Delete the course module.
-        course_delete_module($this->quiz->cmid);
+        \core_courseformat\formatactions::cm($this->course->id)->delete($this->quiz->cmid);
 
         // Try purging.
         $recyclebin = new \tool_recyclebin\course_bin($this->course->id);
@@ -128,7 +130,7 @@ final class course_bin_test extends \advanced_testcase {
         set_config('coursebinexpiry', WEEKSECS, 'tool_recyclebin');
 
         // Delete the quiz.
-        course_delete_module($this->quiz->cmid);
+        \core_courseformat\formatactions::cm($this->course->id)->delete($this->quiz->cmid);
 
         // Set deleted date to the distant past.
         $recyclebin = new \tool_recyclebin\course_bin($this->course->id);
@@ -141,7 +143,7 @@ final class course_bin_test extends \advanced_testcase {
         $book = $this->getDataGenerator()->get_plugin_generator('mod_book')->create_instance(array(
             'course' => $this->course->id));
 
-        course_delete_module($book->cmid);
+        \core_courseformat\formatactions::cm($this->course->id)->delete($book->cmid);
 
         // Should have 2 items now.
         $this->assertEquals(2, count($recyclebin->get_items()));
@@ -190,9 +192,9 @@ final class course_bin_test extends \advanced_testcase {
     /**
      * Tests that user data is restored when module is restored.
      *
-     * @dataProvider recycle_bin_settings_provider
      * @param array $settings array of plugin, name, value stdClass().
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('recycle_bin_settings_provider')]
     public function test_coursemodule_restore_with_userdata($settings): void {
         // Force configuration changes from provider.
         foreach ($settings as $setting) {
@@ -211,7 +213,7 @@ final class course_bin_test extends \advanced_testcase {
 
         // Delete quiz.
         $cm = get_coursemodule_from_instance('quiz', $this->quiz->id);
-        course_delete_module($cm->id);
+        \core_courseformat\formatactions::cm($this->course->id)->delete($cm->id);
         $quizzes = get_coursemodules_in_course('quiz', $this->course->id);
         $this->assertEquals(0, count($quizzes));
 
@@ -236,17 +238,15 @@ final class course_bin_test extends \advanced_testcase {
     /**
      * Test that the activity is NOT stored in bin when
      * in Automated backup setup settings "backup_auto_activities" is disabled.
-     *
-     * @dataProvider recycle_bin_settings_provider
-     * @covers ::store_item
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('recycle_bin_settings_provider')]
     public function test_coursemodule_restore_with_activity_setting_disabled(): void {
 
         // Set the configuration to not include activities in the automated backup.
         set_config('backup_auto_activities', false, 'backup');
 
         // Delete the course module.
-        course_delete_module($this->quiz->cmid);
+        \core_courseformat\formatactions::cm($this->course->id)->delete($this->quiz->cmid);
 
         // Check there is no items in the recycle bin.
         $recyclebin = new \tool_recyclebin\course_bin($this->course->id);
@@ -256,9 +256,9 @@ final class course_bin_test extends \advanced_testcase {
     /**
      * Tests that user data is not restored when module is restored.
      *
-     * @dataProvider recycle_bin_settings_provider
      * @param array $settings array of plugin, name, value stdClass().
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('recycle_bin_settings_provider')]
     public function test_coursemodule_restore_without_userdata($settings): void {
         // Force configuration changes from provider.
         foreach ($settings as $setting) {
@@ -277,7 +277,7 @@ final class course_bin_test extends \advanced_testcase {
 
         // Delete quiz.
         $cm = get_coursemodule_from_instance('quiz', $this->quiz->id);
-        course_delete_module($cm->id);
+        \core_courseformat\formatactions::cm($this->course->id)->delete($cm->id);
         $quizzes = get_coursemodules_in_course('quiz', $this->course->id);
         $this->assertEquals(0, count($quizzes));
 
@@ -323,5 +323,25 @@ final class course_bin_test extends \advanced_testcase {
         $attemptobj = quiz_attempt::create($attempt->id);
         $attemptobj->process_submit($timenow, false);
         $attemptobj->process_grade_submission($timenow);
+    }
+
+    /**
+     * Tests that an activity is stored in the recycle bin but a subsection is not.
+     */
+    public function test_store(): void {
+        $subsection = $this->getDataGenerator()->create_module('subsection', ['course' => $this->course->id]);
+
+        $recyclebin = new \tool_recyclebin\course_bin($this->course->id);
+
+        $quizcm = get_coursemodule_from_instance('quiz', $this->quiz->id);
+        $subsectioncm = get_coursemodule_from_instance('subsection', $subsection->id);
+
+        // Try to store both the quiz and the subsection in the recycle bin.
+        $recyclebin->store_item($quizcm);
+        $recyclebin->store_item($subsectioncm);
+
+        // Only the quiz should be stored.
+        $this->assertCount(1, $recyclebin->get_items());
+        $this->assertContains($this->quiz->name, array_column($recyclebin->get_items(), 'name'));
     }
 }

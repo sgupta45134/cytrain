@@ -136,7 +136,10 @@ function get_whoops(): ?\Whoops\Run {
 function default_exception_handler(Throwable $ex): void {
     global $CFG, $DB, $OUTPUT, $USER, $FULLME, $SESSION, $PAGE;
 
-    // detect active db transactions, rollback and log as error
+    // Record the throwable in OpenTelemetry if it's available.
+    \core\telemetry::record_throwable($ex);
+
+    // Detect active db transactions, rollback and log as error.
     abort_all_db_transactions();
 
     if (($ex instanceof required_capability_exception) && !CLI_SCRIPT && !AJAX_SCRIPT && !empty($CFG->autologinguests) && !empty($USER->autologinguest)) {
@@ -472,7 +475,7 @@ function get_docs_url($path = null) {
  */
 function format_backtrace($callers, $plaintext = false) {
     // Do not use $CFG->dirroot because it might not be available in destructors.
-    $dirroot = dirname(__DIR__, 2);
+    $dirroot = realpath(dirname(__DIR__, 2));
 
     if (empty($callers)) {
         return '';
@@ -490,7 +493,7 @@ function format_backtrace($callers, $plaintext = false) {
         $line .= sprintf(
             'line %d of %s',
             $caller['line'],
-            str_replace($dirroot, '', $caller['file']),
+            str_replace($dirroot, '', realpath($caller['file'])),
         );
         if (isset($caller['function'])) {
             $line .= ': call to ';
@@ -589,7 +592,11 @@ function initialise_local_config_cache() {
         copy($bootstrapsharedfile, $bootstraplocalfile);
     }
 
-    if (!empty($CFG->siteidentifier) && !file_exists($bootstrapsharedfile) && defined('SYSCONTEXTID')) {
+    if (
+        !empty($CFG->siteidentifier) &&
+        defined('SYSCONTEXTID') &&
+        !file_exists($bootstraplocalfile)
+    ) {
         $contents = "<?php
 // ********** This file is generated DO NOT EDIT **********
 \$CFG->siteidentifier = " . var_export($CFG->siteidentifier, true) . ";
@@ -600,15 +607,20 @@ if (\$CFG->bootstraphash === hash_local_config_cache() && !defined('SYSCONTEXTID
 }
 ";
 
-        // Create the central bootstrap first.
+        // Create the local cache first, in case the shared cache is not
+        // working then each local cache still works independently.
+        make_localcache_directory('', true);
+        $temp = $bootstraplocalfile . '.tmp' . uniqid();
+        file_put_contents($temp, $contents);
+        @chmod($temp, $CFG->filepermissions);
+        rename($temp, $bootstraplocalfile);
+
+        // Create the central bootstrap backup file.
         $temp = $bootstrapsharedfile . '.tmp' . uniqid();
         file_put_contents($temp, $contents);
         @chmod($temp, $CFG->filepermissions);
         rename($temp, $bootstrapsharedfile);
 
-        // Then prewarm the local cache as well.
-        make_localcache_directory('', true);
-        copy($bootstrapsharedfile, $bootstraplocalfile);
     }
 }
 
@@ -764,14 +776,24 @@ function initialise_fullme_cli() {
     $topfile = realpath($topfile['file']);
     $dirroot = realpath($CFG->dirroot);
 
-    if (strpos($topfile, $dirroot) !== 0) {
-        // Probably some weird external script
-        $SCRIPT = $FULLSCRIPT = $FULLME = $ME = null;
-    } else {
+    if (strpos($topfile, $dirroot) === 0) {
+        // Normal case: Script is under dirroot (e.g., public/course/view.php).
         $relativefile = substr($topfile, strlen($dirroot));
-        $relativefile = str_replace('\\', '/', $relativefile); // Win fix
+        $relativefile = str_replace('\\', '/', $relativefile); // Win fix.
         $SCRIPT = $FULLSCRIPT = $relativefile;
         $FULLME = $ME = null;
+    } else {
+        // Moodle 5.1+ structure: Admin CLI scripts are in parent directory of dirroot.
+        $root = dirname($dirroot);
+        if (strpos($topfile, $root) === 0) {
+            $relativefile = substr($topfile, strlen($root));
+            $relativefile = str_replace('\\', '/', $relativefile); // Win fix.
+            $SCRIPT = $FULLSCRIPT = $relativefile;
+            $FULLME = $ME = null;
+        } else {
+            // Probably some weird external script.
+            $SCRIPT = $FULLSCRIPT = $FULLME = $ME = null;
+        }
     }
 }
 
@@ -1166,7 +1188,7 @@ function get_real_size($size = 0) {
  */
 function is_major_upgrade_required() {
     global $CFG;
-    $lastmajordbchanges = 2024010400.00; // This should be the version where the breaking changes happen.
+    $lastmajordbchanges = 2026100500.00; // This should be the version where the breaking changes happen.
 
     $required = empty($CFG->version);
     $required = $required || (float)$CFG->version < $lastmajordbchanges;
@@ -1207,17 +1229,18 @@ function redirect_if_major_upgrade_required() {
  * @param bool $warningonly if true displays a warning instead of throwing an exception
  * @return bool true if executed from outside of upgrade process, false if from inside upgrade process and function is used for warning only
  */
+#[\core\attribute\deprecated(
+    replacement: 'Use \core\setup::ensure_upgrade_is_not_running() or \core\setup::warn_if_upgrade_is_running() instead.',
+    mdl: 'MDL-87107',
+    since: '5.2',
+)]
 function upgrade_ensure_not_running($warningonly = false) {
-    global $CFG;
-    if (!empty($CFG->upgraderunning)) {
-        if (!$warningonly) {
-            throw new moodle_exception('cannotexecduringupgrade');
-        } else {
-            debugging(get_string('cannotexecduringupgrade', 'error'), DEBUG_DEVELOPER);
-            return false;
-        }
+    \core\deprecation::emit_deprecation(__FUNCTION__);
+    if ($warningonly) {
+        return !\core\setup::warn_if_upgrade_is_running();
+    } else {
+        return !\core\setup::ensure_upgrade_is_not_running();
     }
-    return true;
 }
 
 /**
@@ -1420,7 +1443,7 @@ function get_request_storage_directory($exceptiononerror = true, bool $forcecrea
 
         if ($dir = make_unique_writable_directory($basedir, $exceptiononerror)) {
             // Register a shutdown handler to remove the directory.
-            \core_shutdown_manager::register_function('remove_dir', [$dir]);
+            \core\shutdown_manager::register_function('remove_dir', [$dir]);
         }
 
         $requestdir = $dir;
@@ -1681,4 +1704,46 @@ function require_phpunit_isolation(): void {
         'When including this file for a unit test, the test must be run in an isolated process. ' .
             'See the PHPUnit @runInSeparateProcess and @runTestsInSeparateProcesses annotations.'
     );
+}
+
+/**
+ * Returns true if a Vary: Accept-Language header should be sent for this request.
+ *
+ * This is true when more than one language pack is installed, meaning the
+ * response content may differ based on the browser's Accept-Language header.
+ * File-serving endpoints are excluded as they serve binary content that does
+ * not vary by language.
+ *
+ * @return bool
+ */
+function should_vary_by_accept_language(): bool {
+    if (count(get_string_manager()->get_list_of_translations()) <= 1) {
+        return false;
+    }
+
+    // File-serving scripts return binary content that does not vary by language.
+    $fileservingscripts = [
+        'pluginfile.php',
+        'draftfile.php',
+        'tokenpluginfile.php',
+        'file.php',
+    ];
+    $script = basename($_SERVER['SCRIPT_NAME'] ?? '');
+    if (in_array($script, $fileservingscripts)) {
+        return false;
+    }
+
+    return true;
+}
+
+/**
+ * Sends Vary response headers based on the current site configuration.
+ *
+ * Note: If additional Vary headers are needed in future they should be added
+ * here and combined into a single header call.
+ */
+function setup_vary_headers(): void {
+    if (should_vary_by_accept_language()) {
+        header('Vary: Accept-Language');
+    }
 }

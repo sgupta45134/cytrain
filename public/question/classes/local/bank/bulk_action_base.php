@@ -91,9 +91,11 @@ abstract class bulk_action_base extends view_component {
     }
 
     /**
-     * @deprecated since Moodle 4.0
+     * Return the icon identifier for the action.
+     *
+     * @return string
      */
-    public function get_bulk_action_key() {
-        throw new \coding_exception(__FUNCTION__ . '() has been removed.');
+    public function get_action_icon(): string {
+        return 'i/empty';
     }
 }

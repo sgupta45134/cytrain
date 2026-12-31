@@ -1451,7 +1451,7 @@ class report_myfeedback {
      * @param bool $proga Is the user a Dept admin
      * @return string Table with the list of users they have access to
      */
-    public function get_all_accessible_users($ptutor, $search = null, $modt, $proga) {
+    public function get_all_accessible_users($ptutor, $search = null, $modt = null, $proga = null) {
         global $remotedb, $USER, $CFG;
 		
 		$help_icon_username = ' <img src="' . 'pix/info.png' . '" ' .

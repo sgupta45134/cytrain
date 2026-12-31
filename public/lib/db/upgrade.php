@@ -99,757 +99,6 @@ function xmldb_main_upgrade($oldversion) {
         upgrade_main_savepoint(true, 2022112802);
     }
 
-    // Automatically generated Moodle v4.2.0 release upgrade line.
-    // Put any upgrade step following this.
-
-    if ($oldversion < 2023051500.00) {
-        // Define communication table.
-        $table = new xmldb_table('communication');
-
-        // Adding fields to table communication.
-        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
-        $table->add_field('instanceid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null, 'id');
-        $table->add_field('component', XMLDB_TYPE_CHAR, '100', null, XMLDB_NOTNULL, null, null, 'instanceid');
-        $table->add_field('instancetype', XMLDB_TYPE_CHAR, '100', null, XMLDB_NOTNULL, null, null, 'component');
-        $table->add_field('provider', XMLDB_TYPE_CHAR, '100', null, XMLDB_NOTNULL, null, null, 'instancerype');
-        $table->add_field('roomname', XMLDB_TYPE_CHAR, '255', null, null, null, null, 'provider');
-        $table->add_field('avatarfilename', XMLDB_TYPE_CHAR, '100', null, null, null, null, 'roomname');
-        $table->add_field('active', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, 1, 'avatarfilename');
-
-        // Add key.
-        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
-
-        // Conditionally launch create table for communication.
-        if (!$dbman->table_exists($table)) {
-            $dbman->create_table($table);
-        }
-
-        // Define communication user table.
-        $table = new xmldb_table('communication_user');
-
-        // Adding fields to table communication.
-        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
-        $table->add_field('commid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null, 'id');
-        $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null, 'commid');
-        $table->add_field('synced', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, 0, 'userid');
-        $table->add_field('deleted', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, 0, 'synced');
-
-        // Add keys.
-        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
-        $table->add_key('commid', XMLDB_KEY_FOREIGN, ['commid'], 'communication', ['id']);
-        $table->add_key('userid', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
-
-        // Conditionally launch create table for communication.
-        if (!$dbman->table_exists($table)) {
-            $dbman->create_table($table);
-        }
-
-        // Main savepoint reached.
-        upgrade_main_savepoint(true, 2023051500.00);
-    }
-
-    if ($oldversion < 2023062200.00) {
-        // Remove device specific fields for themes from config table.
-        unset_config('thememobile');
-        unset_config('themelegacy');
-        unset_config('themetablet');
-
-        upgrade_main_savepoint(true, 2023062200.00);
-    }
-
-    if ($oldversion < 2023062700.01) {
-        // Define field name to be added to external_tokens.
-        $table = new xmldb_table('external_tokens');
-        $field = new xmldb_field('name', XMLDB_TYPE_CHAR, '255', null, null, null, null, 'lastaccess');
-        // Conditionally launch add field name.
-        if (!$dbman->field_exists($table, $field)) {
-            $dbman->add_field($table, $field);
-        }
-        // Update the old external tokens.
-        $sql = 'UPDATE {external_tokens}
-                   SET name = ' . $DB->sql_concat(
-                       // We only need the prefix, so leave the third param with an empty string.
-                        "'" . get_string('tokennameprefix', 'webservice', '') . "'",
-                        "id"
-                    );
-        $DB->execute($sql);
-        // Main savepoint reached.
-        upgrade_main_savepoint(true, 2023062700.01);
-    }
-
-    if ($oldversion < 2023062900.01) {
-        // Define field avatarsynced to be added to communication.
-        $table = new xmldb_table('communication');
-        $field = new xmldb_field('avatarsynced', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, 0, 'active');
-
-        // Conditionally launch add field avatarsynced.
-        if (!$dbman->field_exists($table, $field)) {
-            $dbman->add_field($table, $field);
-        }
-
-        // Main savepoint reached.
-        upgrade_main_savepoint(true, 2023062900.01);
-    }
-
-    if ($oldversion < 2023080100.00) {
-        // Upgrade yaml mime type for existing yaml and yml files.
-        $filetypes = [
-            '%.yaml' => 'application/yaml',
-            '%.yml' => 'application/yaml,',
-        ];
-
-        $select = $DB->sql_like('filename', '?', false);
-        foreach ($filetypes as $extension => $mimetype) {
-            $DB->set_field_select(
-                'files',
-                'mimetype',
-                $mimetype,
-                $select,
-                [$extension]
-            );
-        }
-
-        // Main savepoint reached.
-        upgrade_main_savepoint(true, 2023080100.00);
-    }
-
-    if ($oldversion < 2023081500.00) {
-        upgrade_core_licenses();
-        upgrade_main_savepoint(true, 2023081500.00);
-    }
-
-    if ($oldversion < 2023081800.01) {
-        // Remove enabledevicedetection and devicedetectregex from config table.
-        unset_config('enabledevicedetection');
-        unset_config('devicedetectregex');
-        // Main savepoint reached.
-        upgrade_main_savepoint(true, 2023081800.01);
-    }
-
-    if ($oldversion < 2023082200.01) {
-        // Some MIME icons have been removed and replaced with existing icons. They need to be upgraded for custom MIME types.
-        $replacedicons = [
-            'avi' => 'video',
-            'base' => 'database',
-            'bmp' => 'image',
-            'html' => 'markup',
-            'jpeg' => 'image',
-            'mov' => 'video',
-            'mp3' => 'audio',
-            'mpeg' => 'video',
-            'png' => 'image',
-            'quicktime' => 'video',
-            'tiff' => 'image',
-            'wav' => 'audio',
-            'wmv' => 'video',
-        ];
-
-        $custom = [];
-        if (!empty($CFG->customfiletypes)) {
-            if (array_key_exists('customfiletypes', $CFG->config_php_settings)) {
-                // It's set in config.php, so the MIME icons can't be upgraded automatically.
-                echo("\nYou need to manually check customfiletypes in config.php because some MIME icons have been removed!\n");
-            } else {
-                // It's a JSON string in the config table.
-                $custom = json_decode($CFG->customfiletypes);
-            }
-        }
-
-        $changed = false;
-        foreach ($custom as $customentry) {
-            if (!empty($customentry->icon) && array_key_exists($customentry->icon, $replacedicons)) {
-                $customentry->icon = $replacedicons[$customentry->icon];
-                $changed = true;
-            }
-        }
-
-        if ($changed) {
-            // Save the new customfiletypes.
-            set_config('customfiletypes', json_encode($custom));
-        }
-
-        // Main savepoint reached.
-        upgrade_main_savepoint(true, 2023082200.01);
-    }
-
-    if ($oldversion < 2023082200.02) {
-        // Some MIME icons have been removed. They need to be replaced to 'unknown' for custom MIME types.
-        $removedicons = array_flip([
-            'clip-353',
-            'edit',
-            'env',
-            'explore',
-            'folder-open',
-            'help',
-            'move',
-            'parent',
-        ]);
-
-        $custom = [];
-        if (!empty($CFG->customfiletypes)) {
-            if (array_key_exists('customfiletypes', $CFG->config_php_settings)) {
-                // It's set in config.php, so the MIME icons can't be upgraded automatically.
-                echo("\nYou need to manually check customfiletypes in config.php because some MIME icons have been removed!\n");
-            } else {
-                // It's a JSON string in the config table.
-                $custom = json_decode($CFG->customfiletypes);
-            }
-        }
-
-        $changed = false;
-        foreach ($custom as $customentry) {
-            if (!empty($customentry->icon) && array_key_exists($customentry->icon, $removedicons)) {
-                // The icon has been removed, so set it to unknown.
-                $customentry->icon = 'unknown';
-                $changed = true;
-            }
-        }
-
-        if ($changed) {
-            // Save the new customfiletypes.
-            set_config('customfiletypes', json_encode($custom));
-        }
-
-        // Main savepoint reached.
-        upgrade_main_savepoint(true, 2023082200.02);
-    }
-
-    if ($oldversion < 2023082200.04) {
-        // Remove any non-unique filters/conditions.
-        $duplicates = $DB->get_records_sql("
-            SELECT MIN(id) AS id, reportid, uniqueidentifier, iscondition
-              FROM {reportbuilder_filter}
-          GROUP BY reportid, uniqueidentifier, iscondition
-            HAVING COUNT(*) > 1");
-
-        foreach ($duplicates as $duplicate) {
-            $DB->delete_records_select(
-                'reportbuilder_filter',
-                'id <> :id AND reportid = :reportid AND uniqueidentifier = :uniqueidentifier AND iscondition = :iscondition',
-                (array) $duplicate
-            );
-        }
-
-        // Define index report-filter (unique) to be added to reportbuilder_filter.
-        $table = new xmldb_table('reportbuilder_filter');
-        $index = new xmldb_index('report-filter', XMLDB_INDEX_UNIQUE, ['reportid', 'uniqueidentifier', 'iscondition']);
-
-        // Conditionally launch add index report-filter.
-        if (!$dbman->index_exists($table, $index)) {
-            $dbman->add_index($table, $index);
-        }
-
-        // Main savepoint reached.
-        upgrade_main_savepoint(true, 2023082200.04);
-    }
-
-    if ($oldversion < 2023082600.02) {
-        // Get all the ids of users who still have md5 hashed passwords.
-        if ($DB->sql_regex_supported()) {
-            // If the database supports regex, we can add an exact check for md5.
-            $condition = 'password ' . $DB->sql_regex() . ' :pattern';
-            $params = ['pattern' => "^[a-fA-F0-9]{32}$"];
-        } else {
-            // Otherwise, we need to use a NOT LIKE condition and rule out bcrypt.
-            $condition = $DB->sql_like('password', ':pattern', true, false, true);
-            $params = ['pattern' => '$2y$%'];
-        }
-
-        // Regardless of database regex support we check the hash length which should be enough.
-        // But extra regex or like matching makes sure.
-        $sql = "SELECT id FROM {user} WHERE " . $DB->sql_length('password') . " = 32 AND $condition";
-        $userids = $DB->get_fieldset_sql($sql, $params);
-
-        // Update the password for each user with a new SHA-512 hash.
-        // Users won't know this password, but they can reset it. This is a security measure,
-        // in case the database is compromised or the hash has been leaked elsewhere.
-        foreach ($userids as $userid) {
-            $password = base64_encode(random_bytes(24)); // Generate a new password for the user.
-
-            $user = new \stdClass();
-            $user->id = $userid;
-            $user->password = hash_internal_user_password($password);
-            $DB->update_record('user', $user, true);
-        }
-
-        // Main savepoint reached.
-        upgrade_main_savepoint(true, 2023082600.02);
-    }
-
-    if ($oldversion < 2023082600.03) {
-        // The previous default configuration had a typo, check for its presence and correct if necessary.
-        $sensiblesettings = get_config('adminpresets', 'sensiblesettings');
-        if (strpos($sensiblesettings, 'smtppass@none') !== false) {
-            $newsensiblesettings = str_replace('smtppass@none', 'smtppass@@none', $sensiblesettings);
-            set_config('sensiblesettings', $newsensiblesettings, 'adminpresets');
-        }
-
-        // Main savepoint reached.
-        upgrade_main_savepoint(true, 2023082600.03);
-    }
-
-    if ($oldversion < 2023082600.05) {
-        unset_config('completiondefault');
-
-        // Main savepoint reached.
-        upgrade_main_savepoint(true, 2023082600.05);
-    }
-
-    if ($oldversion < 2023090100.00) {
-        // Upgrade MIME type for existing PSD files.
-        $DB->set_field_select(
-            'files',
-            'mimetype',
-            'image/vnd.adobe.photoshop',
-            $DB->sql_like('filename', '?', false),
-            ['%.psd']
-        );
-
-        // Main savepoint reached.
-        upgrade_main_savepoint(true, 2023090100.00);
-    }
-
-    if ($oldversion < 2023090200.01) {
-        // Define table moodlenet_share_progress to be created.
-        $table = new xmldb_table('moodlenet_share_progress');
-
-        // Adding fields to table moodlenet_share_progress.
-        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
-        $table->add_field('type', XMLDB_TYPE_INTEGER, '2', null, XMLDB_NOTNULL, null, null);
-        $table->add_field('courseid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
-        $table->add_field('cmid', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
-        $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
-        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
-        $table->add_field('resourceurl', XMLDB_TYPE_CHAR, '255', null, null, null, null);
-        $table->add_field('status', XMLDB_TYPE_INTEGER, '2', null, null, null, null);
-
-        // Adding keys to table moodlenet_share_progress.
-        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
-
-        // Conditionally launch create table for moodlenet_share_progress.
-        if (!$dbman->table_exists($table)) {
-            $dbman->create_table($table);
-        }
-
-        // Main savepoint reached.
-        upgrade_main_savepoint(true, 2023090200.01);
-    }
-
-    if ($oldversion < 2023091300.03) {
-        // Delete all the searchanywhere prefs in user_preferences table.
-        $DB->delete_records('user_preferences', ['name' => 'userselector_searchanywhere']);
-        // Main savepoint reached.
-        upgrade_main_savepoint(true, 2023091300.03);
-    }
-
-    if ($oldversion < 2023100400.01) {
-        // Delete datakey with datavalue -1.
-        $DB->delete_records('messageinbound_datakeys', ['datavalue' => '-1']);
-        // Main savepoint reached.
-        upgrade_main_savepoint(true, 2023100400.01);
-    }
-
-    if ($oldversion < 2023100400.03) {
-        // Define field id to be added to communication.
-        $table = new xmldb_table('communication');
-
-        // Add the field and allow it to be nullable.
-        // We need to backfill data before setting it to NOT NULL.
-        $field = new xmldb_field(
-            name: 'contextid',
-            type: XMLDB_TYPE_INTEGER,
-            precision: '10',
-            notnull: null,
-            previous: 'id',
-        );
-
-        // Conditionally launch add field id.
-        if (!$dbman->field_exists($table, $field)) {
-            $dbman->add_field($table, $field);
-        }
-
-        // Fill the existing data.
-        $sql = <<<EOF
-                    SELECT comm.id, c.id AS contextid
-                      FROM {communication} comm
-                INNER JOIN {context} c ON c.instanceid = comm.instanceid AND c.contextlevel = :contextcourse
-                     WHERE comm.contextid IS NULL
-                       AND comm.instancetype = :instancetype
-        EOF;
-        $rs = $DB->get_recordset_sql(
-            sql: $sql,
-            params: [
-                'contextcourse' => CONTEXT_COURSE,
-                'instancetype' => 'coursecommunication',
-            ],
-        );
-        foreach ($rs as $comm) {
-            $DB->set_field(
-                table: 'communication',
-                newfield: 'contextid',
-                newvalue: $comm->contextid,
-                conditions: [
-                    'id' => $comm->id,
-                ],
-            );
-        }
-        $rs->close();
-
-        $systemcontext = \core\context\system::instance();
-        $DB->set_field_select(
-            table: 'communication',
-            newfield: 'contextid',
-            newvalue: $systemcontext->id,
-            select: 'contextid IS NULL',
-        );
-
-        // Now make it NOTNULL.
-        $field = new xmldb_field(
-            name: 'contextid',
-            type: XMLDB_TYPE_INTEGER,
-            precision: '10',
-            notnull:  XMLDB_NOTNULL,
-        );
-        $dbman->change_field_notnull($table, $field);
-
-        // Add the contextid constraint.
-        $key = new xmldb_key('contextid', XMLDB_KEY_FOREIGN, ['contextid'], 'context', ['id']);
-        $dbman->add_key($table, $key);
-
-        // Main savepoint reached.
-        upgrade_main_savepoint(true, 2023100400.03);
-    }
-
-    // Automatically generated Moodle v4.3.0 release upgrade line.
-    // Put any upgrade step following this.
-
-    if ($oldversion < 2023110900.00) {
-        // Reorder the editors to make Tiny the default for all upgrades.
-        $editors = [];
-        array_push($editors, 'tiny');
-        $list = explode(',', $CFG->texteditors);
-        foreach ($list as $editor) {
-            if ($editor != 'tiny') {
-                array_push($editors, $editor);
-            }
-        }
-        set_config('texteditors', implode(',', $editors));
-
-        // Main savepoint reached.
-        upgrade_main_savepoint(true, 2023110900.00);
-    }
-
-    if ($oldversion < 2023120100.01) {
-        // The $CFG->linkcoursesections setting has been removed because it's not required anymore.
-        // From now, sections will be always linked because a new page, section.php, has been created to display a single section.
-        unset_config('linkcoursesections');
-
-        upgrade_main_savepoint(true, 2023120100.01);
-    }
-
-    if ($oldversion < 2023121800.02) {
-        // Define field attemptsavailable to be added to task_adhoc.
-        $table = new xmldb_table('task_adhoc');
-        $field = new xmldb_field(
-            name: 'attemptsavailable',
-            type: XMLDB_TYPE_INTEGER,
-            precision: '2',
-            unsigned: null,
-            notnull: null,
-            sequence: null,
-            default: null,
-            previous: 'pid',
-        );
-
-        // Conditionally launch add field attemptsavailable.
-        if (!$dbman->field_exists($table, $field)) {
-            $dbman->add_field($table, $field);
-        }
-
-        // Set attemptsavailable to 0 for the tasks that have not been run before.
-        // Set attemptsavailable to 1 for the tasks that have been run and failed before.
-        $DB->execute('
-            UPDATE {task_adhoc}
-               SET attemptsavailable = CASE
-                                            WHEN faildelay = 0 THEN 1
-                                            WHEN faildelay > 0 THEN 0
-                                       END
-        ');
-
-        // Main savepoint reached.
-        upgrade_main_savepoint(true, 2023121800.02);
-    }
-
-    if ($oldversion < 2023122100.01) {
-
-        // Define field component to be added to course_sections.
-        $table = new xmldb_table('course_sections');
-        $field = new xmldb_field('component', XMLDB_TYPE_CHAR, '100', null, null, null, null, 'availability');
-
-        // Conditionally launch add field component.
-        if (!$dbman->field_exists($table, $field)) {
-            $dbman->add_field($table, $field);
-        }
-
-        // Define field itemid to be added to course_sections.
-        $field = new xmldb_field('itemid', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'component');
-
-        // Conditionally launch add field itemid.
-        if (!$dbman->field_exists($table, $field)) {
-            $dbman->add_field($table, $field);
-        }
-
-        // Main savepoint reached.
-        upgrade_main_savepoint(true, 2023122100.01);
-    }
-
-    if ($oldversion < 2023122100.02) {
-        $sqllike = $DB->sql_like('filtercondition', '?');
-        $params[] = '%includesubcategories%';
-
-        $sql = "SELECT qsr.* FROM {question_set_references} qsr WHERE $sqllike";
-        $results = $DB->get_recordset_sql($sql, $params);
-        foreach ($results as $result) {
-            $filtercondition = json_decode($result->filtercondition);
-            if (isset($filtercondition->filter->category->includesubcategories)) {
-                $filtercondition->filter->category->filteroptions =
-                    ['includesubcategories' => $filtercondition->filter->category->includesubcategories];
-                unset($filtercondition->filter->category->includesubcategories);
-                $result->filtercondition = json_encode($filtercondition);
-                $DB->update_record('question_set_references', $result);
-            }
-        }
-        $results->close();
-
-        upgrade_main_savepoint(true, 2023122100.02);
-    }
-
-    if ($oldversion < 2024010400.01) {
-
-        // Define index timecreated (not unique) to be added to notifications.
-        $table = new xmldb_table('notifications');
-        $createdindex = new xmldb_index('timecreated', XMLDB_INDEX_NOTUNIQUE, ['timecreated']);
-
-        // Conditionally launch add index timecreated.
-        if (!$dbman->index_exists($table, $createdindex)) {
-            $dbman->add_index($table, $createdindex);
-        }
-
-        // Define index timeread (not unique) to be added to notifications.
-        $readindex = new xmldb_index('timeread', XMLDB_INDEX_NOTUNIQUE, ['timeread']);
-
-        // Conditionally launch add index timeread.
-        if (!$dbman->index_exists($table, $readindex)) {
-            $dbman->add_index($table, $readindex);
-        }
-
-        // Main savepoint reached.
-        upgrade_main_savepoint(true, 2024010400.01);
-    }
-
-    if ($oldversion < 2024012300.00) {
-
-        // Define field valuetrust to be added to customfield_data.
-        $table = new xmldb_table('customfield_data');
-        $field = new xmldb_field('valuetrust', XMLDB_TYPE_INTEGER, '2', null, XMLDB_NOTNULL, null, '0', 'valueformat');
-
-        // Conditionally launch add field valuetrust.
-        if (!$dbman->field_exists($table, $field)) {
-            $dbman->add_field($table, $field);
-        }
-
-        // Main savepoint reached.
-        upgrade_main_savepoint(true, 2024012300.00);
-    }
-
-    if ($oldversion < 2024020200.01) {
-        // If h5plib_v124 is no longer present, remove it.
-        if (!file_exists($CFG->dirroot . '/h5p/h5plib/v124/version.php')) {
-            // Clean config.
-            uninstall_plugin('h5plib', 'v124');
-        }
-
-        // If h5plib_v126 is present, set it as the default one.
-        if (file_exists($CFG->dirroot . '/h5p/h5plib/v126/version.php')) {
-            set_config('h5plibraryhandler', 'h5plib_v126');
-        }
-
-        upgrade_main_savepoint(true, 2024020200.01);
-    }
-
-    if ($oldversion < 2024021500.01) {
-        // Change default course formats order for sites never changed the default order.
-        if (!get_config('core', 'format_plugins_sortorder')) {
-            set_config('format_plugins_sortorder', 'topics,weeks,singleactivity,social');
-        }
-
-        // Main savepoint reached.
-        upgrade_main_savepoint(true, 2024021500.01);
-    }
-
-    if ($oldversion < 2024021500.02) {
-        // A [name => url] map of new OIDC endpoints to be updated/created.
-        $endpointuris = [
-            'authorization_endpoint' => 'https://clever.com/oauth/authorize',
-            'token_endpoint' => 'https://clever.com/oauth/tokens',
-            'userinfo_endpoint' => 'https://api.clever.com/userinfo',
-            'jwks_uri' => 'https://clever.com/oauth/certs',
-        ];
-
-        // A [internalfield => externalfield] map of new OIDC-based user field mappings to be updated/created.
-        $userfieldmappings = [
-            'idnumber' => 'sub',
-            'firstname' => 'given_name',
-            'lastname' => 'family_name',
-            'email' => 'email',
-        ];
-
-        $admin = get_admin();
-        $adminid = $admin ? $admin->id : '0';
-
-        $cleverservices = $DB->get_records('oauth2_issuer', ['servicetype' => 'clever']);
-        foreach ($cleverservices as $cleverservice) {
-            $time = time();
-
-            // Insert/update the new endpoints.
-            foreach ($endpointuris as $endpointname => $endpointuri) {
-                $endpoint = ['issuerid' => $cleverservice->id, 'name' => $endpointname];
-                $endpointid = $DB->get_field('oauth2_endpoint', 'id', $endpoint);
-
-                if ($endpointid) {
-                    $endpoint = array_merge($endpoint, [
-                        'id' => $endpointid,
-                        'url' => $endpointuri,
-                        'timemodified' => $time,
-                        'usermodified' => $adminid,
-                    ]);
-                    $DB->update_record('oauth2_endpoint', $endpoint);
-                } else {
-                    $endpoint = array_merge($endpoint, [
-                        'url' => $endpointuri,
-                        'timecreated' => $time,
-                        'timemodified' => $time,
-                        'usermodified' => $adminid,
-                    ]);
-                    $DB->insert_record('oauth2_endpoint', $endpoint);
-                }
-            }
-
-            // Insert/update new user field mappings.
-            foreach ($userfieldmappings as $internalfieldname => $externalfieldname) {
-                $fieldmap = ['issuerid' => $cleverservice->id, 'internalfield' => $internalfieldname];
-                $fieldmapid = $DB->get_field('oauth2_user_field_mapping', 'id', $fieldmap);
-
-                if ($fieldmapid) {
-                    $fieldmap = array_merge($fieldmap, [
-                        'id' => $fieldmapid,
-                        'externalfield' => $externalfieldname,
-                        'timemodified' => $time,
-                        'usermodified' => $adminid,
-                    ]);
-                    $DB->update_record('oauth2_user_field_mapping', $fieldmap);
-                } else {
-                    $fieldmap = array_merge($fieldmap, [
-                        'externalfield' => $externalfieldname,
-                        'timecreated' => $time,
-                        'timemodified' => $time,
-                        'usermodified' => $adminid,
-                    ]);
-                    $DB->insert_record('oauth2_user_field_mapping', $fieldmap);
-                }
-            }
-
-            // Update the baseurl for the issuer.
-            $cleverservice->baseurl = 'https://clever.com';
-            $cleverservice->timemodified = $time;
-            $cleverservice->usermodified = $adminid;
-            $DB->update_record('oauth2_issuer', $cleverservice);
-        }
-
-        upgrade_main_savepoint(true, 2024021500.02);
-    }
-
-    if ($oldversion < 2024022300.02) {
-        // Removed advanced grade item settings.
-        unset_config('grade_item_advanced');
-
-        upgrade_main_savepoint(true, 2024022300.02);
-    }
-
-    if ($oldversion < 2024030500.01) {
-
-        // Define field firststartingtime to be added to task_adhoc.
-        $table = new xmldb_table('task_adhoc');
-        $field = new xmldb_field('firststartingtime', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'attemptsavailable');
-
-        // Conditionally launch add field firststartingtime.
-        if (!$dbman->field_exists($table, $field)) {
-            $dbman->add_field($table, $field);
-            // Main savepoint reached.
-            upgrade_main_savepoint(true, 2024030500.01);
-        }
-
-    }
-
-    if ($oldversion < 2024030500.02) {
-
-        // Get all "select" custom field shortnames.
-        $fieldshortnames = $DB->get_fieldset('customfield_field', 'shortname', ['type' => 'select']);
-
-        // Ensure any used in custom reports columns are not using integer type aggregation.
-        foreach ($fieldshortnames as $fieldshortname) {
-            $DB->execute("
-                UPDATE {reportbuilder_column}
-                   SET aggregation = NULL
-                 WHERE " . $DB->sql_like('uniqueidentifier', ':uniqueidentifier', false) . "
-                   AND aggregation IN ('avg', 'max', 'min', 'sum')
-            ", [
-                'uniqueidentifier' => '%' . $DB->sql_like_escape(":customfield_{$fieldshortname}"),
-            ]);
-        }
-
-        // Main savepoint reached.
-        upgrade_main_savepoint(true, 2024030500.02);
-    }
-
-    if ($oldversion < 2024032600.01) {
-
-        // Changing precision of field attemptsavailable on table task_adhoc to (2).
-        $table = new xmldb_table('task_adhoc');
-        $field = new xmldb_field('attemptsavailable', XMLDB_TYPE_INTEGER, '2', null, null, null, null, 'pid');
-
-        // Launch change of precision for field.
-        if (!$dbman->field_exists($table, $field)) {
-            $dbman->change_field_precision($table, $field);
-        }
-
-        // Main savepoint reached.
-        upgrade_main_savepoint(true, 2024032600.01);
-    }
-
-    if ($oldversion < 2024041200.00) {
-        // Define field blocking to be dropped from task_adhoc.
-        $table = new xmldb_table('task_adhoc');
-        $field = new xmldb_field('blocking');
-
-        // Conditionally launch drop field blocking.
-        if ($dbman->field_exists($table, $field)) {
-            $dbman->drop_field($table, $field);
-        }
-
-        // Define field blocking to be dropped from task_scheduled.
-        $table = new xmldb_table('task_scheduled');
-        $field = new xmldb_field('blocking');
-
-        // Conditionally launch drop field blocking.
-        if ($dbman->field_exists($table, $field)) {
-            $dbman->drop_field($table, $field);
-        }
-
-        // Main savepoint reached.
-        upgrade_main_savepoint(true, 2024041200.00);
-    }
-
     // Automatically generated Moodle v4.4.0 release upgrade line.
     // Put any upgrade step following this.
 
@@ -1794,7 +1043,7 @@ function xmldb_main_upgrade($oldversion) {
                 // Handle custom params.
                 if (isset($action['settings']['modelextraparams'])) {
                     $modelsettings['custom']['modelextraparams'] = $action['settings']['modelextraparams'] ?? '';
-                // Handle known models and their keys.
+                    // Handle known models and their keys.
                 } else if (isset($affectedkeys[$model])) {
                     foreach ($affectedkeys[$model] as $key) {
                         $modelsettings[$model][$key] = $action['settings'][$key] ?? '';
@@ -2196,7 +1445,7 @@ function xmldb_main_upgrade($oldversion) {
             $dbman->add_field($table, $field);
         }
 
-         // Define field area to be added to customfield_data.
+        // Define field area to be added to customfield_data.
         $table = new xmldb_table('customfield_data');
         $field = new xmldb_field('area', XMLDB_TYPE_CHAR, '100', null, XMLDB_NOTNULL, null, null, 'component');
 
@@ -2241,7 +1490,7 @@ function xmldb_main_upgrade($oldversion) {
                   FROM {customfield_data} d
                   JOIN {customfield_field} f ON d.fieldid = f.id
                   JOIN {customfield_category} c ON f.categoryid = c.id";
-        $records = $DB->get_records_sql($sql);
+        $records = $DB->get_recordset_sql($sql);
 
         foreach ($records as $r) {
             $DB->update_record('customfield_data', (object)[
@@ -2251,6 +1500,8 @@ function xmldb_main_upgrade($oldversion) {
                 'itemid'    => $r->itemid,
             ]);
         }
+
+        $records->close();
 
         // Define table customfield_shared to be created.
         $table = new xmldb_table('customfield_shared');
@@ -2304,17 +1555,17 @@ function xmldb_main_upgrade($oldversion) {
     // Automatically generated Moodle v5.1.0 release upgrade line.
     // Put any upgrade step following this.
 
-    if ($oldversion < 2025100600.05) {
+    if ($oldversion < 2025103000.01) {
         // Remove any orphaned competency evidence records (pointing to non-existing contexts).
         $DB->delete_records_select('competency_evidence', 'NOT EXISTS (
             SELECT ctx.id FROM {context} ctx WHERE ctx.id = {competency_evidence}.contextid
         )');
 
         // Main savepoint reached.
-        upgrade_main_savepoint(true, 2025100600.05);
+        upgrade_main_savepoint(true, 2025103000.01);
     }
 
-    if ($oldversion < 2025100600.11) {
+    if ($oldversion < 2025112700.02) {
         // Define index hashcode (not unique) to be added to question_response_analysis.
         $table = new xmldb_table('question_response_analysis');
         $index = new xmldb_index('hashcode', XMLDB_INDEX_NOTUNIQUE, ['hashcode']);
@@ -2333,7 +1584,873 @@ function xmldb_main_upgrade($oldversion) {
             $dbman->add_index($table, $index);
         }
         // Main savepoint reached.
-        upgrade_main_savepoint(true, 2025100600.11);
+        upgrade_main_savepoint(true, 2025112700.02);
+    }
+
+    if ($oldversion < 2025121200.01) {
+        // Fix Microsoft OAuth2 user field mappings to use OpenID Connect standard field names.
+        // This corrects the mappings introduced in MDL-84432 which used non-standard field names
+        // that only work with personal Microsoft accounts but not work/school (Entra ID) accounts.
+        $userfieldmappings = [
+            'firstname' => 'given_name',
+            'lastname' => 'family_name',
+        ];
+        $admin = get_admin();
+        $adminid = $admin ? $admin->id : '0';
+        $microsoftservices = $DB->get_records('oauth2_issuer', ['servicetype' => 'microsoft']);
+        foreach ($microsoftservices as $microsoftservice) {
+            $time = time();
+            // Update user field mappings to use OpenID Connect standard field names.
+            foreach ($userfieldmappings as $internalfieldname => $externalfieldname) {
+                $fieldmap = ['issuerid' => $microsoftservice->id, 'internalfield' => $internalfieldname];
+                $fieldmapid = $DB->get_field('oauth2_user_field_mapping', 'id', $fieldmap);
+                if ($fieldmapid) {
+                    $fieldmap = array_merge($fieldmap, [
+                        'id' => $fieldmapid,
+                        'externalfield' => $externalfieldname,
+                        'timemodified' => $time,
+                        'usermodified' => $adminid,
+                    ]);
+                    $DB->update_record('oauth2_user_field_mapping', $fieldmap);
+                }
+            }
+        }
+
+        // Main savepoint reached.
+        upgrade_main_savepoint(true, 2025121200.01);
+    }
+
+    if ($oldversion < 2025121900.01) {
+        // Define field nextversion to be added to question_bank_entries.
+        $table = new xmldb_table('question_bank_entries');
+        $field = new xmldb_field('nextversion', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'ownerid');
+
+        // Conditionally launch add field nextversion.
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        upgrade_main_savepoint(true, 2025121900.01);
+    }
+
+    if ($oldversion < 2026010900.01) {
+        // Changing the default of field showactivitydates on table course to 1.
+        $table = new xmldb_table('course');
+        $field = new xmldb_field('showactivitydates', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '1', 'originalcourseid');
+
+        // Launch change of default for field showactivitydates.
+        $dbman->change_field_default($table, $field);
+
+        // Main savepoint reached.
+        upgrade_main_savepoint(true, 2026010900.01);
+    }
+
+    if ($oldversion < 2026010900.02) {
+        // Delete any remaining instances of qtype_random questions.
+        // At this point, such questions were created during a restore, but never used by anything (otherwise they would have
+        // been converted to question set references and deleted already), so they are all safe to delete.
+
+        // Process the questions in batches, to avoid running out of memory.
+        $batchsize = 50000;
+        $lastid = 0;
+        do {
+            // We only need the ID, but can't pass limits to get_fieldset_sql, so we use get_records_sql.
+            $questions = $DB->get_records_sql(
+                "SELECT id FROM {question} WHERE qtype = 'random' AND id > :lastid ORDER BY id",
+                ['lastid' => $lastid],
+                0,
+                $batchsize,
+            );
+            $recordcount = count($questions);
+            $questionids = array_keys($questions);
+            if ($recordcount > 0) {
+                [$insql, $params] = $DB->get_in_or_equal($questionids);
+                $questionversionsandentires = $DB->get_records_select_menu(
+                    'question_versions',
+                    'questionid ' . $insql,
+                    $params,
+                    fields: 'id, questionbankentryid'
+                );
+                $versionids = array_keys($questionversionsandentires);
+                $entryids = array_unique(array_values($questionversionsandentires));
+                // No need to call question_delete_question, it is safe to delete the records directly. See MDL-88393.
+                // These are all random questions, so have no files or other qtype-specific records to clean up.
+                $DB->delete_records_list('question_versions', 'id', $versionids);
+                $DB->delete_records_list('question_bank_entries', 'id', $entryids);
+                $DB->delete_records_list('question', 'id', $questionids);
+                // Reset timeout after each batch to avoid timeouts on large sites.
+                upgrade_set_timeout();
+                // Set the start point for the next batch. IDs were fetched in order, so we use the last one we got.
+                $lastid = end($questionids);
+            }
+        } while ($recordcount === $batchsize);
+        // Finally, uninstall qtype_random as it's been removed.
+        uninstall_plugin('qtype', 'random');
+        upgrade_main_savepoint(true, 2026010900.02);
+    }
+
+    if ($oldversion < 2026011600.01) {
+        // Remove activity_modules block.
+
+        if (!file_exists($CFG->dirroot . "/blocks/activity_modules/version.php")) {
+            uninstall_plugin('block', 'activity_modules');
+            // Delete all the admin preset plugin references to activity_modules.
+            $DB->delete_records('adminpresets_plug', ['plugin' => 'block', 'name' => 'activity_modules']);
+        }
+
+        // Main savepoint reached.
+        upgrade_main_savepoint(true, 2026011600.01);
+    }
+
+    if ($oldversion < 2026013000.01) {
+        // Define index nextruntime_classname (not unique) to be added to task_adhoc.
+        $table = new xmldb_table('task_adhoc');
+        $index = new xmldb_index('nextruntime_classname', XMLDB_INDEX_NOTUNIQUE, ['nextruntime', 'classname']);
+
+        // Conditionally launch add index nextruntime_classname.
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+
+        // Main savepoint reached.
+        upgrade_main_savepoint(true, 2026013000.01);
+    }
+
+    if ($oldversion < 2026013000.02) {
+        // Define index lastruntime_nextruntime (not unique) to be added to task_scheduled.
+        $table = new xmldb_table('task_scheduled');
+        $index = new xmldb_index('lastruntime_nextruntime', XMLDB_INDEX_NOTUNIQUE, ['lastruntime', 'nextruntime']);
+
+        // Conditionally launch add index lastruntime_nextruntime.
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+
+        // Main savepoint reached.
+        upgrade_main_savepoint(true, 2026013000.02);
+    }
+
+    if ($oldversion < 2026013000.03) {
+        core_question\versions::resolve_unique_version_violations();
+
+        // Define index questionbankentryid-version (unique) to be added to question_versions.
+        $table = new xmldb_table('question_versions');
+        $index = new xmldb_index('questionbankentryid-version', XMLDB_INDEX_UNIQUE, ['questionbankentryid', 'version']);
+
+        // Conditionally launch add index questionbankentryid-version.
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+        upgrade_main_savepoint(true, 2026013000.03);
+    }
+
+    if ($oldversion < 2026013000.04) {
+        \core_question\category_manager::fix_restored_category_parents();
+        // Main savepoint reached.
+        upgrade_main_savepoint(true, 2026013000.04);
+    }
+
+    if ($oldversion < 2026021000.01) {
+        $table = new xmldb_table('customfield_data');
+
+        // Define index fieldid-decvalue (not unique) to be dropped form customfield_data.
+        $index = new xmldb_index('fieldid-decvalue', XMLDB_INDEX_NOTUNIQUE, ['fieldid', 'decvalue']);
+        if ($dbman->index_exists($table, $index)) {
+            $dbman->drop_index($table, $index);
+        }
+
+        // Changing precision of field decvalue on table customfield_data to (15, 5).
+        $field = new xmldb_field('decvalue', XMLDB_TYPE_NUMBER, '15, 5', null, null, null, null, 'intvalue');
+        $dbman->change_field_precision($table, $field);
+
+        // Conditionally launch add index fieldid-decvalue.
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+
+        // Main savepoint reached.
+        upgrade_main_savepoint(true, 2026021000.01);
+    }
+
+    if ($oldversion < 2026022700.01) {
+        // For existing sites, enable My Home by default to maintain current behavior.
+        // New installs will have it disabled (default 0 in settings).
+        $enablemyhome = get_config('core', 'enablemyhome');
+        if ($enablemyhome === false) {
+            set_config('enablemyhome', 1);
+        }
+
+        upgrade_main_savepoint(true, 2026022700.01);
+    }
+
+    if ($oldversion < 2026022700.02) {
+        $task = new \core\task\cleanup_questions_without_categories_task();
+        \core\task\manager::queue_adhoc_task($task);
+        upgrade_log(UPGRADE_LOG_NORMAL, null, 'Queueing cleanup task for questions without categories.');
+        upgrade_main_savepoint(true, 2026022700.02);
+    }
+
+    if ($oldversion < 2026030600.01) {
+        // For existing sites, enable My Courses by default to maintain current behavior.
+        // New installs will have it disabled (default 0 in settings).
+        $enablemycourses = get_config('core', 'enablemycourses');
+        if ($enablemycourses === false) {
+            set_config('enablemycourses', 1);
+        }
+
+        upgrade_main_savepoint(true, 2026030600.01);
+    }
+
+    if ($oldversion < 2026030600.02) {
+        // Remove MoodleNet outbound sharing functionality.
+
+        // Drop the moodlenet_share_progress table if it exists.
+        $table = new xmldb_table('moodlenet_share_progress');
+        if ($dbman->table_exists($table)) {
+            $dbman->drop_table($table);
+        }
+
+        // Remove the enablesharingtomoodlenet config setting.
+        unset_config('enablesharingtomoodlenet');
+
+        // Remove MoodleNet outbound OAuth2 configuration.
+        unset_config('oauthservice', 'moodlenet');
+        $issuerids = $DB->get_fieldset_select('oauth2_issuer', 'id', "servicetype = ?", ['moodlenet']);
+        if (!empty($issuerids)) {
+            $DB->delete_records_list('oauth2_endpoint', 'issuerid', $issuerids);
+            $DB->delete_records_list('oauth2_access_token', 'issuerid', $issuerids);
+            $DB->delete_records_list('oauth2_refresh_token', 'issuerid', $issuerids);
+            $DB->delete_records_list('oauth2_system_account', 'issuerid', $issuerids);
+            $DB->delete_records_list('oauth2_user_field_mapping', 'issuerid', $issuerids);
+            $DB->delete_records_list('oauth2_issuer', 'id', $issuerids);
+        }
+
+        // Main savepoint reached.
+        upgrade_main_savepoint(true, 2026030600.02);
+    }
+
+    if ($oldversion < 2026030600.03) {
+        require_once($CFG->dirroot . '/lib/db/upgradelib.php');
+
+        // Check if the moodlenetprofile column exists in the user table.
+        $table = new xmldb_table('user');
+        $field = new xmldb_field('moodlenetprofile');
+
+        if ($dbman->field_exists($table, $field)) {
+            // Move the MoodleNet profile.
+            moodlenet_migrate_profile_field();
+
+            // Remove the moodlenetprofile column from the user table.
+            $dbman->drop_field($table, $field);
+        }
+
+        // Main savepoint reached.
+        upgrade_main_savepoint(true, 2026030600.03);
+    }
+
+    if ($oldversion < 2026030600.04) {
+        // Remove tool_moodlenet if no longer present.
+        if (!file_exists($CFG->dirroot . '/admin/tool/moodlenet/version.php')) {
+            // Reset activity chooser footer if set to tool_moodlenet.
+            if (get_config('core', 'activitychooseractivefooter') === 'tool_moodlenet') {
+                set_config('activitychooseractivefooter', 'hidden');
+            }
+
+            // Uninstall the plugin.
+            uninstall_plugin('tool', 'moodlenet');
+        }
+
+        // Main savepoint reached.
+        upgrade_main_savepoint(true, 2026030600.04);
+    }
+
+    if ($oldversion < 2026032700.01) {
+        // If h5plib_v127 is no longer present, remove it.
+        if (!file_exists($CFG->dirroot . '/h5p/h5plib/v127/version.php')) {
+            // Clean config.
+            uninstall_plugin('h5plib', 'v127');
+        }
+
+        // If h5plib_v128 is present, set it as the default one.
+        if (file_exists($CFG->dirroot . '/h5p/h5plib/v128/version.php')) {
+            set_config('h5plibraryhandler', 'h5plib_v128');
+        }
+
+        upgrade_main_savepoint(true, 2026032700.01);
+    }
+
+    // Automatically generated Moodle v5.2.0 release upgrade line.
+    // Put any upgrade step following this.
+
+    if ($oldversion < 2026052500.03) {
+        // Force H5P content dependencies to be rebuilt lazily after the h5plib_v128 library update.
+        $DB->set_field_select('h5p', 'filtered', null, $DB->sql_compare_text('filtered') . ' IS NOT NULL');
+
+        upgrade_main_savepoint(true, 2026052500.03);
+    }
+
+    if ($oldversion < 2026061600.01) {
+        // Define field deletioninprogress to be added to course.
+        $table = new xmldb_table('course');
+        $field = new xmldb_field(
+            'deletioninprogress',
+            XMLDB_TYPE_INTEGER,
+            '1',
+            null,
+            null,
+            null,
+            null,
+            'enableaitools'
+        );
+
+        // Conditionally launch add field deletioninprogress.
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // Main savepoint reached.
+        upgrade_main_savepoint(true, 2026061600.01);
+    }
+
+    if ($oldversion < 2026080300.00) {
+        // Define table oauth2_server_clients to be created.
+        $table = new xmldb_table('oauth2_server_clients');
+
+        // Define table oauth2_server_clients to be created.
+        $table = new xmldb_table('oauth2_server_clients');
+
+        // Adding fields to table oauth2_server_clients.
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('name', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('description', XMLDB_TYPE_TEXT, null, null, null, null, null);
+        $table->add_field('clientidentifier', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('ownercontext', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('status', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('isconfidential', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '1');
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+        $table->add_field('lastaccessed', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+
+        // Adding keys to table oauth2_server_clients.
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('clientidentifier_uk', XMLDB_KEY_UNIQUE, ['clientidentifier']);
+
+        // Conditionally launch create table for oauth2_server_clients.
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        // Define table oauth2_server_client_secrets to be created.
+        $table = new xmldb_table('oauth2_server_client_secrets');
+
+        // Adding fields to table oauth2_server_client_secrets.
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('clientidentifier', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('secret', XMLDB_TYPE_CHAR, '64', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('expirytime', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('revoked', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('lastaccessed', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+
+        // Adding keys to table oauth2_server_client_secrets.
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key(
+            'clientidentifier_fk',
+            XMLDB_KEY_FOREIGN,
+            ['clientidentifier'],
+            'oauth2_server_clients',
+            ['clientidentifier']
+        );
+
+        // Conditionally launch create table for oauth2_server_client_secrets.
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        // Define table oauth2_server_client_redirect_uris to be created.
+        $table = new xmldb_table('oauth2_server_client_redirect_uris');
+
+        // Adding fields to table oauth2_server_client_redirect_uris.
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('clientidentifier', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('uri', XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL, null, null);
+
+        // Adding keys to table oauth2_server_client_redirect_uris.
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key(
+            'clientidentifier_fk',
+            XMLDB_KEY_FOREIGN,
+            ['clientidentifier'],
+            'oauth2_server_clients',
+            ['clientidentifier']
+        );
+
+        // Conditionally launch create table for oauth2_server_client_redirect_uris.
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        // Define table oauth2_server_client_refresh_tokens to be created.
+        $table = new xmldb_table('oauth2_server_client_refresh_tokens');
+
+        // Adding fields to table oauth2_server_client_refresh_tokens.
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('identifier', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('accesstokenidentifier', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('expirytime', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('revoked', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+
+        // Adding keys to table oauth2_server_client_refresh_tokens.
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('identifier_uk', XMLDB_KEY_UNIQUE, ['identifier']);
+        $table->add_key(
+            'accesstokenidentifier_fk',
+            XMLDB_KEY_FOREIGN,
+            ['accesstokenidentifier'],
+            'oauth2_server_client_access_tokens',
+            ['identifier']
+        );
+
+        // Conditionally launch create table for oauth2_server_client_refresh_tokens.
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        // Define table oauth2_server_client_access_tokens to be created.
+        $table = new xmldb_table('oauth2_server_client_access_tokens');
+
+        // Adding fields to table oauth2_server_client_access_tokens.
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('identifier', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+        $table->add_field('clientidentifier', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('scopes', XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL, null, null);
+        $table->add_field('expirytime', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('revoked', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+
+        // Adding keys to table oauth2_server_client_access_tokens.
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('identifier_uk', XMLDB_KEY_UNIQUE, ['identifier']);
+        $table->add_key('user_fk', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
+        $table->add_key(
+            'clientidentifier_fk',
+            XMLDB_KEY_FOREIGN,
+            ['clientidentifier'],
+            'oauth2_server_clients',
+            ['clientidentifier']
+        );
+
+        // Conditionally launch create table for oauth2_server_client_access_tokens.
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        // Define table oauth2_server_client_auth_codes to be created.
+        $table = new xmldb_table('oauth2_server_client_auth_codes');
+
+        // Adding fields to table oauth2_server_client_auth_codes.
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('identifier', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('clientidentifier', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('redirecturi', XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL, null, null);
+        $table->add_field('scopes', XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL, null, null);
+        $table->add_field('expirytime', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('revoked', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+
+        // Adding keys to table oauth2_server_client_auth_codes.
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('identifier_uk', XMLDB_KEY_UNIQUE, ['identifier']);
+        $table->add_key('user_fk', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
+        $table->add_key(
+            'clientidentifier_fk',
+            XMLDB_KEY_FOREIGN,
+            ['clientidentifier'],
+            'oauth2_server_clients',
+            ['clientidentifier']
+        );
+
+        // Conditionally launch create table for oauth2_server_client_auth_codes.
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        // Define table oauth2_server_client_granted_scopes to be created.
+        $table = new xmldb_table('oauth2_server_client_granted_scopes');
+
+        // Adding fields to table oauth2_server_client_granted_scopes.
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('clientidentifier', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('scope', XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL, null, null);
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+
+        // Adding keys to table oauth2_server_client_granted_scopes.
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key(
+            'clientidentifier_fk',
+            XMLDB_KEY_FOREIGN,
+            ['clientidentifier'],
+            'oauth2_server_clients',
+            ['clientidentifier']
+        );
+        $table->add_key('user_fk', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
+        $table->add_key('clientidentifier-userid_uk', XMLDB_KEY_UNIQUE, ['clientidentifier', 'userid']);
+
+        // Conditionally launch create table for oauth2_server_client_granted_scopes.
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        // Define table rest_api_tokens to be created.
+        $table = new xmldb_table('rest_api_tokens');
+
+        // Adding fields to table rest_api_tokens.
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('name', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('description', XMLDB_TYPE_TEXT, null, null, null, null, null);
+        $table->add_field('token', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('scopes', XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL, null, null);
+        $table->add_field('expirytime', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+        $table->add_field('revoked', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('lastaccessed', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+
+        // Adding keys to table rest_api_tokens.
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('token_uk', XMLDB_KEY_UNIQUE, ['token']);
+        $table->add_key('user_fk', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
+
+        // Conditionally launch create table for rest_api_tokens.
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        // Main savepoint reached.
+        upgrade_main_savepoint(true, 2026080300.00);
+    }
+
+    if ($oldversion < 2026080700.01) {
+        // Remove theme_classic if no longer present.
+        if (!file_exists($CFG->dirroot . '/theme/classic/version.php')) {
+            // Migrate settings and uninstall the plugin only if it is installed.
+            if (get_config('theme_classic', 'version') !== false) {
+                upgrade_migrate_classic_theme_to_boost();
+                uninstall_plugin('theme', 'classic');
+            }
+        }
+
+        // Main savepoint reached.
+        upgrade_main_savepoint(true, 2026080700.01);
+    }
+
+    if ($oldversion < 2026081800.01) {
+        // Define table ai_action_register.
+        $table = new xmldb_table('ai_action_register');
+
+        // Conditionally launch add field prompttokens.
+        $field = new xmldb_field('prompttokens', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'model');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // Conditionally launch add field completiontokens.
+        $field = new xmldb_field('completiontokens', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'prompttokens');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // Move the token counts from the action child tables to ai_action_register.
+        foreach (['generate_text', 'summarise_text', 'explain_text'] as $actionname) {
+            $actiontable = new xmldb_table("ai_action_{$actionname}");
+
+            $tokenfields = ['prompttokens' => 'prompttokens', 'completiontoken' => 'completiontokens'];
+            foreach ($tokenfields as $childfieldname => $registerfieldname) {
+                $field = new xmldb_field($childfieldname);
+
+                if ($dbman->field_exists($actiontable, $field)) {
+                    $sql = "UPDATE {ai_action_register}
+                            SET {$registerfieldname} = (
+                                SELECT child.{$childfieldname}
+                                    FROM {{$actiontable->getName()}} child
+                                    WHERE child.id = {ai_action_register}.actionid
+                            )
+                            WHERE actionname = :actionname";
+                    $DB->execute($sql, ['actionname' => $actionname]);
+
+                    $dbman->drop_field($actiontable, $field);
+                }
+            }
+        }
+
+        // Main savepoint reached.
+        upgrade_main_savepoint(true, 2026081800.01);
+    }
+
+    if ($oldversion < 2026081800.02) {
+        // Define field granttypes to be added to oauth2_server_clients.
+        $table = new xmldb_table('oauth2_server_clients');
+        $field = new xmldb_field('granttypes', XMLDB_TYPE_CHAR, '255', null, null, null, null, 'isconfidential');
+
+        // Conditionally launch add field granttypes.
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // Define field ispkceenabled to be added to oauth2_server_clients.
+        $table = new xmldb_table('oauth2_server_clients');
+        $field = new xmldb_field('ispkceenabled', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '1', 'granttypes');
+
+        // Conditionally launch add field ispkceenabled.
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // Main savepoint reached.
+        upgrade_main_savepoint(true, 2026081800.02);
+    }
+
+    if ($oldversion < 2026081800.03) {
+        // Define field lastaccessip to be added to rest_api_tokens.
+        $table = new xmldb_table('rest_api_tokens');
+        $field = new xmldb_field('lastaccessip', XMLDB_TYPE_CHAR, '45', null, null, null, null, 'lastaccessed');
+
+        // Conditionally launch add field lastaccessip.
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // Main savepoint reached.
+        upgrade_main_savepoint(true, 2026081800.03);
+    }
+
+    if ($oldversion < 2026081800.04) {
+        // Define field courseid to be added to ai_action_register.
+        $table = new xmldb_table('ai_action_register');
+        $field = new xmldb_field('courseid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'model');
+
+        // Conditionally launch add field courseid, with its foreign key to course.
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+
+            $key = new xmldb_key('courseid', XMLDB_KEY_FOREIGN, ['courseid'], 'course', ['id']);
+            $dbman->add_key($table, $key);
+        }
+
+        // Existing rows are left with courseid = 0. Queue an adhoc task to backfill them from their
+        // contextid in the background, so the upgrade step itself stays fast on large sites.
+        $task = new \core_ai\task\backfill_action_courseid();
+        \core\task\manager::queue_adhoc_task($task);
+        upgrade_log(UPGRADE_LOG_NORMAL, null, 'Queueing courseid backfill task for ai_action_register.');
+
+        // Main savepoint reached.
+        upgrade_main_savepoint(true, 2026081800.04);
+    }
+
+    if ($oldversion < 2026081800.05) {
+        // Create grade_outcomes_modules table to track usage of scale-less outcomes
+        // by course modules. Scale-based outcomes continue to be tracked via
+        // grade_items; this table covers outcomes that have no scaleid (informational outcomes).
+
+        $table = new xmldb_table('grade_outcomes_modules');
+
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null, null);
+        $table->add_field('outcomecourseid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null, 'id');
+        $table->add_field('cmid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null, 'outcomecourseid');
+        $table->add_field('usercreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null, 'cmid');
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null, 'usercreated');
+
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('outcomecourseid', XMLDB_KEY_FOREIGN, ['outcomecourseid'], 'grade_outcomes_courses', ['id']);
+        $table->add_key('cmid', XMLDB_KEY_FOREIGN, ['cmid'], 'course_modules', ['id']);
+        $table->add_key('usercreated', XMLDB_KEY_FOREIGN, ['usercreated'], 'user', ['id']);
+
+        $table->add_index('outcomecourseid-cmid', XMLDB_INDEX_UNIQUE, ['outcomecourseid', 'cmid']);
+
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+        upgrade_main_savepoint(true, 2026081800.05);
+    }
+
+    if ($oldversion < 2026081800.06) {
+        // Define field identityhash to be added to task_adhoc.
+        $table = new xmldb_table('task_adhoc');
+        $field = new xmldb_field('identityhash', XMLDB_TYPE_CHAR, '40', null, null, null, null, 'firststartingtime');
+
+        // Conditionally launch add field identityhash.
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // Add a unique index on identityhash to enforce one row per non-null key.
+        $index = new xmldb_index('identityhash_uix', XMLDB_INDEX_UNIQUE, ['identityhash']);
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+
+        upgrade_main_savepoint(true, 2026081800.06);
+    }
+
+    if ($oldversion < 2026090300.01) {
+        // MDL-88407 fixed a bug where a grade item's multiplier/offset could be applied twice to a
+        // penalised grade and where the penalised grade could be incorrectly stored as rawgrade.
+        // Regrading affected courses may recalculate existing final grades from the corrupted rawgrade,
+        // so freeze their gradebook calculations until a user reviews and accepts the changes.
+        upgrade_penalty_calculation_freeze();
+
+        // Main savepoint reached.
+        upgrade_main_savepoint(true, 2026090300.01);
+    }
+
+    if ($oldversion < 2026091400.00) {
+        // Rename field ispkceenabled on table oauth2_server_clients to ispkcerequired.
+        $table = new xmldb_table('oauth2_server_clients');
+        $field = new xmldb_field('ispkceenabled', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '1', 'granttypes');
+
+        // Conditionally launch rename field ispkceenabled.
+        if ($dbman->field_exists($table, $field)) {
+            $dbman->rename_field($table, $field, 'ispkcerequired');
+        }
+
+        // Main savepoint reached.
+        upgrade_main_savepoint(true, 2026091400.00);
+    }
+
+    if ($oldversion < 2026091400.01) {
+        // Step 2026060500.01 inserted an enablelinearnav row for every course using the topics or
+        // weeks format. That step has since been removed, but a site that already ran it before the
+        // removal landed may still hold those rows, so clean them up here.
+        [$informatsql, $params] = $DB->get_in_or_equal(['weeks', 'topics'], SQL_PARAMS_NAMED);
+        $params['name'] = \core_courseformat\local\linearnavigationsettings::SETTING_ENABLE_LINEAR_NAV;
+
+        // Delete in batches keyed on id, rather than a single delete, so that a large
+        // course_format_options table is not held under a single lock-heavy full table scan.
+        $batchsize = 500;
+        $lastid = 0;
+        do {
+            $params['lastid'] = $lastid;
+            $rows = $DB->get_records_sql(
+                "SELECT id
+                   FROM {course_format_options}
+                  WHERE id > :lastid
+                        AND name = :name
+                        AND format $informatsql
+               ORDER BY id",
+                $params,
+                0,
+                $batchsize,
+            );
+            $recordcount = count($rows);
+            if ($recordcount > 0) {
+                $ids = array_keys($rows);
+                $DB->delete_records_list('course_format_options', 'id', $ids);
+                // Reset timeout after each batch to avoid timeouts on large sites.
+                upgrade_set_timeout();
+                $lastid = end($ids);
+            }
+        } while ($recordcount === $batchsize);
+
+        upgrade_main_savepoint(true, 2026091400.01);
+    }
+
+    if ($oldversion < 2026092300.01) {
+        // Define field scopes to be added to oauth2_server_clients.
+        $table = new xmldb_table('oauth2_server_clients');
+        $field = new xmldb_field('scopes', XMLDB_TYPE_TEXT, null, null, null, null, null, 'lastaccessed');
+
+        // Conditionally launch add field scopes.
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // Set the initial value.
+        $DB->set_field('oauth2_server_clients', 'scopes', '');
+
+        // Launch change of nullability for field scopes.
+        $field = new xmldb_field('scopes', XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL, null, null, 'lastaccessed');
+        $dbman->change_field_notnull($table, $field);
+
+        // Main savepoint reached.
+        upgrade_main_savepoint(true, 2026092300.01);
+    }
+
+    // Automatically generated Moodle v5.3.0 release upgrade line.
+    // Put any upgrade step following this.
+
+    if ($oldversion < 2026100500.04) {
+        // Define fields timeexpirywarned and timeexpirednotified to be added to rest_api_tokens.
+        $table = new xmldb_table('rest_api_tokens');
+        $fields = [
+            new xmldb_field('timeexpirywarned', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'lastaccessip'),
+            new xmldb_field('timeexpirednotified', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'timeexpirywarned'),
+        ];
+
+        // Conditionally launch add fields.
+        foreach ($fields as $field) {
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+
+        // Tokens which lapsed before owners were told about it are marked as told, so the first
+        // run after upgrade does not announce expiries that may be months old.
+        $now = time();
+        $DB->set_field_select('rest_api_tokens', 'timeexpirednotified', $now, 'expirytime <= :now', ['now' => $now]);
+
+        // Main savepoint reached.
+        upgrade_main_savepoint(true, 2026100500.04);
+    }
+
+    if ($oldversion < 2026100500.05) {
+        // Define field lastexpirynotification to be added to oauth2_server_client_secrets.
+        $table = new xmldb_table('oauth2_server_client_secrets');
+        $field = new xmldb_field('lastexpirynotification', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'lastaccessed');
+
+        // Conditionally launch add field lastexpirynotification.
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // Main savepoint reached.
+        upgrade_main_savepoint(true, 2026100500.05);
+    }
+
+    if ($oldversion < 2026100500.07) {
+        // Define field expiryprocessed to be added to oauth2_server_client_secrets.
+        $table = new xmldb_table('oauth2_server_client_secrets');
+        $field = new xmldb_field('expiryprocessed', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'lastaccessed');
+
+        // Conditionally launch add field expiryprocessed.
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+
+            // Mark old, naturally expired secrets as processed so the scheduled task ignores them moving forward.
+            $DB->set_field_select(
+                'oauth2_server_client_secrets',
+                'expiryprocessed',
+                1,
+                'revoked = :revoked AND expirytime <= :now',
+                [
+                    'revoked' => 0,
+                    'now' => \core\di::get(\core\clock::class)->time(),
+                ],
+            );
+        }
+
+        // Define index expiryprocessed_expirytime_ix (not unique) to be added to oauth2_server_client_secrets.
+        $index = new xmldb_index('expiryprocessed_expirytime_ix', XMLDB_INDEX_NOTUNIQUE, ['expiryprocessed', 'expirytime']);
+
+        // Conditionally launch add index expiryprocessed_expirytime_ix.
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+
+        // Main savepoint reached.
+        upgrade_main_savepoint(true, 2026100500.07);
     }
 
     return true;

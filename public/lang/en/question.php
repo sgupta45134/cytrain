@@ -70,7 +70,6 @@ $string['categorycurrent'] = 'Current category';
 $string['categorycurrentuse'] = 'Use this category';
 $string['categorydoesnotexist'] = 'This category does not exist';
 $string['categoryinfo'] = 'Category info';
-$string['categorymove'] = 'The category \'{$a->name}\' contains {$a->count} questions (some of which may be hidden questions or random questions that are still in use in a quiz). Please choose another category to move them to.';
 $string['categorymoveto'] = 'Save in category';
 $string['categorynamecantbeblank'] = 'The category name cannot be blank.';
 $string['categorynamewithcount'] = '{$a->name} ({$a->questioncount})';
@@ -82,6 +81,7 @@ $string['clicktounflag'] = 'Remove flag';
 $string['clickunflag'] = 'Remove flag';
 $string['contexterror'] = 'You shouldn\'t have got here if you\'re not moving a category to another context.';
 $string['copy'] = 'Copy from {$a} and change links.';
+$string['coursenamebankname'] = '{$a->coursename} - {$a->bankname}';
 $string['created'] = 'Created';
 $string['createdefault'] = 'Create default question bank';
 $string['createdby'] = 'Created by';
@@ -211,6 +211,8 @@ $string['importquestions_link'] = 'question/import';
 $string['importwrongfileencoding'] = 'The file you selected does not use UTF-8 character encoding. {$a} files must use UTF-8.';
 $string['importwrongfiletype'] = 'The type of the file you selected ({$a->actualtype}) does not match the type expected by this import format ({$a->expectedtype}).';
 $string['invalidarg'] = 'No valid arguments supplied or incorrect server configuration';
+$string['invalidcategory'] = 'Invalid category provided for this question bank view.';
+$string['invalidcategoryeditq'] = 'Invalid category provided for this question bank view. Ask your administrator to try running the question/cli/fix_set_references_category_context.php script.';
 $string['invalidcategoryidforparent'] = 'Invalid category id for parent!';
 $string['invalidcategoryidtomove'] = 'Invalid category id to move!';
 $string['invalidconfirm'] = 'Confirmation string was incorrect';
@@ -233,6 +235,7 @@ $string['matchgrades_help'] = 'Imported grades must match one of the fixed list 
 
 *  Error if grade not listed - If a question contains any grades not found in the list an error is displayed and that question will not be imported
 * Nearest grade if not listed - If a grade is found that does not match a value in the list, the grade is changed to the closest matching value in the list ';
+$string['missingcapability'] = 'You must have a capability allowing the use or management of questions, for example {$a}.';
 $string['missingcourseorcmid'] = 'Need to provide courseid or cmid to print_question.';
 $string['missingcourseorcmidtolink'] = 'Need to provide courseid or cmid to get_question_edit_link.';
 $string['missingimportantcode'] = 'This question type is missing important code: {$a}.';
@@ -252,7 +255,8 @@ $string['movingquestions'] = 'Moving questions and any files';
 $string['movingquestionsandfiles'] = 'Are you sure you want to move question(s) {$a->questions} to context for <strong>"{$a->tocontext}"</strong>?<br /> We have detected <strong>{$a->urlcount} files</strong> linked from these question(s) in {$a->fromareaname}, would you like to copy or move these to {$a->toareaname}?';
 $string['movingquestionsnofiles'] = 'Are you sure you want to move question(s) {$a->questions} to context for <strong>"{$a->tocontext}"</strong>?<br /> There are <strong>no files</strong> linked from these question(s) in {$a->fromareaname}.';
 $string['needtochoosecat'] = 'You need to choose a category to move this question to or press \'cancel\'.';
-$string['nobanks'] = 'This course doesn\'t have any question banks yet.';
+$string['nobankpermissions'] = 'You do not have permission to access any question banks on this course.';
+$string['nobanks'] = 'This course doesn\'t have any shared question banks yet.';
 $string['nocate'] = 'No such category {$a}!';
 $string['nopermissionadd'] = 'You don\'t have permission to add questions here.';
 $string['nopermissionedit'] = 'You don\'t have permission to edit questions from here.';
@@ -323,6 +327,9 @@ $string['shareincontext'] = 'Share in context for {$a}';
 $string['stoponerror'] = 'Stop on error';
 $string['stoponerror_help'] = 'This setting determines whether the import process stops when an error is detected, resulting in no questions being imported, or whether any questions containing errors are ignored and any valid questions are imported.';
 $string['switchbank'] = 'Switch bank';
+$string['switchergoback'] = 'Go back';
+$string['switchersearchbyname'] = 'Search by name...';
+$string['switcherselectbank'] = 'Select question bank';
 $string['tofilecategory'] = 'Write category to file';
 $string['tofilecontext'] = 'Write context to file';
 $string['topfor'] = 'Top for {$a}';
@@ -455,6 +462,7 @@ $string['questionbehavioursdisabled'] = 'Question behaviours to disable';
 $string['questionbehavioursdisabledexplained'] = 'Enter a comma-separated list of behaviours you do not want to appear in the drop-down menu.';
 $string['questionbehavioursorder'] = 'Question behaviours order';
 $string['questionbehavioursorderexplained'] = 'Enter a comma-separated list of behaviours in the order you want them to appear in the drop-down menu.';
+$string['questioncount'] = 'Questions: {$a}';
 $string['questiondefaultssave'] = 'Save question options as user preference defaults';
 $string['questiondefaultssave_desc'] = 'Whether question options such as \'Default mark\', \'One or multiple answers?\' etc. should be saved as user preferences when the edit question form is submitted, for use as defaults the next time the user accesses the form.';
 $string['questionediting'] = 'Question editing';
@@ -536,3 +544,6 @@ $string['versioninfolatestshort'] = 'v{$a} (latest)';
 // Deprecated since Moodle 5.0.
 $string['errordeletingquestionsfromcategory'] = 'Error deleting questions from category {$a}.';
 $string['selectacategory'] = 'Select a category:';
+
+// Deprecated since Moodle 5.3.
+$string['categorymove'] = 'The category \'{$a->name}\' contains {$a->count} questions (some of which may be hidden questions or random questions that are still in use in a quiz). Please choose another category to move them to.';

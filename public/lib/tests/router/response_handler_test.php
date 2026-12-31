@@ -18,12 +18,14 @@ namespace core\router;
 
 use core\di;
 use core\exception\access_denied_exception;
+use core\exception\required_capability_exception;
 use core\exception\response_aware_exception;
 use core\router\schema\response\payload_response;
 use core\router\schema\response\view_response;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\ServerRequest;
+use Psr\Http\Message\ResponseInterface;
 
 /**
  * Tests for \core\router\response_handler.
@@ -32,8 +34,8 @@ use GuzzleHttp\Psr7\ServerRequest;
  * @category   test
  * @copyright  2024 Andrew Lyons <andrew@nicols.co.uk>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers \core\router\response_handler
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(\core\router\response_handler::class)]
 final class response_handler_test extends \advanced_testcase {
     public function test_standardise_response_from_response(): void {
         $response = new Response();
@@ -41,7 +43,7 @@ final class response_handler_test extends \advanced_testcase {
         $handler = di::get(response_handler::class);
 
         $result = $handler->standardise_response($response);
-        $this->assertEquals($response, $result);
+        $this->assertSame($response, $result);
     }
 
     public function test_standardise_response_from_payload_response(): void {
@@ -51,7 +53,7 @@ final class response_handler_test extends \advanced_testcase {
         $handler = di::get(response_handler::class);
 
         $result = $handler->standardise_response($payload);
-        $this->assertInstanceOf(Response::class, $result);
+        $this->assertInstanceOf(ResponseInterface::class, $result);
 
         // The body should be json and contain the same data.
         $value = json_decode($result->getBody());
@@ -80,7 +82,7 @@ final class response_handler_test extends \advanced_testcase {
         $handler = di::get(response_handler::class);
 
         $result = $handler->standardise_response($payload);
-        $this->assertInstanceOf(Response::class, $result);
+        $this->assertInstanceOf(ResponseInterface::class, $result);
 
         // The body should be json and contain the same data.
         $value = json_decode($result->getBody());
@@ -121,7 +123,7 @@ final class response_handler_test extends \advanced_testcase {
         $handler = di::get(response_handler::class);
 
         $result = $handler->standardise_response($response);
-        $this->assertInstanceOf(Response::class, $result);
+        $this->assertInstanceOf(ResponseInterface::class, $result);
 
         // The content type should be application/json and the text/plain header should have been replaced.
         $this->assertStringContainsString('text/html', $result->getHeaderLine('Content-Type'));
@@ -150,7 +152,7 @@ final class response_handler_test extends \advanced_testcase {
         $handler = di::get(response_handler::class);
 
         $result = $handler->get_response_from_exception($request, $exception);
-        $this->assertInstanceOf(Response::class, $result);
+        $this->assertInstanceOf(ResponseInterface::class, $result);
 
         // The body should be json and contain the exception message.
         $value = json_decode($result->getBody(), true);
@@ -179,7 +181,7 @@ final class response_handler_test extends \advanced_testcase {
         $handler = di::get(response_handler::class);
 
         $result = $handler->get_response_from_exception($request, $exception);
-        $this->assertInstanceOf(Response::class, $result);
+        $this->assertInstanceOf(ResponseInterface::class, $result);
 
         // The body should be json and contain the exception message.
         $value = json_decode($result->getBody(), true);
@@ -191,5 +193,25 @@ final class response_handler_test extends \advanced_testcase {
 
         // The status code should be 500.
         $this->assertEquals(403, $result->getStatusCode());
+    }
+
+    /**
+     * A failed capability check is mapped to a 403 response.
+     */
+    public function test_get_response_from_required_capability_exception(): void {
+        $this->resetAfterTest();
+        $this->setUser($this->getDataGenerator()->create_user());
+
+        try {
+            require_capability('moodle/site:config', \core\context\system::instance());
+            $this->fail('The capability check should have failed');
+        } catch (required_capability_exception $exception) {
+            $request = new ServerRequest('GET', 'http://example.com/api/items');
+            $result = di::get(response_handler::class)->get_response_from_exception($request, $exception);
+        }
+
+        $payload = json_decode((string) $result->getBody(), true);
+        $this->assertSame(403, $result->getStatusCode());
+        $this->assertSame('nopermissions', $payload['errorcode']);
     }
 }

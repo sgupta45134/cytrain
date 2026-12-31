@@ -272,6 +272,8 @@ function question_category_delete_safe($category, bool $coursedeletion = false):
                 $name = $context->get_context_name();
                 $parentcontext = $context->get_course_context(false);
                 $course = ($parentcontext && !$coursedeletion) ? get_course($parentcontext->instanceid) : get_site();
+            } else {
+                $course = get_site();
             }
             $qbank = core_question\local\bank\question_bank_helper::get_default_open_instance_system_type($course, true);
             question_save_from_deletion(array_keys($questionids), $qbank->context->id, $name, $rescue);
@@ -501,7 +503,7 @@ function question_delete_activity($cm, $notused = false, bool $coursedeletion = 
  * @param context $newcontext The Moodle context the questions are being moved to, must be module context.
  */
 function question_move_question_tags_to_new_context(array $questions, context $newcontext): void {
-
+    global $DB;
     if ($newcontext->contextlevel !== CONTEXT_MODULE) {
         debugging("Invalid contextlevel: {$newcontext->contextlevel}", DEBUG_DEVELOPER);
     }
@@ -512,11 +514,12 @@ function question_move_question_tags_to_new_context(array $questions, context $n
     }, $questions);
     $questionstagobjects = core_tag_tag::get_items_tags('core_question', 'question', $questionids);
 
+    $transaction = $DB->start_delegated_transaction();
     foreach ($questions as $question) {
         $tagobjects = $questionstagobjects[$question->id] ?? [];
 
         foreach ($tagobjects as $tagobject) {
-            $tagid = $tagobject->taginstanceid;
+            $taginstanceid = $tagobject->taginstanceid;
             $tagcontextid = $tagobject->taginstancecontextid;
             $istaginnewcontext = $tagcontextid == $newcontext->id;
 
@@ -526,7 +529,15 @@ function question_move_question_tags_to_new_context(array $questions, context $n
                 continue;
             }
 
-            $instancesfornewcontext[] = $tagid;
+            $instancekey = implode('-', ['core_question', 'question', $question->id, $tagobject->tiuserid, $tagobject->id]);
+            if (array_key_exists($instancekey, $instancesfornewcontext)) {
+                // We have an identical instance that we are already moving to the new context. This instance will be a duplicate,
+                // so delete it.
+                $DB->delete_records('tag_instance', ['id' => $taginstanceid]);
+                continue;
+            }
+
+            $instancesfornewcontext[$instancekey] = $taginstanceid;
         }
     }
 
@@ -534,6 +545,7 @@ function question_move_question_tags_to_new_context(array $questions, context $n
         // Update the tag instances to the new context id.
         core_tag_tag::change_instances_context($instancesfornewcontext, $newcontext);
     }
+    $transaction->allow_commit();
 }
 
 /**
@@ -603,7 +615,7 @@ function question_move_questions_to_category($questionids, $newcategoryid): bool
     $questions = $DB->get_records_sql($sql, $params);
     foreach ($questions as $question) {
         if ($newcategorydata->contextid != $question->contextid) {
-            question_bank::get_qtype($question->qtype)->move_files(
+            question_bank::get_qtype($question->qtype, false)->move_files(
                     $question->id, $question->contextid, $newcategorydata->contextid);
         }
         // Check whether there could be a clash of idnumbers in the new category.
@@ -632,8 +644,18 @@ function question_move_questions_to_category($questionids, $newcategoryid): bool
         $DB->update_record('question_bank_entries', $entry);
 
         // Log this question move.
-        $event = \core\event\question_moved::create_from_question_instance($question, context::instance_by_id($question->contextid),
-                ['oldcategoryid' => $question->category, 'newcategoryid' => $newcategorydata->id]);
+        $oldcontext = context::instance_by_id($question->contextid, IGNORE_MISSING);
+        // When fixing orphaned question categories (e.g. via admin/cli/fix_orphaned_question_categories.php),
+        // the original context may be missing. The question_moved event requires a valid context
+        // and will throw a fatal exception otherwise, so fall back to the system context.
+        if ($oldcontext === false) {
+            $oldcontext = \context_system::instance();
+        }
+        $event = \core\event\question_moved::create_from_question_instance(
+            $question,
+            $oldcontext,
+            ['oldcategoryid' => $question->category, 'newcategoryid' => $newcategorydata->id]
+        );
         $event->trigger();
     }
 
@@ -677,8 +699,9 @@ function move_question_set_references(int $oldcategoryid, int $newcatgoryid,
                 && $oldcategoryid !== $newcatgoryid
             ) {
                 $filter['filter']['category']['values'][0] = $newcatgoryid;
-                $setreference->filtercondition = json_encode($filter);
             }
+            $filter['cat'] = implode(',', [$filter['filter']['category']['values'][0], $newcontextid]);
+            $setreference->filtercondition = json_encode($filter);
             $DB->update_record('question_set_references', $setreference);
         }
         $setreferences->close();
@@ -1416,14 +1439,33 @@ function question_extend_settings_navigation(navigation_node $navigationnode, $c
 
     $iscourse = $context->contextlevel === CONTEXT_COURSE;
 
-    if ($iscourse && has_capability('moodle/course:manageactivities', $context)) {
-        return $navigationnode->add(
-            get_string('questionbank_plural', 'question'),
-            new moodle_url($baseurl, ['courseid' => $context->instanceid]),
-            navigation_node::TYPE_CONTAINER,
-            null,
-            'questionbank'
-        );
+    if ($iscourse) {
+        $viewquestionbanks = has_capability('moodle/course:manageactivities', $context);
+        if (!$viewquestionbanks) {
+            // If the user can view any activities with shared questions, display the Question banks node.
+            // If they can access activities with private questions (such as quiz) they can be accessed elsewhere on the course.
+            $modtypes = \core_question\local\bank\question_bank_helper::get_activity_types_with_shareable_questions();
+            $modinfo = get_fast_modinfo($context->instanceid);
+            foreach ($modtypes as $modtype) {
+                foreach ($modinfo->get_instances_of($modtype) as $mod) {
+                    if (has_capability("mod/{$modtype}:view", $mod->context)) {
+                        $viewquestionbanks = true;
+                        break 2;
+                    }
+                }
+            }
+        }
+        if ($viewquestionbanks) {
+            return $navigationnode->add(
+                get_string('questionbank_plural', 'question'),
+                new moodle_url($baseurl, ['courseid' => $context->instanceid]),
+                navigation_node::TYPE_CONTAINER,
+                null,
+                'questionbank',
+            );
+        } else {
+            return;
+        }
     } else if ($context->contextlevel == CONTEXT_MODULE) {
         $params = ['cmid' => $context->instanceid];
     } else {
@@ -1810,27 +1852,39 @@ function core_question_question_preview_pluginfile($previewcontext, $questionid,
 }
 
 /**
- * Return a list of page types
+ * Return a list of page types for questions and the page types for the current module/context.
+ *
+ * This list is used when displaying blocks on a question page, to provide the list of possible page type patterns for the block.
+ *
  * @param string $pagetype current page type
  * @param stdClass $parentcontext Block's parent context
  * @param stdClass $currentcontext Current context of block
  * @return array
  */
 function question_page_type_list($pagetype, $parentcontext, $currentcontext): array {
-    global $CFG;
     $types = [
         'question-*' => get_string('page-question-x', 'question'),
         'question-edit' => get_string('page-question-edit', 'question'),
-        'question-category' => get_string('page-question-category', 'question'),
-        'question-export' => get_string('page-question-export', 'question'),
-        'question-import' => get_string('page-question-import', 'question')
+        'question-bank-managecategories-category' => get_string('page-question-category', 'question'),
+        'question-bank-exportquestions-export' => get_string('page-question-export', 'question'),
+        'question-bank-importquestions-import' => get_string('page-question-import', 'question'),
     ];
-    if ($currentcontext && $currentcontext->contextlevel == CONTEXT_COURSE) {
-        require_once($CFG->dirroot . '/course/lib.php');
-        return array_merge(course_page_type_list($pagetype, $parentcontext, $currentcontext), $types);
-    } else {
-        return $types;
+    // If current page is in a module context, include the list of page types for that module, if it provides one.
+    if ($currentcontext && $currentcontext->contextlevel == CONTEXT_MODULE) {
+        [, $cm] = get_course_and_cm_from_cmid($currentcontext->instanceid);
+        $directory = core_component::get_plugin_directory('mod', $cm->modname);
+        if (!empty($directory)) {
+            $libfile = $directory . '/lib.php';
+            if (file_exists($libfile)) {
+                require_once($libfile);
+                $function = $cm->modname . '_page_type_list';
+                if (function_exists($function)) {
+                    return array_merge($function($pagetype, $parentcontext, $currentcontext), $types);
+                }
+            }
+        }
     }
+    return $types;
 }
 
 /**
@@ -1884,7 +1938,7 @@ function core_question_find_next_unused_idnumber(?string $oldidnumber, int $cate
         if (preg_match('~^(.*[^0-9])(9+)$~', $numberbit, $matches)) {
             $numberbit = $matches[1] . '0' . $matches[2];
         }
-        $numberbit++;
+        $numberbit = str_increment($numberbit);
         $newidnumber = $stem . substr($numberbit, 1);
     } while (isset($usedidnumbers[$newidnumber]));
 
@@ -1935,21 +1989,14 @@ function get_question_version($questionid): array {
  * @return int next version number.
  * @throws dml_exception
  */
+#[\core\attribute\deprecated(
+    '\core_question\versions::get_next_version()',
+    '5.2',
+    'The next version is now an incrementing number stored in the database, to prevent duplicate version numbers',
+    'MDL-86798',
+)]
 function get_next_version(int $questionbankentryid): int {
-    global $DB;
-
-    $sql = "SELECT MAX(qv.version)
-              FROM {question_versions} qv
-              JOIN {question_bank_entries} qbe ON qbe.id = qv.questionbankentryid
-             WHERE qbe.id = :id";
-
-    $nextversion = $DB->get_field_sql($sql, ['id' => $questionbankentryid]);
-
-    if ($nextversion) {
-        return (int)$nextversion + 1;
-    }
-
-    return 1;
+    return \core_question\versions::get_next_version($questionbankentryid);
 }
 
 /**

@@ -118,16 +118,6 @@ class profile_field_base {
     }
 
     /**
-     * Old syntax of class constructor. Deprecated in PHP7.
-     *
-     * @deprecated since Moodle 3.1
-     */
-    public function profile_field_base($fieldid=0, $userid=0) {
-        debugging('Use of class name as constructor is deprecated', DEBUG_DEVELOPER);
-        self::__construct($fieldid, $userid);
-    }
-
-    /**
      * Abstract method: Adds the profile field to the moodle form class
      * @abstract The following methods must be overwritten by child classes
      * @param MoodleQuickForm $mform instance of the moodleform class
@@ -551,7 +541,7 @@ class profile_field_base {
      * @return bool
      */
     public function is_required() {
-        return (boolean)$this->field->required;
+        return (bool)$this->field->required;
     }
 
     /**
@@ -560,7 +550,7 @@ class profile_field_base {
      * @return bool
      */
     public function is_locked() {
-        return (boolean)$this->field->locked;
+        return (bool)$this->field->locked;
     }
 
     /**
@@ -569,7 +559,7 @@ class profile_field_base {
      * @return bool
      */
     public function is_unique() {
-        return (boolean)$this->field->forceunique;
+        return (bool)$this->field->forceunique;
     }
 
     /**
@@ -578,7 +568,7 @@ class profile_field_base {
      * @return bool
      */
     public function is_signup_field() {
-        return (boolean)$this->field->signup;
+        return (bool)$this->field->signup;
     }
 
     /**

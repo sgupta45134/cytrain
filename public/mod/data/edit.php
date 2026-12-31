@@ -132,6 +132,7 @@ $PAGE->set_title(implode(moodle_page::TITLE_SEPARATOR, $titleparts));
 $PAGE->force_settings_menu(true);
 $PAGE->set_secondary_active_tab('modulepage');
 $PAGE->activityheader->disable();
+$PAGE->set_show_navigation_footer(false);
 
 // Process incoming data for adding/updating records.
 
@@ -198,29 +199,35 @@ if (empty($redirectbackto)) {
     $redirectbackto = new \moodle_url('/mod/data/view.php', ['id' => $cm->id]);
 }
 
-$actionbuttons = html_writer::link(
-    $redirectbackto,
-    get_string('cancel'),
-    ['class' => 'btn btn-secondary mx-1', 'role' => 'button']
-);
+$actionbuttons = '';
+if (
+    !$rid && (
+        (!$data->maxentries) ||
+        has_capability('mod/data:manageentries', $context) ||
+        (data_numentries($data) < ($data->maxentries - 1))
+    )
+) {
+    $actionbuttons .= html_writer::empty_tag('input', [
+        'type' => 'submit',
+        'name' => 'saveandadd',
+        'value' => get_string('saveandadd', 'data'),
+        'class' => 'btn btn-primary mx-1',
+    ]);
+}
 $actionbuttons .= html_writer::empty_tag('input', [
     'type' => 'submit',
     'name' => 'saveandview',
     'value' => get_string('save'),
-    'class' => 'btn btn-primary mx-1'
+    'class' => 'btn btn-primary mx-1',
 ]);
 
-if (!$rid && ((!$data->maxentries) ||
-    has_capability('mod/data:manageentries', $context) ||
-    (data_numentries($data) < ($data->maxentries - 1)))) {
-    $actionbuttons .= html_writer::empty_tag('input', [
-        'type' => 'submit', 'name' => 'saveandadd',
-        'value' => get_string('saveandadd', 'data'), 'class' => 'btn btn-primary mx-1'
-    ]);
-}
+$actionbuttons .= html_writer::link(
+    $redirectbackto,
+    get_string('cancel'),
+    ['class' => 'btn btn-secondary mx-1', 'role' => 'button']
+);
 
-$stickyfooter = new core\output\sticky_footer($actionbuttons);
-echo $OUTPUT->render($stickyfooter);
+echo html_writer::div($actionbuttons, 'mt-2');
 
 echo $OUTPUT->box_end();
 echo '</div></form>';

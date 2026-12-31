@@ -110,6 +110,10 @@ class content implements named_templatable, renderable {
             $data->sectionreturn = $singlesectionnum;
         }
 
+        if (empty($data->hasnavigation) && $format->get_course_display() != COURSE_DISPLAY_MULTIPAGE) {
+            $data->collapsemenu = true;
+        }
+
         if ($this->hasaddsection) {
             $addsection = new $this->addsectionclass($format);
             $data->numsections = $addsection->export_for_template($output);
@@ -151,6 +155,18 @@ class content implements named_templatable, renderable {
 
         $format = $this->format;
         $course = $format->get_course();
+
+        if (!$format->uses_sections()) {
+            if (has_capability('moodle/course:update', \core\context\course::instance($course->id))) {
+                $url = new \moodle_url('/course/edit.php', ['id' => $course->id]);
+                $params = [
+                    'courseformat' => $format->get_format_name(),
+                ];
+                throw new \moodle_exception('nosections_editor', 'error', $url, $params);
+            }
+            throw new \moodle_exception('nosections_noneditor', 'error');
+        }
+
         $modinfo = $this->format->get_modinfo();
 
         // Generate section list.

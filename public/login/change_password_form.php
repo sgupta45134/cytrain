@@ -53,7 +53,7 @@ class login_change_password_form extends moodleform {
         if ($policies) {
             $mform->addElement('static', 'passwordpolicyinfo', '', implode('<br />', $policies));
         }
-        $purpose = user_edit_map_field_purpose($USER->id, 'password');
+        $purpose = \core\user::edit_map_field_purpose($USER->id, 'password');
         $mform->addElement('password', 'password', get_string('oldpassword'), $purpose);
         $mform->addRule('password', get_string('required'), 'required', null, 'client');
         $mform->setType('password', PARAM_RAW);
@@ -89,8 +89,8 @@ class login_change_password_form extends moodleform {
         // hidden optional params
         $mform->addElement('hidden', 'id', 0);
         $mform->setType('id', PARAM_INT);
-        $mform->addElement('hidden', 'logintoken', \core\session\manager::get_login_token());
-        $mform->setType('logintoken', PARAM_ALPHANUM);
+
+        // Hook for plugins to extend form definition.
         core_login_extend_change_password_form($mform, $USER);
 
         // buttons
@@ -106,22 +106,12 @@ class login_change_password_form extends moodleform {
         global $USER;
         $errors = parent::validation($data, $files);
         $reason = null;
-        // Decrypt passwords
-        // if (!empty($data['logintoken'])) {
-        //     $data['password'] = cryptojs_decrypt($data['password'], $data['logintoken']);
-        //     $data['newpassword1'] = cryptojs_decrypt($data['newpassword1'], $data['logintoken']);
-        //     $data['newpassword2'] = cryptojs_decrypt($data['newpassword2'], $data['logintoken']);
-        //     if ($data['password'] === false || $data['newpassword1'] === false || $data['newpassword2'] === false) {
-        //         $errors['password'] = get_string('invalidlogin');
-        //         return $errors;
-        //     }
-        // }
 
         // Extend validation for any form extensions from plugins.
         $errors = array_merge($errors, core_login_validate_extend_change_password_form($data, $USER));
+
         // ignore submitted username
-        $userauth = get_auth_plugin($USER->auth);
-        if (!$userauth->user_login($USER->username, $data['password'])) {
+        if (!$user = authenticate_user_login($USER->username, $data['password'], true, $reason, false)) {
             $errors['password'] = get_string('invalidlogin');
             return $errors;
         }
@@ -138,13 +128,13 @@ class login_change_password_form extends moodleform {
             return $errors;
         }
 
-        if (user_is_previously_used_password($USER->id, $data['newpassword1'])) {
+        if (\core\user::is_previously_used_password($USER->id, $data['newpassword1'])) {
             $errors['newpassword1'] = get_string('errorpasswordreused', 'core_auth');
             $errors['newpassword2'] = get_string('errorpasswordreused', 'core_auth');
         }
 
         $errmsg = '';//prevents eclipse warnings
-        if (!check_password_policy($data['newpassword1'], $errmsg, $USER)) {
+        if (!\core\di::get(\core\authentication\password::class)->check_policy($data['newpassword1'], $errmsg, $USER)) {
             $errors['newpassword1'] = $errmsg;
             $errors['newpassword2'] = $errmsg;
             return $errors;

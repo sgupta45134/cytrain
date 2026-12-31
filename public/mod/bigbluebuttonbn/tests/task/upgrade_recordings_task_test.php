@@ -29,8 +29,8 @@ use mod_bigbluebuttonbn\test\testcase_helper_trait;
  * @package   mod_bigbluebuttonbn
  * @copyright 2019 onwards, Blindside Networks Inc
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers \mod_bigbluebuttonbn\task\upgrade_recordings_task
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_bigbluebuttonbn\task\upgrade_recordings_task::class)]
 final class upgrade_recordings_task_test extends advanced_testcase {
 
     use testcase_helper_trait;
@@ -300,7 +300,7 @@ final class upgrade_recordings_task_test extends advanced_testcase {
             $this->create_log_entries($groupinstance, $teacher->id, 15, $importedrecording);
         }
         $this->create_log_entries($deletedinstance, $teacher->id, 15, $importedrecording);
-        course_delete_module($deletedinstance->get_cm_id());
+        \core_courseformat\formatactions::cm($this->course->id)->delete($deletedinstance->get_cm_id());
         // Truncate the recordings table to reflect what it would have looked like before this version.
         $DB->delete_records('bigbluebuttonbn_recordings');
         $this->groups = $groups;

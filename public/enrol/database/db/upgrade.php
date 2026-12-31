@@ -24,11 +24,6 @@
 
 function xmldb_enrol_database_upgrade($oldversion) {
     global $DB;
-    // Automatically generated Moodle v4.2.0 release upgrade line.
-    // Put any upgrade step following this.
-
-    // Automatically generated Moodle v4.3.0 release upgrade line.
-    // Put any upgrade step following this.
 
     // Automatically generated Moodle v4.4.0 release upgrade line.
     // Put any upgrade step following this.
@@ -58,15 +53,19 @@ function xmldb_enrol_database_upgrade($oldversion) {
 
             // Migrate enrolments where possible.
             // First, get the user enrolments that can be migrated.
+            // Only select the earliest (MIN id) user_enrolments per user to avoid
+            // duplicate key violations when a user has multiple enrolments across
+            // duplicate database enrol instances.
             $migrateusers = $DB->get_records_sql(
-                "SELECT ue.id
+                "SELECT MIN(ue.id) AS id
                    FROM {user_enrolments} ue
                   WHERE ue.enrolid $insql
                         AND NOT EXISTS (
                             SELECT 1
                               FROM {user_enrolments} ue2
                              WHERE ue2.userid  = ue.userid
-                                   AND ue2.enrolid = :idtokeep)",
+                               AND ue2.enrolid = :idtokeep)
+                    GROUP BY ue.userid",
                     array_merge($inparams, ['idtokeep' => $idtokeep]),
             );
 
@@ -101,6 +100,19 @@ function xmldb_enrol_database_upgrade($oldversion) {
 
     // Automatically generated Moodle v5.1.0 release upgrade line.
     // Put any upgrade step following this.
+
+    // Automatically generated Moodle v5.2.0 release upgrade line.
+    // Put any upgrade step following this.
+
+    // Automatically generated Moodle v5.3.0 release upgrade line.
+    // Put any upgrade step following this.
+
+    if ($oldversion < 2026100501) {
+        // Remove the dbsybasequoting setting since all queries now use parameterized statements.
+        unset_config('dbsybasequoting', 'enrol_database');
+
+        upgrade_plugin_savepoint(true, 2026100501, 'enrol', 'database');
+    }
 
     return true;
 }

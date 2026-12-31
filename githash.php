@@ -23,4 +23,4 @@
  * and administration at http://docs.moodle.org/en/Git .
  */
 
-$githash = 'a3a086d';
+$githash = 'e1db652ad25';

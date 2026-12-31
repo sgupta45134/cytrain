@@ -56,33 +56,11 @@ class context extends base {
     }
 
     /**
-     * Initialise the entity
-     *
-     * @return base
-     */
-    public function initialise(): base {
-        $columns = $this->get_all_columns();
-        foreach ($columns as $column) {
-            $this->add_column($column);
-        }
-
-        // All the filters defined by the entity can also be used as conditions.
-        $filters = $this->get_all_filters();
-        foreach ($filters as $filter) {
-            $this
-                ->add_filter($filter)
-                ->add_condition($filter);
-        }
-
-        return $this;
-    }
-
-    /**
      * Returns list of all available columns
      *
      * @return column[]
      */
-    protected function get_all_columns(): array {
+    protected function get_available_columns(): array {
         global $DB;
 
         $contextalias = $this->get_table_alias('context');
@@ -93,10 +71,8 @@ class context extends base {
             new lang_string('contextname'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             ->add_fields(context_helper::get_preload_record_columns_sql($contextalias))
             // Sorting may not order alphabetically, but will at least group contexts together.
-            ->set_is_sortable(true)
             ->add_callback(static function($contextid, stdClass $context): string {
                 if ($context->ctxid === null) {
                     return '';
@@ -114,10 +90,8 @@ class context extends base {
             new lang_string('contexturl'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             ->add_fields(context_helper::get_preload_record_columns_sql($contextalias))
             // Sorting may not order alphabetically, but will at least group contexts together.
-            ->set_is_sortable(true)
             ->add_callback(static function($contextid, stdClass $context): string {
                 if ($context->ctxid === null) {
                     return '';
@@ -135,9 +109,7 @@ class context extends base {
             new lang_string('contextlevel'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             ->add_fields("{$contextalias}.contextlevel")
-            ->set_is_sortable(true)
             ->add_callback(static function(?string $level): string {
                 if ($level === null) {
                     return '';
@@ -152,9 +124,7 @@ class context extends base {
             new lang_string('path'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
-            ->add_field("{$contextalias}.path")
-            ->set_is_sortable(true);
+            ->add_field("{$contextalias}.path");
 
         // Parent (note we select the parent path in SQL, so that aggregation/grouping is on the parent data itself).
         $columns[] = (new column(
@@ -162,7 +132,6 @@ class context extends base {
             new lang_string('contextparent'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             // The "path" column looks like "/1/2/3", for context ID 3. In order to select/group by the parent context, we
             // concatenate a trailing slash (to prevent partial matches, e.g. "/1/2/31"), then replace "/3/" with empty string.
             ->add_field("
@@ -173,7 +142,6 @@ class context extends base {
                 )", 'parent'
             )
             // Sorting may not order alphabetically, but will at least group contexts together.
-            ->set_is_sortable(true)
             ->add_callback(static function (?string $parent): string {
 
                 // System level (no parent) or null.
@@ -195,7 +163,7 @@ class context extends base {
      *
      * @return filter[]
      */
-    protected function get_all_filters(): array {
+    protected function get_available_filters(): array {
         $contextalias = $this->get_table_alias('context');
 
         // Level.
@@ -206,7 +174,6 @@ class context extends base {
             $this->get_entity_name(),
             "{$contextalias}.contextlevel"
         ))
-            ->add_joins($this->get_joins())
             ->set_options_callback(static function(): array {
                 $levels = context_helper::get_all_levels();
 
@@ -222,8 +189,7 @@ class context extends base {
             new lang_string('path'),
             $this->get_entity_name(),
             "{$contextalias}.path"
-        ))
-            ->add_joins($this->get_joins());
+        ));
 
         return $filters;
     }

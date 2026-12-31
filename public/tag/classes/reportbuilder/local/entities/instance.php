@@ -68,33 +68,11 @@ class instance extends base {
     }
 
     /**
-     * Initialise the entity
-     *
-     * @return base
-     */
-    public function initialise(): base {
-        $columns = $this->get_all_columns();
-        foreach ($columns as $column) {
-            $this->add_column($column);
-        }
-
-        // All the filters defined by the entity can also be used as conditions.
-        $filters = $this->get_all_filters();
-        foreach ($filters as $filter) {
-            $this
-                ->add_filter($filter)
-                ->add_condition($filter);
-        }
-
-        return $this;
-    }
-
-    /**
      * Returns list of all available columns
      *
      * @return column[]
      */
-    protected function get_all_columns(): array {
+    protected function get_available_columns(): array {
         $instancealias = $this->get_table_alias('tag_instance');
 
         // Area.
@@ -104,7 +82,6 @@ class instance extends base {
             $this->get_entity_name()
 
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_TEXT)
             ->add_fields("{$instancealias}.component, {$instancealias}.itemtype")
             ->set_is_sortable(true, ["{$instancealias}.component", "{$instancealias}.itemtype"])
@@ -121,10 +98,8 @@ class instance extends base {
             new lang_string('component', 'core_tag'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_TEXT)
-            ->add_fields("{$instancealias}.component")
-            ->set_is_sortable(true);
+            ->add_fields("{$instancealias}.component");
 
         // Item type.
         $columns[] = (new column(
@@ -132,10 +107,8 @@ class instance extends base {
             new lang_string('itemtype', 'core_tag'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_TEXT)
-            ->add_fields("{$instancealias}.itemtype")
-            ->set_is_sortable(true);
+            ->add_fields("{$instancealias}.itemtype");
 
         // Item ID.
         $columns[] = (new column(
@@ -143,9 +116,7 @@ class instance extends base {
             new lang_string('itemid', 'core_tag'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
-            ->add_fields("{$instancealias}.itemid")
-            ->set_is_sortable(true);
+            ->add_fields("{$instancealias}.itemid");
 
         // Time created.
         $columns[] = (new column(
@@ -153,10 +124,8 @@ class instance extends base {
             new lang_string('timecreated', 'core_reportbuilder'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_TIMESTAMP)
             ->add_fields("{$instancealias}.timecreated")
-            ->set_is_sortable(true)
             ->add_callback([format::class, 'userdate']);
 
         // Time modified.
@@ -165,10 +134,8 @@ class instance extends base {
             new lang_string('timemodified', 'core_reportbuilder'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_TIMESTAMP)
             ->add_fields("{$instancealias}.timemodified")
-            ->set_is_sortable(true)
             ->add_callback([format::class, 'userdate']);
 
         return $columns;
@@ -179,7 +146,7 @@ class instance extends base {
      *
      * @return filter[]
      */
-    protected function get_all_filters(): array {
+    protected function get_available_filters(): array {
         global $DB;
 
         $instancealias = $this->get_table_alias('tag_instance');
@@ -192,7 +159,6 @@ class instance extends base {
             $this->get_entity_name(),
             $DB->sql_concat("{$instancealias}.component", "'/'", "{$instancealias}.itemtype")
         ))
-            ->add_joins($this->get_joins())
             ->set_options_callback(static function(): array {
                 $options = [];
                 foreach (core_tag_area::get_areas() as $areas) {
@@ -214,7 +180,6 @@ class instance extends base {
             $this->get_entity_name(),
             "{$instancealias}.timecreated"
         ))
-            ->add_joins($this->get_joins())
             ->set_limited_operators([
                 date::DATE_ANY,
                 date::DATE_CURRENT,
@@ -230,7 +195,6 @@ class instance extends base {
             $this->get_entity_name(),
             "{$instancealias}.timemodified"
         ))
-            ->add_joins($this->get_joins())
             ->set_limited_operators([
                 date::DATE_ANY,
                 date::DATE_CURRENT,

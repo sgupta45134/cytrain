@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - http://moodle.org/
+// This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,7 +12,7 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 namespace core_admin\reportbuilder\local\entities;
 
@@ -35,10 +35,9 @@ use core_collator;
  *
  * @package    core_admin
  * @copyright  2021 David Matamoros <davidmc@moodle.com>
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class task_log extends base {
-
     /** @var int Result success */
     protected const SUCCESS = 0;
 
@@ -66,25 +65,24 @@ class task_log extends base {
     }
 
     /**
-     * Initialise the entity
+     * Formats a task name with its classname
      *
-     * @return base
+     * @param string $classname
+     * @return string html formatted name
      */
-    public function initialise(): base {
-        $columns = $this->get_all_columns();
-        foreach ($columns as $column) {
-            $this->add_column($column);
+    public static function format_classname(string $classname): string {
+        $output = '';
+        if (class_exists($classname)) {
+            $task = \core\di::make($classname);
+            if ($task instanceof \core\task\task_base) {
+                $output = $task->get_name();
+            }
         }
 
-        // All the filters defined by the entity can also be used as conditions.
-        $filters = $this->get_all_filters();
-        foreach ($filters as $filter) {
-            $this
-                ->add_filter($filter)
-                ->add_condition($filter);
-        }
-
-        return $this;
+        $output .= \html_writer::tag('div', "\\{$classname}", [
+            'class' => 'small text-muted',
+        ]);
+        return $output;
     }
 
     /**
@@ -92,7 +90,7 @@ class task_log extends base {
      *
      * @return column[]
      */
-    protected function get_all_columns(): array {
+    protected function get_available_columns(): array {
         global $DB;
 
         $tablealias = $this->get_table_alias('task_log');
@@ -103,23 +101,9 @@ class task_log extends base {
             new lang_string('name'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_TEXT)
             ->add_field("{$tablealias}.classname")
-            ->set_is_sortable(true)
-            ->add_callback(static function(string $classname): string {
-                $output = '';
-                if (class_exists($classname)) {
-                    $task = new $classname;
-                    if ($task instanceof \core\task\task_base) {
-                        $output = $task->get_name();
-                    }
-                }
-                $output .= \html_writer::tag('div', "\\{$classname}", [
-                    'class' => 'small text-muted',
-                ]);
-                return $output;
-            });
+            ->add_callback([self::class, 'format_classname']);
 
         // Component column.
         $columns[] = (new column(
@@ -127,10 +111,8 @@ class task_log extends base {
             new lang_string('plugin'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_TEXT)
-            ->add_field("{$tablealias}.component")
-            ->set_is_sortable(true);
+            ->add_field("{$tablealias}.component");
 
         // Type column.
         $columns[] = (new column(
@@ -138,11 +120,9 @@ class task_log extends base {
             new lang_string('tasktype', 'admin'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_TEXT)
             ->add_field("{$tablealias}.type")
-            ->set_is_sortable(true)
-            ->add_callback(static function($value): string {
+            ->add_callback(static function ($value): string {
                 if (\core\task\database_logger::TYPE_SCHEDULED === (int) $value) {
                     return get_string('task_type:scheduled', 'admin');
                 }
@@ -155,10 +135,8 @@ class task_log extends base {
             new lang_string('task_starttime', 'admin'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_TIMESTAMP)
             ->add_field("{$tablealias}.timestart")
-            ->set_is_sortable(true)
             ->add_callback([format::class, 'userdate'], get_string('strftimedatetimeshortaccurate', 'core_langconfig'));
 
         // End time column.
@@ -167,10 +145,8 @@ class task_log extends base {
             new lang_string('task_endtime', 'admin'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_TIMESTAMP)
             ->add_field("{$tablealias}.timeend")
-            ->set_is_sortable(true)
             ->add_callback([format::class, 'userdate'], get_string('strftimedatetimeshortaccurate', 'core_langconfig'));
 
         // Duration column.
@@ -179,10 +155,8 @@ class task_log extends base {
             new lang_string('task_duration', 'admin'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_FLOAT)
             ->add_field("{$tablealias}.timeend - {$tablealias}.timestart", 'duration')
-            ->set_is_sortable(true)
             ->add_callback([format::class, 'format_time'], 2);
 
         // Hostname column.
@@ -191,10 +165,8 @@ class task_log extends base {
             new lang_string('hostname', 'admin'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_TEXT)
-            ->add_field("$tablealias.hostname")
-            ->set_is_sortable(true);
+            ->add_field("$tablealias.hostname");
 
         // PID column.
         $columns[] = (new column(
@@ -202,9 +174,7 @@ class task_log extends base {
             new lang_string('pid', 'admin'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
-            ->add_field("{$tablealias}.pid")
-            ->set_is_sortable(true);
+            ->add_field("{$tablealias}.pid");
 
         // Database column.
         $columns[] = (new column(
@@ -212,10 +182,9 @@ class task_log extends base {
             new lang_string('task_dbstats', 'admin'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             ->add_fields("{$tablealias}.dbreads, {$tablealias}.dbwrites")
             ->set_is_sortable(true, ["{$tablealias}.dbreads", "{$tablealias}.dbwrites"])
-            ->add_callback(static function($value, stdClass $row): string {
+            ->add_callback(static function ($value, stdClass $row): string {
                 $output = '';
                 $output .= \html_writer::div(get_string('task_stats:dbreads', 'admin', $row->dbreads));
                 $output .= \html_writer::div(get_string('task_stats:dbwrites', 'admin', $row->dbwrites));
@@ -228,10 +197,8 @@ class task_log extends base {
             new lang_string('task_dbreads', 'admin'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_INTEGER)
-            ->add_fields("{$tablealias}.dbreads")
-            ->set_is_sortable(true);
+            ->add_fields("{$tablealias}.dbreads");
 
         // Database writes column.
         $columns[] = (new column(
@@ -239,10 +206,8 @@ class task_log extends base {
             new lang_string('task_dbwrites', 'admin'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_INTEGER)
-            ->add_fields("{$tablealias}.dbwrites")
-            ->set_is_sortable(true);
+            ->add_fields("{$tablealias}.dbwrites");
 
         // Result column.
         $columns[] = (new column(
@@ -250,12 +215,10 @@ class task_log extends base {
             new lang_string('task_result', 'admin'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_BOOLEAN)
             // For accurate aggregation, we need to return boolean success = true by xor'ing the field value.
             ->add_field($DB->sql_bitxor("{$tablealias}.result", 1), 'success')
-            ->set_is_sortable(true)
-            ->add_callback(static function(bool $success): string {
+            ->add_callback(static function (bool $success): string {
                 if (!$success) {
                     return get_string('task_result:failed', 'admin');
                 }
@@ -270,7 +233,7 @@ class task_log extends base {
      *
      * @return filter[]
      */
-    protected function get_all_filters(): array {
+    protected function get_available_filters(): array {
         $tablealias = $this->get_table_alias('task_log');
 
         // Name filter (Filter by classname).
@@ -281,17 +244,14 @@ class task_log extends base {
             $this->get_entity_name(),
             "{$tablealias}.classname"
         ))
-            ->add_joins($this->get_joins())
-            ->set_options_callback(static function(): array {
+            ->set_options_callback(static function (): array {
                 global $DB;
                 $classnames = $DB->get_fieldset_sql('SELECT DISTINCT classname FROM {task_log} ORDER BY classname ASC');
 
                 $options = [];
                 foreach ($classnames as $classname) {
-                    if (class_exists($classname)) {
-                        $task = new $classname;
-                        $options[$classname] = $task->get_name();
-                    }
+                    // Until the autocomplete element supports html we need to convert this to text.
+                    $options[$classname] = html_to_text(self::format_classname($classname));
                 }
 
                 core_collator::asort($options);
@@ -305,8 +265,7 @@ class task_log extends base {
             new lang_string('plugin'),
             $this->get_entity_name(),
             "{$tablealias}.component"
-        ))
-            ->add_joins($this->get_joins());
+        ));
 
         // Type filter.
         $filters[] = (new filter(
@@ -316,7 +275,6 @@ class task_log extends base {
             $this->get_entity_name(),
             "{$tablealias}.type"
         ))
-            ->add_joins($this->get_joins())
             ->set_options([
                 \core\task\database_logger::TYPE_ADHOC => new lang_string('task_type:adhoc', 'admin'),
                 \core\task\database_logger::TYPE_SCHEDULED => new lang_string('task_type:scheduled', 'admin'),
@@ -329,8 +287,7 @@ class task_log extends base {
             new lang_string('task_logoutput', 'admin'),
             $this->get_entity_name(),
             "{$tablealias}.output"
-        ))
-            ->add_joins($this->get_joins());
+        ));
 
         // Start time filter.
         $filters[] = (new filter(
@@ -340,7 +297,6 @@ class task_log extends base {
             $this->get_entity_name(),
             "{$tablealias}.timestart"
         ))
-            ->add_joins($this->get_joins())
             ->set_limited_operators([
                 date::DATE_ANY,
                 date::DATE_RANGE,
@@ -356,7 +312,6 @@ class task_log extends base {
             $this->get_entity_name(),
             "{$tablealias}.timeend"
         ))
-            ->add_joins($this->get_joins())
             ->set_limited_operators([
                 date::DATE_ANY,
                 date::DATE_RANGE,
@@ -371,8 +326,7 @@ class task_log extends base {
             new lang_string('task_duration', 'admin'),
             $this->get_entity_name(),
             "{$tablealias}.timeend - {$tablealias}.timestart"
-        ))
-            ->add_joins($this->get_joins());
+        ));
 
         // Database reads.
         $filters[] = (new filter(
@@ -381,8 +335,7 @@ class task_log extends base {
             new lang_string('task_dbreads', 'admin'),
             $this->get_entity_name(),
             "{$tablealias}.dbreads"
-        ))
-            ->add_joins($this->get_joins());
+        ));
 
         // Database writes.
         $filters[] = (new filter(
@@ -391,8 +344,7 @@ class task_log extends base {
             new lang_string('task_dbwrites', 'admin'),
             $this->get_entity_name(),
             "{$tablealias}.dbwrites"
-        ))
-            ->add_joins($this->get_joins());
+        ));
 
         // Result filter.
         $filters[] = (new filter(
@@ -402,7 +354,6 @@ class task_log extends base {
             $this->get_entity_name(),
             "{$tablealias}.result"
         ))
-            ->add_joins($this->get_joins())
             ->set_options([
                 self::SUCCESS => get_string('success'),
                 self::FAILED => get_string('task_result:failed', 'admin'),

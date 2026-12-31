@@ -114,7 +114,8 @@ final class base_activity_test extends \advanced_testcase {
 
         $builder = $this->getMockBuilder('\core_search\base_activity');
         $builder->disableOriginalConstructor();
-        $stub = $builder->getMockForAbstractClass();
+        $builder->onlyMethods([]);
+        $stub = $builder->getMock();
 
         $result = $stub->get_search_fileareas();
 
@@ -160,7 +161,7 @@ final class base_activity_test extends \advanced_testcase {
         $builder = $this->getMockBuilder('\core_search\base_activity');
         $builder->disableOriginalConstructor();
         $builder->onlyMethods(array('get_module_name', 'get_component_name'));
-        $stub = $builder->getMockForAbstractClass();
+        $stub = $builder->getMock();
         $stub->method('get_module_name')->willReturn($module);
         $stub->method('get_component_name')->willReturn($component);
 
@@ -313,7 +314,7 @@ final class base_activity_test extends \advanced_testcase {
         $this->setUser($user);
 
         // Delete forum 2 and set forum 3 hidden.
-        course_delete_module($this->forums[2]->cmid);
+        \core_courseformat\formatactions::cm($this->contexts['c1']->instanceid)->delete($this->forums[2]->cmid);
         set_coursemodule_visible($this->forums[3]->cmid, 0);
 
         // Call check access on all the first three.
@@ -377,7 +378,7 @@ final class base_activity_test extends \advanced_testcase {
         $baseactivity = $this->getMockBuilder('\core_search\base_activity')
             ->disableOriginalConstructor()
             ->onlyMethods(array('get_module_name'))
-            ->getMockForAbstractClass();
+            ->getMock();
 
         $baseactivity->method('get_module_name')->willReturn('test_activity');
 

@@ -14,7 +14,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 import $ from 'jquery';
-import Dropdown from 'theme_boost/bootstrap/dropdown';
+import {Dropdown} from 'bootstrap';
 import {debounce} from 'core/utils';
 import Pending from 'core/pending';
 import {get_string as getString} from 'core/str';
@@ -135,14 +135,6 @@ export default class {
      */
     dropdownSelector() {
         throw new Error(`dropdownSelector() must be implemented in ${this.constructor.name}`);
-    }
-
-    /**
-     * Stub out a required function.
-     * @deprecated since Moodle 4.4
-     */
-    triggerSelector() {
-        window.console.warning('triggerSelector() is deprecated. Consider using this.selectors.toggle');
     }
 
     /**

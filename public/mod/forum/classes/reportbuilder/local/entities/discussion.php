@@ -56,33 +56,11 @@ class discussion extends base {
     }
 
     /**
-     * Initialise the entity
-     *
-     * @return base
-     */
-    public function initialise(): base {
-        $columns = $this->get_all_columns();
-        foreach ($columns as $column) {
-            $this->add_column($column);
-        }
-
-        // All the filters defined by the entity can also be used as conditions.
-        $filters = $this->get_all_filters();
-        foreach ($filters as $filter) {
-            $this
-                ->add_filter($filter)
-                ->add_condition($filter);
-        }
-
-        return $this;
-    }
-
-    /**
      * Returns list of all available columns
      *
      * @return column[]
      */
-    protected function get_all_columns(): array {
+    protected function get_available_columns(): array {
         [
             'context' => $contextalias,
             'forum_discussions' => $discussionalias,
@@ -94,10 +72,8 @@ class discussion extends base {
             new lang_string('name'),
             $this->get_entity_name(),
         ))
-            ->add_joins($this->get_joins())
             ->add_field("{$discussionalias}.name")
             ->add_fields(context_helper::get_preload_record_columns_sql($contextalias))
-            ->set_is_sortable(true)
             ->set_callback(static function (?string $name, stdClass $discussion): string {
                 if ($name === null || $discussion->ctxid === null) {
                     return '';
@@ -115,10 +91,8 @@ class discussion extends base {
             new lang_string('displaystart', 'mod_forum'),
             $this->get_entity_name(),
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_TIMESTAMP)
             ->add_fields("{$discussionalias}.timestart")
-            ->set_is_sortable(true)
             ->set_callback([format::class, 'userdate']);
 
         // Time end.
@@ -127,10 +101,8 @@ class discussion extends base {
             new lang_string('displayend', 'mod_forum'),
             $this->get_entity_name(),
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_TIMESTAMP)
             ->add_fields("{$discussionalias}.timeend")
-            ->set_is_sortable(true)
             ->set_callback([format::class, 'userdate']);
 
         // Time modified.
@@ -139,10 +111,8 @@ class discussion extends base {
             new lang_string('timemodified', 'core_reportbuilder'),
             $this->get_entity_name(),
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_TIMESTAMP)
             ->add_fields("{$discussionalias}.timemodified")
-            ->set_is_sortable(true)
             ->set_callback([format::class, 'userdate']);
 
         return $columns;
@@ -153,7 +123,7 @@ class discussion extends base {
      *
      * @return filter[]
      */
-    protected function get_all_filters(): array {
+    protected function get_available_filters(): array {
         $discussionalias = $this->get_table_alias('forum_discussions');
 
         // Name.
@@ -163,8 +133,7 @@ class discussion extends base {
             new lang_string('name'),
             $this->get_entity_name(),
             "{$discussionalias}.name",
-        ))
-            ->add_joins($this->get_joins());
+        ));
 
         // Time start.
         $filters[] = (new filter(
@@ -173,8 +142,7 @@ class discussion extends base {
             new lang_string('displaystart', 'mod_forum'),
             $this->get_entity_name(),
             "{$discussionalias}.timestart",
-        ))
-            ->add_joins($this->get_joins());
+        ));
 
         // Time end.
         $filters[] = (new filter(
@@ -183,8 +151,7 @@ class discussion extends base {
             new lang_string('displayend', 'mod_forum'),
             $this->get_entity_name(),
             "{$discussionalias}.timeend",
-        ))
-            ->add_joins($this->get_joins());
+        ));
 
         // Time modified.
         $filters[] = (new filter(
@@ -193,8 +160,7 @@ class discussion extends base {
             new lang_string('timemodified', 'core_reportbuilder'),
             $this->get_entity_name(),
             "{$discussionalias}.timemodified",
-        ))
-            ->add_joins($this->get_joins());
+        ));
 
         return $filters;
     }

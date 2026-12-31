@@ -22,14 +22,12 @@ namespace format_social;
  * @package    format_social
  * @copyright  2023 Sara Arjona <sara@moodle.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \format_social
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(\format_social::class)]
 final class format_social_test extends \advanced_testcase {
 
     /**
      * Test for get_view_url().
-     *
-     * @covers ::get_view_url
      */
     public function test_get_view_url(): void {
         global $CFG;
@@ -43,6 +41,7 @@ final class format_social_test extends \advanced_testcase {
         $data = (object)['id' => $course1->id];
         $format = course_get_format($course1);
         $format->update_course_format_options($data);
+        $sections = $format->get_sections();
 
         // In page.
         $this->assertNotEmpty($format->get_view_url(null));
@@ -54,16 +53,16 @@ final class format_social_test extends \advanced_testcase {
         $this->assertStringContainsString('course/view.php', $format->get_view_url(1));
         $this->assertStringContainsString('course/view.php', $format->get_view_url(0, ['navigation' => 1]));
         $this->assertStringContainsString('course/view.php', $format->get_view_url(1, ['navigation' => 1]));
-        $this->assertStringContainsString('course/view.php', $format->get_view_url(0, ['sr' => 1]));
-        $this->assertStringContainsString('course/view.php', $format->get_view_url(1, ['sr' => 1]));
-        $this->assertStringContainsString('course/view.php', $format->get_view_url(0, ['sr' => 0]));
-        $this->assertStringContainsString('course/view.php', $format->get_view_url(1, ['sr' => 0]));
+        $format->set_sectionid($sections[1]->id);
+        $this->assertStringContainsString('course/view.php', $format->get_view_url(0, $format->get_return_options($sections[0])));
+        $this->assertStringContainsString('course/view.php', $format->get_view_url(1, $format->get_return_options($sections[1])));
+        $format->set_sectionid($sections[0]->id);
+        $this->assertStringContainsString('course/view.php', $format->get_view_url(0, $format->get_return_options($sections[0])));
+        $this->assertStringContainsString('course/view.php', $format->get_view_url(1, $format->get_return_options($sections[1])));
     }
 
     /**
      * Test get_required_jsfiles().
-     *
-     * @covers ::get_required_jsfiles
      */
     public function test_get_required_jsfiles(): void {
         $this->resetAfterTest();

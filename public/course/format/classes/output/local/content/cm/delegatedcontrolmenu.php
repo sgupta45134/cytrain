@@ -84,6 +84,7 @@ class delegatedcontrolmenu extends basecontrolmenu {
         $controls = [];
         $controls['view'] = $this->get_section_view_item();
         $controls['edit'] = $this->get_section_edit_item();
+        $controls['duplicate'] = $this->get_section_duplicate_item();
         $controls['visibility'] = $this->get_section_visibility_item();
         $controls['movesection'] = $this->get_cm_move_item();
         $controls['permalink'] = $this->get_section_permalink_item();
@@ -98,16 +99,8 @@ class delegatedcontrolmenu extends basecontrolmenu {
      * @return link|null The menu item if applicable, otherwise null.
      */
     protected function get_section_view_item(): ?link {
-        // Only show the view link if we are not already in the section view page.
-        if ($this->format->get_sectionid() == $this->section->id) {
-            return null;
-        }
-        return new link_secondary(
-                url: new url('/course/section.php', ['id' => $this->section->id]),
-                icon: new pix_icon('i/viewsection', ''),
-                text: get_string('view'),
-                attributes: ['class' => 'view'],
-        );
+        // Let third-party plugins decide if they want to show the view link overriding this method.
+        return null;
     }
 
     /**
@@ -124,7 +117,8 @@ class delegatedcontrolmenu extends basecontrolmenu {
             '/course/editsection.php',
             [
                 'id' => $this->section->id,
-                'sr' => $this->section->sectionnum,
+                'returnoptions' => $this->returnoptions,
+                'returnurl' => $this->baseurl,
             ]
         );
 
@@ -153,12 +147,7 @@ class delegatedcontrolmenu extends basecontrolmenu {
         }
 
         // The move action uses visual elements on the course page.
-        $url = new url('/course/mod.php', ['sesskey' => sesskey()]);
-
-        $sectionnumreturn = $this->format->get_sectionnum();
-        if ($sectionnumreturn !== null) {
-            $url->param('sr', $sectionnumreturn);
-        }
+        $url = new url('/course/mod.php', ['sesskey' => sesskey(), 'returnoptions' => $this->returnoptions]);
 
         return new link_secondary(
             url: $url,
@@ -170,6 +159,38 @@ class delegatedcontrolmenu extends basecontrolmenu {
                 'data-action' => 'moveCm',
                 'data-id' => $this->mod->id,
             ],
+        );
+    }
+
+    /**
+     * Retrieves the duplicate item for the section control menu.
+     *
+     * @return link|null The menu item if applicable, otherwise null.
+     */
+    protected function get_section_duplicate_item(): ?link {
+        $capabilities = ['moodle/course:update', 'moodle/backup:backuptargetimport', 'moodle/restore:restoretargetimport'];
+        if (!has_all_capabilities($capabilities, $this->coursecontext)) {
+            return null;
+        }
+        if (!plugin_supports('mod', $this->mod->modname, FEATURE_BACKUP_MOODLE2)) {
+            return null;
+        }
+        if (!course_allowed_module($this->mod->get_course(), $this->mod->modname)) {
+            return null;
+        }
+
+        $url = $this->format->get_update_url(
+            action: 'cm_duplicate',
+            ids: [$this->mod->id],
+            returnurl: $this->baseurl,
+            returnsection: $this->section,
+            returnoptions: $this->returnoptions,
+        );
+
+        return new link_secondary(
+            url: $url,
+            icon: new pix_icon('t/copy', ''),
+            text: get_string('duplicate'),
         );
     }
 
@@ -228,6 +249,8 @@ class delegatedcontrolmenu extends basecontrolmenu {
             action: $action,
             ids: [$this->section->id],
             returnurl: $this->baseurl,
+            returnsection: $this->section,
+            returnoptions: $this->returnoptions,
         );
 
         return new link_secondary(
@@ -256,9 +279,11 @@ class delegatedcontrolmenu extends basecontrolmenu {
             return null;
         }
 
+        $parentsection = $this->mod->get_section_info();
         $url = new url(
             '/course/section.php',
-            ['id' => $this->section->id]
+            ['id' => $parentsection->id],
+            'section-' . $this->section->sectionnum,
         );
         return new link_secondary(
             url: $url,
@@ -285,6 +310,8 @@ class delegatedcontrolmenu extends basecontrolmenu {
             action: 'cm_delete',
             ids: [$this->mod->id],
             returnurl: $this->baseurl,
+            returnsection: $this->section,
+            returnoptions: $this->returnoptions,
         );
 
         return new link_secondary(
@@ -339,17 +366,6 @@ class delegatedcontrolmenu extends basecontrolmenu {
         $isheadersection = $format->get_sectionid() == $section->id;
 
         $controls = [];
-
-        // Only show the view link if we are not already in the section view page.
-        if (!$isheadersection) {
-            $controls['view'] = [
-                'url'   => new url('/course/section.php', ['id' => $section->id]),
-                'icon' => 'i/viewsection',
-                'name' => get_string('view'),
-                'pixattr' => ['class' => ''],
-                'attr' => ['class' => 'view'],
-            ];
-        }
 
         if (has_capability('moodle/course:update', $coursecontext, $user)) {
             $params = ['id' => $section->id];

@@ -83,17 +83,20 @@ class enrol_self_plugin extends enrol_plugin {
     public function get_instance_name($instance) {
         global $DB;
 
-        if (empty($instance->name)) {
-            if (!empty($instance->roleid) and $role = $DB->get_record('role', array('id'=>$instance->roleid))) {
-                $role = ' (' . role_get_name($role, context_course::instance($instance->courseid, IGNORE_MISSING)) . ')';
-            } else {
-                $role = '';
-            }
-            $enrol = $this->get_name();
-            return get_string('pluginname', 'enrol_'.$enrol) . $role;
-        } else {
-            return format_string($instance->name);
+        if (!empty($instance->name)) {
+            return format_string($instance->name, true, ['context' => context_course::instance($instance->courseid)]);
         }
+
+        $enrolname = get_string('pluginname', 'enrol_' . $this->get_name());
+        if (!empty($instance->roleid)) {
+            $role = $DB->get_record('role', ['id' => $instance->roleid]);
+            if ($role) {
+                $rolename = role_get_name($role, context_course::instance($instance->courseid, IGNORE_MISSING));
+                return get_string('enroledas', 'enrol_self', ['enrol' => $enrolname, 'role' => $rolename]);
+            }
+        }
+
+        return $enrolname;
     }
 
     public function roles_protected() {
@@ -389,7 +392,7 @@ class enrol_self_plugin extends enrol_plugin {
         $fields = $this->get_instance_defaults();
 
         if ($this->get_config('requirepassword')) {
-            $fields['password'] = generate_password(20);
+            $fields['password'] = \core\di::get(\core\authentication\password::class)->generate(20);
         }
 
         return $this->add_instance($course, $fields);
@@ -767,7 +770,7 @@ class enrol_self_plugin extends enrol_plugin {
             }
             // Only check the password if it is set.
             if (!empty($instance->password) && $this->get_config('usepasswordpolicy')) {
-                if (!check_password_policy($instance->password, $errmsg)) {
+                if (!\core\di::get(\core\authentication\password::class)->check_policy($instance->password, $errmsg)) {
                     return false;
                 }
             }
@@ -1074,7 +1077,7 @@ class enrol_self_plugin extends enrol_plugin {
             } else if (!empty($data['password'])) {
                 if ($policy) {
                     $errmsg = '';
-                    if (!check_password_policy($data['password'], $errmsg)) {
+                    if (!\core\di::get(\core\authentication\password::class)->check_policy($data['password'], $errmsg)) {
                         $errors['password'] = $errmsg;
                     }
                 }
@@ -1199,14 +1202,6 @@ class enrol_self_plugin extends enrol_plugin {
     }
 
     /**
-     * @deprecated since Moodle 4.4
-     */
-    #[\core\attribute\deprecated('enrol_plugin::get_welcome_message_contact', since: '4.4', mdl: 'MDL-4188', final: true)]
-    public function get_welcome_email_contact() {
-        \core\deprecation::emit_deprecation([self::class, __FUNCTION__]);
-    }
-
-    /**
      * Check if enrolment plugin is supported in csv course upload.
      *
      * @return bool
@@ -1280,7 +1275,7 @@ class enrol_self_plugin extends enrol_plugin {
         $policy = $this->get_config('usepasswordpolicy');
         if (!empty($enrolmentdata['password'])) {
             if ($policy) {
-                $errarray = get_password_policy_errors($enrolmentdata['password']);
+                $errarray = \core\di::get(\core\authentication\password::class)->get_policy_errors($enrolmentdata['password']);
                 foreach ($errarray as $i => $err) {
                     $errors['enrol_self' . $i] = $err;
                 }

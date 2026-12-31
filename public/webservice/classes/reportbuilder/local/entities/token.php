@@ -54,33 +54,11 @@ class token extends base {
     }
 
     /**
-     * Initialise the entity
-     *
-     * @return base
-     */
-    public function initialise(): base {
-        $columns = $this->get_all_columns();
-        foreach ($columns as $column) {
-            $this->add_column($column);
-        }
-
-        // All the filters defined by the entity can also be used as conditions.
-        $filters = $this->get_all_filters();
-        foreach ($filters as $filter) {
-            $this
-                ->add_filter($filter)
-                ->add_condition($filter);
-        }
-
-        return $this;
-    }
-
-    /**
      * Returns list of all available columns
      *
      * @return column[]
      */
-    protected function get_all_columns(): array {
+    protected function get_available_columns(): array {
         $tokenalias = $this->get_table_alias('external_tokens');
 
         // Token name column.
@@ -89,10 +67,8 @@ class token extends base {
             new lang_string('name'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_TEXT)
-            ->add_field("{$tokenalias}.name")
-            ->set_is_sortable(true);
+            ->add_field("{$tokenalias}.name");
 
         // IP restriction column.
         $columnns[] = (new column(
@@ -100,9 +76,9 @@ class token extends base {
             new lang_string('iprestriction', 'core_webservice'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_TEXT)
-            ->add_field("{$tokenalias}.iprestriction");
+            ->add_field("{$tokenalias}.iprestriction")
+            ->set_is_sortable(false);
 
         // Valid until column.
         $columnns[] = (new column(
@@ -110,10 +86,8 @@ class token extends base {
             new lang_string('validuntil', 'core_webservice'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_TIMESTAMP)
             ->add_field("{$tokenalias}.validuntil")
-            ->set_is_sortable(true)
             ->add_callback([format::class, 'userdate'], get_string('strftimedatetime', 'core_langconfig'))
             ->add_callback(fn($value) => $value ?: get_string('validuntil_empty', 'core_webservice'));
 
@@ -123,10 +97,8 @@ class token extends base {
             new lang_string('lastaccess'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_TIMESTAMP)
             ->add_field("{$tokenalias}.lastaccess")
-            ->set_is_sortable(true)
             ->add_callback([format::class, 'userdate'])
             ->add_callback(fn($value) => $value ?: get_string('never'));
 
@@ -138,9 +110,7 @@ class token extends base {
      *
      * @return filter[]
      */
-    protected function get_all_filters(): array {
-        global $DB;
-
+    protected function get_available_filters(): array {
         $tokenalias = $this->get_table_alias('external_tokens');
 
         // Name filter.
@@ -150,8 +120,7 @@ class token extends base {
             new lang_string('tokenname', 'core_webservice'),
             $this->get_entity_name(),
             "{$tokenalias}.name"
-        ))
-            ->add_joins($this->get_joins());
+        ));
 
         // Valid until filter.
         $filters[] = (new filter(
@@ -160,8 +129,7 @@ class token extends base {
             new lang_string('validuntil', 'core_webservice'),
             $this->get_entity_name(),
             "{$tokenalias}.validuntil"
-        ))
-            ->add_joins($this->get_joins());
+        ));
 
         return $filters;
     }

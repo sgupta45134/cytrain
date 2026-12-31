@@ -106,11 +106,12 @@ class component {
     protected static $filemap = null;
     /** @var int|float core version. */
     protected static $version = null;
+    /** @var array|null Component caches captured for PHPUnit teardown resets. */
+    protected static $phpunitcachebaseline = null;
     /** @var array list of the files to map. */
     protected static $filestomap = ['lib.php', 'settings.php'];
     /** @var array associative array of PSR-0 namespaces and corresponding paths. */
     protected static $psr0namespaces = [
-        'Mustache' => 'public/lib/mustache/src/Mustache',
     ];
     /** @var array<string|array<string>> associative array of PRS-4 namespaces and corresponding paths. */
     protected static $psr4namespaces = [
@@ -122,6 +123,9 @@ class component {
         \GeoIp2::class => 'public/lib/maxmind/GeoIp2/src',
         \FastRoute::class => 'public/lib/nikic/fast-route/src',
         \Firebase\JWT::class => 'public/lib/php-jwt/src',
+        \Google::class => 'public/lib/google2/src',
+        \Google\Auth::class => 'public/lib/google2-auth/src',
+        \Google\Service::class => 'public/lib/google2-service/src',
         \GuzzleHttp::class => 'public/lib/guzzlehttp/guzzle/src',
         \GuzzleHttp\Promise::class => 'public/lib/guzzlehttp/promises/src',
         \GuzzleHttp\Psr7::class => 'public/lib/guzzlehttp/psr7/src',
@@ -137,16 +141,19 @@ class component {
         \MatthiasMullie\Minify::class => 'public/lib/minify/matthiasmullie-minify/src',
         \MatthiasMullie\PathConverter::class => 'public/lib/minify/matthiasmullie-pathconverter/src',
         \MaxMind\Db::class => 'public/lib/maxmind/MaxMind/src/MaxMind/Db',
+        \Monolog::class => 'public/lib/monolog/src/Monolog',
         \Michelf::class => 'public/lib/markdown/Michelf',
         \MoodleHQ::class => [
             'public/lib/rtlcss/src/MoodleHQ',
         ],
+        \Mustache::class => 'public/lib/mustache/src',
         \OpenSpout::class => 'public/lib/openspout/src',
         \Packback\Lti1p3::class => 'public/lib/lti1p3/src',
         \PHPMailer\PHPMailer::class => 'public/lib/phpmailer/src',
         \PhpOffice\PhpSpreadsheet::class => 'public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet',
         \PhpXmlRpc::class => 'public/lib/phpxmlrpc/src',
         \Phpml::class => 'public/lib/mlbackend/php/phpml/src/Phpml',
+        \Psr\Cache::class => "public/lib/psr/cache/src",
         \Psr\Clock::class => 'public/lib/psr/clock/src',
         \Psr\Container::class => 'public/lib/psr/container/src',
         \Psr\EventDispatcher::class => 'public/lib/psr/event-dispatcher/src',
@@ -180,28 +187,53 @@ class component {
      * @var array<string>
      */
     protected static $composerautoloadfiles = [
-        'public/lib/aws-sdk/src/functions.php',
-        'public/lib/guzzlehttp/guzzle/src/functions_include.php',
-        'public/lib/jmespath/src/JmesPath.php',
-        'public/lib/nikic/fast-route/src/functions.php',
-        'public/lib/php-di/php-di/src/functions.php',
-        'public/lib/ralouphie/getallheaders/src/getallheaders.php',
-        'public/lib/symfony/deprecation-contracts/function.php',
+        // The AWS SDK always defines functions, even if they already exist.
+        'public/lib/aws-sdk/src/functions.php' => [
+            'Aws\constantly',
+        ],
+
+        // The following files check if functions have already been defined.
+        'public/lib/guzzlehttp/guzzle/src/functions_include.php' => true,
+        'public/lib/jmespath/src/JmesPath.php' => true,
+        'public/lib/nikic/fast-route/src/functions.php' => true,
+        'public/lib/php-di/php-di/src/functions.php' => true,
+        'public/lib/ralouphie/getallheaders/src/getallheaders.php' => true,
+        'public/lib/symfony/deprecation-contracts/function.php' => true,
     ];
 
     /**
      * Register the Moodle class autoloader.
      */
     public static function register_autoloader(): void {
+        if (is_file(dirname(__DIR__, 3) . '/vendor/autoload.php')) {
+            require_once(dirname(__DIR__, 3) . '/vendor/autoload.php');
+        }
         if (defined('COMPONENT_CLASSLOADER')) {
             spl_autoload_register(COMPONENT_CLASSLOADER);
         } else {
             spl_autoload_register([self::class, 'classloader']);
         }
 
+        // Attempt to load the Composer autoloader from the Moodle root.
+        // In composer scaffolded installations this is a shim which delegates to the parent project.
+        global $CFG;
+        if (!empty($CFG->root)) {
+            $composerautoload = "{$CFG->root}/vendor/autoload.php";
+            if (is_file($composerautoload)) {
+                require_once($composerautoload);
+            }
+        }
+
         // Load any composer-driven autoload files.
         // This is intended to mimic the behaviour of the standard Composer Autoloader.
-        foreach (static::$composerautoloadfiles as $file) {
+        foreach (static::$composerautoloadfiles as $file => $test) {
+            if (is_array($test)) {
+                if (array_filter($test, fn ($function): bool => function_exists($function))) {
+                    // Skip loading the library if the function is already loaded.
+                    continue;
+                }
+            }
+
             $path = dirname(__DIR__, 3) . '/' . $file;
             if (file_exists($path)) {
                 require_once($path);
@@ -517,6 +549,57 @@ class component {
     }
 
     /**
+     * Capture the initial component caches for PHPUnit.
+     */
+    public static function phpunit_init(): void {
+        if (!defined('PHPUNIT_TEST') || !PHPUNIT_TEST) {
+            throw new coding_exception('Component cache baseline can only be captured in PHPUnit.');
+        }
+
+        self::init();
+        self::$phpunitcachebaseline = self::get_phpunit_resettable_caches();
+    }
+
+    /**
+     * Restore the initial component caches after a PHPUnit test.
+     */
+    public static function phpunit_reset(): void {
+        if (!defined('PHPUNIT_TEST') || !PHPUNIT_TEST || self::$phpunitcachebaseline === null) {
+            self::reset();
+            return;
+        }
+
+        foreach (self::$phpunitcachebaseline as $property => $value) {
+            self::${$property} = $value;
+        }
+    }
+
+    /**
+     * Return the component caches cleared by a normal reset.
+     *
+     * @return array
+     */
+    private static function get_phpunit_resettable_caches(): array {
+        return [
+            'plugintypes' => self::$plugintypes,
+            'plugins' => self::$plugins,
+            'subsystems' => self::$subsystems,
+            'parents' => self::$parents,
+            'subplugins' => self::$subplugins,
+            'deprecatedplugins' => self::$deprecatedplugins,
+            'deletedplugins' => self::$deletedplugins,
+            'deprecatedplugintypes' => self::$deprecatedplugintypes,
+            'deletedplugintypes' => self::$deletedplugintypes,
+            'deprecatedsubplugins' => self::$deprecatedsubplugins,
+            'deletedsubplugins' => self::$deletedsubplugins,
+            'apis' => self::$apis,
+            'classmap' => self::$classmap,
+            'classmaprenames' => self::$classmaprenames,
+            'filemap' => self::$filemap,
+        ];
+    }
+
+    /**
      * Check whether the cache content in the supplied cache is valid.
      *
      * @param array $cache The content being loaded
@@ -526,7 +609,7 @@ class component {
         global $CFG;
 
         if (!isset($cache['version'])) {
-            // Something is very wrong.
+            error_log('Resetting core_component cache as version is missing.');
             return false;
         }
 
@@ -537,8 +620,7 @@ class component {
         }
 
         if ($cache['plugintypes']['mod'] !== "$CFG->dirroot/mod") {
-            // phpcs:ignore moodle.Commenting.InlineComment.NotCapital
-            // $CFG->dirroot was changed.
+            error_log('Resetting core_component cache as $CFG->dirroot was changed to ' . $CFG->dirroot . '.');
             return false;
         }
 
@@ -548,14 +630,13 @@ class component {
         // Always keep moodle_exception in place.
         $keyclasses = [
             \core\exception\moodle_exception::class,
-            \core\navigation\navbar::class,
-            \core\navigation\navigation_node::class,
+            \core\router\scope\util::class,
         ];
         foreach ($keyclasses as $classname) {
             if (!array_key_exists($classname, $cache['classmap'])) {
                 // The cache is missing some key classes. This is likely before the upgrade has run.
                 error_log(
-                    "The '{$classname}' class was not found in the component class cache. Resetting the classmap.",
+                    "Resetting core_component cache as '{$classname}' class was not found in the cache.",
                 );
                 return false;
             }
@@ -593,7 +674,6 @@ class component {
      * Create cache file content.
      *
      * @private this is intended for $CFG->alternative_component_cache only.
-     *
      * @return string
      */
     public static function get_cache_content() {
@@ -752,8 +832,11 @@ $cache = ' . var_export($cache, true) . ';
         foreach (['deprecatedplugintypes', 'deletedplugintypes'] as $key) {
             $illegaltypes = array_intersect(self::$supportsubplugins, array_keys($plugintypesmap[$key]));
             if (!empty($illegaltypes)) {
-                debugging("Deprecation of a plugin type which supports subplugins is not supported. These plugin types will ".
-                    "continue to be treated as active.", DEBUG_DEVELOPER);
+                debugging(
+                    "Deprecation of a plugin type which supports subplugins is not supported. "
+                        . "These plugin types will continue to be treated as active.",
+                    DEBUG_DEVELOPER
+                );
                 foreach ($illegaltypes as $plugintype) {
                     $plugintypesmap['plugintypes'][$plugintype] = $plugintypesmap[$key][$plugintype];
                     unset($plugintypesmap[$key][$plugintype]);
@@ -782,8 +865,11 @@ $cache = ' . var_export($cache, true) . ';
                     'deletedplugintypes' => $allsubtypes['deletedplugintypes'] ?? [],
                 ];
 
-                if (!$subplugintypesdata['plugintypes'] && !$subplugintypesdata['deprecatedplugintypes']
-                        && !$subplugintypesdata['deletedplugintypes']) {
+                if (
+                    !$subplugintypesdata['plugintypes']
+                    && !$subplugintypesdata['deprecatedplugintypes']
+                    && !$subplugintypesdata['deletedplugintypes']
+                ) {
                     continue;
                 }
                 $subplugintypesmap['plugintypes'][$type . '_' . $plugin] = [];
@@ -792,9 +878,11 @@ $cache = ' . var_export($cache, true) . ';
 
                 foreach ($subplugintypesdata as $key => $subplugintypes) {
                     foreach ($subplugintypes as $subtype => $subdir) {
-                        if (isset($plugintypesmap['plugintypes'][$subtype])
-                                || isset($plugintypesmap['deprecatedplugintypes'][$subtype])
-                                || isset($plugintypesmap['deletedplugintypes'][$subtype])) {
+                        if (
+                            isset($plugintypesmap['plugintypes'][$subtype])
+                            || isset($plugintypesmap['deprecatedplugintypes'][$subtype])
+                            || isset($plugintypesmap['deletedplugintypes'][$subtype])
+                        ) {
                             error_log("Invalid subtype '$subtype', duplicate detected.");
                             continue;
                         }
@@ -820,8 +908,11 @@ $cache = ' . var_export($cache, true) . ';
                     'deprecatedplugintypes' => $allsubtypes['deprecatedplugintypes'] ?? [],
                     'deletedplugintypes' => $allsubtypes['deletedplugintypes'] ?? [],
                 ];
-                if (!$subplugintypesdata['plugintypes'] && !$subplugintypesdata['deprecatedplugintypes']
-                        && !$subplugintypesdata['deletedplugintypes']) {
+                if (
+                    !$subplugintypesdata['plugintypes']
+                    && !$subplugintypesdata['deprecatedplugintypes']
+                    && !$subplugintypesdata['deletedplugintypes']
+                ) {
                     continue;
                 }
                 $subplugintypesmap['plugintypes'][$type . '_' . $plugin] = [];
@@ -830,9 +921,11 @@ $cache = ' . var_export($cache, true) . ';
 
                 foreach ($subplugintypesdata as $key => $subplugintypes) {
                     foreach ($subplugintypes as $subtype => $subdir) {
-                        if (isset($plugintypesmap['plugintypes'][$subtype])
-                                || isset($plugintypesmap['deprecatedplugintypes'][$subtype])
-                                || isset($plugintypesmap['deletedplugintypes'][$subtype])) {
+                        if (
+                            isset($plugintypesmap['plugintypes'][$subtype])
+                            || isset($plugintypesmap['deprecatedplugintypes'][$subtype])
+                            || isset($plugintypesmap['deletedplugintypes'][$subtype])
+                        ) {
                             error_log("Invalid subtype '$subtype', duplicate detected.");
                             continue;
                         }
@@ -1416,7 +1509,6 @@ $cache = ' . var_export($cache, true) . ';
      * and $namespace is empty.
      */
     public static function get_component_classes_in_namespace($component = null, $namespace = '') {
-
         $classes = [];
         self::init();
 
@@ -1445,6 +1537,27 @@ $cache = ' . var_export($cache, true) . ';
         }
 
         return $classes;
+    }
+
+    /**
+     * Returns all classes across all components matching the provided namespace.
+     *
+     * @param string $namespace Namespace from the component name.
+     * @return string[] The full class names matching the namespace.
+     */
+    public static function get_classes_matching_namespace(string $namespace): array {
+        $classes = [];
+        foreach (self::get_component_names(true) as $component) {
+            $classes = array_merge(
+                $classes,
+                self::get_component_classes_in_namespace(
+                    component: $component,
+                    namespace: $namespace,
+                ),
+            );
+        }
+
+        return array_keys($classes);
     }
 
     /**
@@ -1491,6 +1604,9 @@ $cache = ' . var_export($cache, true) . ';
      * @return bool if this string is a valid plugin name.
      */
     public static function is_valid_plugin_name($plugintype, $pluginname) {
+        if ($pluginname === null) {
+            return false;
+        }
         if ($plugintype === 'mod') {
             // Modules must not have the same name as core subsystems.
             if (!isset(self::$subsystems)) {
@@ -1502,9 +1618,20 @@ $cache = ' . var_export($cache, true) . ';
             }
             // Modules MUST NOT have any underscores,
             // component normalisation would break very badly otherwise!
-            return !is_null($pluginname) && (bool) preg_match('/^[a-z][a-z0-9]*$/', $pluginname);
+            return (bool) preg_match('/^[a-z][a-z0-9]*$/', $pluginname);
+        } else if ($plugintype === 'qtype' && $pluginname === 'random') {
+            // Special case, qtype_random no longer exists, and we must never have a plugin with that name due to special handling
+            // in the backup/restore subsystem.
+            if (function_exists('debugging')) {
+                \debugging(
+                    'qtype_random was removed from core, and random questions now use question set references. '
+                        . 'You must not use the name qtype_random for another plugin, as the questions will not work correctly.',
+                    DEBUG_DEVELOPER,
+                );
+            }
+            return false;
         } else {
-            return !is_null($pluginname) && (bool) preg_match('/^[a-z](?:[a-z0-9_](?!__))*[a-z0-9]+$/', $pluginname);
+            return (bool) preg_match('/^[a-z](?:[a-z0-9_](?!__))*[a-z0-9]+$/', $pluginname);
         }
     }
 
@@ -2074,7 +2201,7 @@ $cache = ' . var_export($cache, true) . ';
             return rtrim($root, '/');
         }
 
-        return rtrim($root, '/') . '/' . ltrim($path, '/');
+        return rtrim($root, '/') . DIRECTORY_SEPARATOR . ltrim($path, '/');
     }
 }
 

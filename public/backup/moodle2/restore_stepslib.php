@@ -27,6 +27,9 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+use core_question\local\bank\question_version_status;
+use core_question\versions;
+
 /**
  * delete old directories and conditionally create backup_temp_ids table
  */
@@ -77,6 +80,14 @@ class restore_drop_and_clean_temp_stuff extends restore_execution_step {
  * Restore calculated grade items, grade categories etc
  */
 class restore_gradebook_structure_step extends restore_structure_step {
+
+    /**
+     * The first Moodle version on this branch containing the MDL-88407 fix.
+     *
+     * As the fix did not include a version bump on any branch, this is the exact weekly version the
+     * fix first shipped in.
+     */
+    const PENALTY_CALCULATION_BUG_VERSION = 2026070800.00;
 
     /**
      * To conditionally decide if this step must be executed
@@ -522,6 +533,18 @@ class restore_gradebook_structure_step extends restore_structure_step {
                 && ($restoretask->backup_version_compare(20160518, '<') || $restoretask->backup_release_compare('2.9', '<='))) {
             require_once($CFG->libdir . '/db/upgradelib.php');
             upgrade_course_letter_boundary($this->get_courseid());
+        }
+        // Penalised grades may have had a grade item's multiplier/offset applied twice between the
+        // introduction of grade penalties (20250318) and the MDL-88407 fix. As the fix did not include
+        // a version bump, compare the backup's exact moodle_version against the weekly version in which
+        // the fix first shipped on this branch.
+        if (
+            !$gradebookcalculationsfreeze
+            && $restoretask->backup_version_compare(20250318, '>=')
+            && $restoretask->get_info()->moodle_version < self::PENALTY_CALCULATION_BUG_VERSION
+        ) {
+            require_once($CFG->libdir . '/db/upgradelib.php');
+            upgrade_penalty_calculation_freeze($this->get_courseid());
         }
 
     }
@@ -1044,6 +1067,17 @@ class restore_load_included_files extends restore_structure_step {
 
         $data = (object)$data; // handy
 
+        // Reject invalid contenthash values early to prevent path traversal.
+        if (!empty($data->contenthash) && !preg_match('/^[a-f0-9]{40}$/', $data->contenthash)) {
+            $filename = isset($data->filename) ? $data->filename : '';
+            $this->log(
+                'Skipping file with invalid contenthash during restore: ' . $filename,
+                backup::LOG_WARNING
+            );
+
+            return;
+        }
+
         // load it if needed:
         //   - it it is one of the annotated inforef files (course/section/activity/block)
         //   - it is one "user", "group", "grouping", "grade", "question" or "qtype_xxxx" component file (that aren't sent to inforef ever)
@@ -1500,8 +1534,8 @@ class restore_outcomes_structure_step extends restore_structure_step {
             // Remap the user
             $userid = $this->get_mappingid('user', $data->usermodified);
             $data->usermodified = $userid ? $userid : $this->task->get_userid();
-            // Remap the scale
-            $data->scaleid = $this->get_mappingid('scale', $data->scaleid);
+            // Remap the scale ID for scaled outcomes; preserve null for scaleless outcomes.
+            $data->scaleid = !empty($data->scaleid) ? $this->get_mappingid('scale', $data->scaleid) : null;
             // Remap the course if course outcome
             $data->courseid = $data->courseid ? $this->get_courseid() : null;
             // If global outcome (course=null), check the user has perms to create it
@@ -1679,9 +1713,12 @@ class restore_section_structure_step extends restore_structure_step {
                 $section->summaryformat = $data->summaryformat;
                 $restorefiles = true;
             }
-
-            // Don't update availability (I didn't see a useful way to define
-            // whether existing or new one should take precedence).
+            if (!$data->visible) {
+                $section->visible = $data->visible;
+            }
+            if (!empty($CFG->enableavailability) && empty($secrec->availability)) {
+                $section->availability = isset($data->availabilityjson) ? $data->availabilityjson : null;
+            }
 
             $DB->update_record('course_sections', $section);
             $newitemid = $secrec->id;
@@ -1912,6 +1949,35 @@ class restore_course_structure_step extends restore_structure_step {
      */
     protected $legacyallowedmodules = array();
 
+    /** @var array|null Fields provided in the CSV that should not be overwritten from the template course. */
+    protected $skiptemplatefields = [];
+
+    /**
+     * Step constructor.
+     * @param string $name Step's name.
+     * @param string $filename Step's file name.
+     * @param restore_task|null $task Restore task.
+     * @param ?array $skiptemplatefields Course fields provided in the CSV that should not be overwritten by the template course.
+     * @throws restore_step_exception
+     */
+    public function __construct($name, $filename, $task = null, $skiptemplatefields = []) {
+        parent::__construct($name, $filename, $task);
+        $this->skiptemplatefields = $skiptemplatefields;
+    }
+
+    /**
+     * Check whether the template course field should be restored.
+     *
+     * Fields explicitly provided in the CSV should not be overwritten by values
+     * from the template course.
+     *
+     * @param string $field the course field name to check.
+     * @return bool
+     */
+    protected function should_restore_template_field(string $field): bool {
+        return !in_array($field, $this->skiptemplatefields ?? []);
+    }
+
     protected function define_structure() {
 
         $paths = [];
@@ -1919,31 +1985,38 @@ class restore_course_structure_step extends restore_structure_step {
         $course = new restore_path_element('course', '/course');
         $paths[] = $course;
         $paths[] = new restore_path_element('category', '/course/category');
-        $paths[] = new restore_path_element('tag', '/course/tags/tag');
-        $paths[] = new restore_path_element('course_format_option', '/course/courseformatoptions/courseformatoption');
+        if ($this->should_restore_template_field('tags')) {
+            $paths[] = new restore_path_element('tag', '/course/tags/tag');
+        }
+        if ($this->should_restore_template_field('format')) {
+            $paths[] = new restore_path_element('course_format_option', '/course/courseformatoptions/courseformatoption');
+        }
         $paths[] = new restore_path_element('allowed_module', '/course/allowed_modules/module');
 
         // Custom fields.
         if ($this->get_setting_value('customfield')) {
             $paths[] = new restore_path_element('customfield', '/course/customfields/customfield');
         }
+        if ($this->should_restore_template_field('format')) {
+            // Apply for 'format' plugins optional paths at course level.
+            $this->add_plugin_structure('format', $course);
+        }
 
-        // Apply for 'format' plugins optional paths at course level
-        $this->add_plugin_structure('format', $course);
+        if ($this->should_restore_template_field('theme')) {
+            // Apply for 'theme' plugins optional paths at course level.
+            $this->add_plugin_structure('theme', $course);
+        }
 
-        // Apply for 'theme' plugins optional paths at course level
-        $this->add_plugin_structure('theme', $course);
-
-        // Apply for 'report' plugins optional paths at course level
+        // Apply for 'report' plugins optional paths at course level.
         $this->add_plugin_structure('report', $course);
 
-        // Apply for 'course report' plugins optional paths at course level
+        // Apply for 'course report' plugins optional paths at course level.
         $this->add_plugin_structure('coursereport', $course);
 
-        // Apply for plagiarism plugins optional paths at course level
+        // Apply for plagiarism plugins optional paths at course level.
         $this->add_plugin_structure('plagiarism', $course);
 
-        // Apply for local plugins optional paths at course level
+        // Apply for local plugins optional paths at course level.
         $this->add_plugin_structure('local', $course);
 
         // Apply for admin tool plugins optional paths at course level.
@@ -2071,7 +2144,33 @@ class restore_course_structure_step extends restore_structure_step {
             $data->activitytype = 'scorm';
         }
 
-        // Course record ready, update it
+        // Remove fields explicitly provided via CSV upload so template values do not overwrite them.
+        foreach ($this->skiptemplatefields ?? [] as $field) {
+            // Keep the CSV-provided format instead of the template format.
+            // The format cannot be unset because it is required by the restore process.
+            if ($field == 'format') {
+                $data->format = $DB->get_field('course', 'format', ['id' => $this->get_courseid()]);
+
+                // Activity type only applies to the single activity format.
+                if ($data->format != 'singleactivity') {
+                    unset($data->activitytype);
+                }
+
+                continue;
+            }
+
+            if (!isset($data->{$field})) {
+                continue;
+            }
+
+            // Some fields have dependent properties that must be removed alongside them.
+            if ($field == 'summary' && isset($data->summaryformat)) {
+                unset($data->summaryformat);
+            }
+
+            unset($data->{$field});
+        }
+        // Course record ready, update it.
         $DB->update_record('course', $data);
 
         // Apply any course format options that may be saved against the course
@@ -2149,7 +2248,9 @@ class restore_course_structure_step extends restore_structure_step {
         global $DB;
 
         // Add course related files, without itemid to match
-        $this->add_related_files('course', 'summary', null);
+        if ($this->should_restore_template_field('summary')) {
+            $this->add_related_files('course', 'summary', null);
+        }
         $this->add_related_files('course', 'overviewfiles', null);
 
         // Deal with legacy allowed modules.
@@ -4084,6 +4185,7 @@ class restore_activity_grades_structure_step extends restore_structure_step {
             $paths[] = new restore_path_element('grade_grade',
                            '/activity_gradebook/grade_items/grade_item/grade_grades/grade_grade');
         }
+        $paths[] = new restore_path_element('outcome_module', '/activity_gradebook/outcomes_modules/outcome_module');
         return $paths;
     }
 
@@ -4181,6 +4283,27 @@ class restore_activity_grades_structure_step extends restore_structure_step {
         } else {
             debugging("Mapped user id not found for user id '{$olduserid}', grade item id '{$data->itemid}'");
         }
+    }
+
+    /**
+     * Restores the outcome association for this activity.
+     *
+     * @param array $data
+     */
+    protected function process_outcome_module(array $data): void {
+        $data = (object)$data;
+
+        $outcomeid = $this->get_mappingid('outcome', $data->outcomeid);
+        if (!$outcomeid) {
+            return;
+        }
+
+        $outcome = grade_outcome::fetch(['id' => $outcomeid]);
+        if (!$outcome) {
+            return;
+        }
+
+        $outcome->add_outcome_to_module($this->get_courseid(), $this->task->get_moduleid());
     }
 
     /**
@@ -5219,13 +5342,26 @@ class restore_create_categories_and_questions extends restore_structure_step {
         // Check if this is a pre 4.0 backup, then there will not be a question bank entry
         // or question version in the file. So, we need to set up that data ready to be used below.
         $restoretask = $this->get_task();
-        if ($restoretask->backup_release_compare('4.0', '<') || $restoretask->backup_version_compare(20220202, '<')) {
+        $before40 = $restoretask->backup_release_compare('4.0', '<') || $restoretask->backup_version_compare(20220202, '<');
+        if ($before40) {
             // Get the mapped category (cannot use get_new_parentid() because not
             // all the categories have been created, so it is not always available
             // Instead we get the mapping for the question->parentitemid because
             // we have loaded qcatids there for all parsed questions.
             $data->category = $this->get_mappingid('question_category', $questionmapping->parentitemid);
             $this->process_question_legacy_data($data);
+            if ($data->qtype === 'random') {
+                // Random questions do not exist anymore. Store the data in a temporary record so it can be converted to a set
+                // reference by the activity that uses it.
+                restore_dbops::set_backup_ids_record(
+                    $this->get_restoreid(),
+                    'qtype_random_data',
+                    $data->id,
+                    $questionmapping->id,
+                    info: $data,
+                );
+                return;
+            }
         }
 
         // In the past, there were some very sloppy values of penalty. Fix them.
@@ -5268,28 +5404,46 @@ class restore_create_categories_and_questions extends restore_structure_step {
             // Now we know we are inserting a question, we may need to insert the questionbankentry.
             if (empty($this->latestqbe->newid)) {
                 $this->latestqbe->oldid = $this->latestqbe->id;
+                $targetcategoryid = $this->get_new_parentid('question_category');
+                $qbeexistsintargetcategory = !$before40 && $DB->record_exists('question_bank_entries', [
+                    'id' => $this->latestqbe->id,
+                    'questioncategoryid' => $targetcategoryid,
+                ]);
 
-                $this->latestqbe->questioncategoryid = $this->get_new_parentid('question_category');
-                $userid = $this->get_mappingid('user', $this->latestqbe->ownerid);
-                if ($userid) {
-                    $this->latestqbe->ownerid = $userid;
+                if ($this->task->is_samesite() && $targetcategoryid && $qbeexistsintargetcategory) {
+                    $this->latestqbe->newid = $this->latestqbe->id;
                 } else {
-                    if (!$this->task->is_samesite()) {
-                        $this->latestqbe->ownerid = $this->task->get_userid();
+                    $this->latestqbe->questioncategoryid = $targetcategoryid;
+                    $userid = $this->get_mappingid('user', $this->latestqbe->ownerid);
+                    if ($userid) {
+                        $this->latestqbe->ownerid = $userid;
+                    } else {
+                        if (!$this->task->is_samesite()) {
+                            $this->latestqbe->ownerid = $this->task->get_userid();
+                        }
                     }
-                }
 
-                // The idnumber if it exists also needs to be unique within a category or reset it to null.
-                if (!empty($this->latestqbe->idnumber) && $DB->record_exists('question_bank_entries',
-                        ['idnumber' => $this->latestqbe->idnumber, 'questioncategoryid' => $this->latestqbe->questioncategoryid])) {
-                    unset($this->latestqbe->idnumber);
-                }
+                    // The idnumber if it exists also needs to be unique within a category or reset it to null.
+                    $idnumberconditions = [
+                        'idnumber' => $this->latestqbe->idnumber,
+                        'questioncategoryid' => $this->latestqbe->questioncategoryid,
+                    ];
 
-                $this->latestqbe->newid = $DB->insert_record('question_bank_entries', $this->latestqbe);
+                    if (!empty($this->latestqbe->idnumber) && $DB->record_exists('question_bank_entries', $idnumberconditions)) {
+                        unset($this->latestqbe->idnumber);
+                    }
+
+                    $this->latestqbe->newid = $DB->insert_record('question_bank_entries', $this->latestqbe);
+                }
                 $this->set_mapping('question_bank_entry', $this->latestqbe->oldid, $this->latestqbe->newid);
             }
 
             // Now store the question.
+            if ($data->qtype === 'random') {
+                throw new \core\exception\coding_exception(
+                    'You cannot restore a question with qtype "random". It must be converted to a set reference instead.',
+                );
+            }
             $newitemid = $DB->insert_record('question', $data);
             $this->set_mapping('question', $oldid, $newitemid);
             // Also annotate them as question_created, we need
@@ -5301,9 +5455,55 @@ class restore_create_categories_and_questions extends restore_structure_step {
             $oldqvid = $this->latestversion->id;
             $this->latestversion->questionbankentryid = $this->latestqbe->newid;
             $this->latestversion->questionid = $newitemid;
+            // In case the backed up version was deleted and a new one created in its place, increase the version numbers of
+            // conflicting versions to make room for this one.
+            $transaction = $DB->start_delegated_transaction();
+            if (
+                $DB->record_exists(
+                    'question_versions',
+                    [
+                        'questionbankentryid' => $this->latestversion->questionbankentryid,
+                        'version' => $this->latestversion->version,
+                    ],
+                )
+            ) {
+                // We'll update each higher version and any references one-at-a-time, starting with the highest, to avoid
+                // creating a duplicate questionbankentryid-version combination in question_versions.
+                $moveversions = $DB->get_records_select(
+                    'question_versions',
+                    'questionbankentryid = :questionbankentryid AND version >= :oldversion',
+                    [
+                        'questionbankentryid' => $this->latestversion->questionbankentryid,
+                        'oldversion' => $this->latestversion->version,
+                    ],
+                    'version DESC',
+                );
+                foreach ($moveversions as $moveversion) {
+                    $DB->set_field(
+                        'question_versions',
+                        'version',
+                        $moveversion->version + 1,
+                        [
+                            'questionbankentryid' => $moveversion->questionbankentryid,
+                            'version' => $moveversion->version,
+                        ]
+                    );
+                    $DB->set_field(
+                        'question_references',
+                        'version',
+                        $moveversion->version + 1,
+                        [
+                            'questionbankentryid' => $moveversion->questionbankentryid,
+                            'version' => $moveversion->version,
+                        ]
+                    );
+                }
+                // Ensure the nextversion value has been initialised, and increment it to account for the additional version.
+                versions::get_next_version($this->latestversion->questionbankentryid);
+            }
             $newqvid = $DB->insert_record('question_versions', $this->latestversion);
             $this->set_mapping('question_versions', $oldqvid, $newqvid);
-
+            $transaction->allow_commit();
         } else {
             // By performing this set_mapping() we make get_old/new_parentid() to work for all the
             // children elements of the 'question' one (so qtype plugins will know the question they belong to).
@@ -5311,6 +5511,18 @@ class restore_create_categories_and_questions extends restore_structure_step {
 
             // Also create the question_bank_entry and version mappings, if required.
             $newquestionversion = $DB->get_record('question_versions', ['questionid' => $questionmapping->newitemid]);
+            // Restore the version to ready state if it has been hidden.
+            if (
+                $newquestionversion->status == question_version_status::QUESTION_STATUS_HIDDEN
+                && $this->latestversion->status == question_version_status::QUESTION_STATUS_READY
+            ) {
+                $DB->set_field(
+                    'question_versions',
+                    'status',
+                    question_version_status::QUESTION_STATUS_READY,
+                    ['questionid' => $questionmapping->newitemid],
+                );
+            }
             $this->set_mapping('question_versions', $this->latestversion->id, $newquestionversion->id);
             if (empty($this->latestqbe->newid)) {
                 $this->latestqbe->oldid = $this->latestqbe->id;
@@ -5402,12 +5614,18 @@ class restore_create_categories_and_questions extends restore_structure_step {
             }
             $tagcontextid = $this->cachedcategory->contextid;
             // Add the tag to the question.
-            core_tag_tag::add_item_tag('core_question',
+            $taginstanceid = core_tag_tag::add_item_tag(
+                'core_question',
                 'question',
                 $newquestion,
                 context::instance_by_id($tagcontextid),
-                $tagname
+                $tagname,
             );
+            $tagid = $DB->get_field('tag_instance', 'tagid', ['id' => $taginstanceid]);
+            if ($tagid != $data->id) {
+                // The tag didn't exist already, map the new ID.
+                $this->set_mapping('tag', $data->id, $tagid);
+            }
         }
     }
 
@@ -5485,7 +5703,11 @@ class restore_move_module_questions_categories extends restore_execution_step {
                 // but if that context still exists on the site and the user has access then point question references
                 // to the originals.
                 $originalcontext = context::instance_by_id($contextid, IGNORE_MISSING);
-                if ($originalcontext && has_capability('mod/qbank:view', $originalcontext)) {
+                if (
+                    $this->task->is_samesite()
+                    && $originalcontext
+                    && has_capability('mod/qbank:view', $originalcontext)
+                ) {
                     $originalquestions = get_questions_category(question_get_top_category($contextid), false);
                     $targetcoursecontext = context_course::instance($this->get_courseid());
                     foreach ($originalquestions as $originalquestion) {
@@ -5608,13 +5830,19 @@ class restore_move_module_questions_categories extends restore_execution_step {
                 // We need to check all the question_set_references belonging to this context_module.
                 $references = $DB->get_records('question_set_references', ['usingcontextid' => $newcontext->newitemid]);
                 foreach ($references as $reference) {
-                    $filtercondition = json_decode($reference->filtercondition);
-                    if (!empty($filtercondition->questioncategoryid) &&
-                            in_array($filtercondition->questioncategoryid, $categoryids)) {
-                        // This is one of ours, update the questionscontextid.
-                        $DB->set_field('question_set_references',
-                            'questionscontextid', $newcontext->newitemid,
-                            ['id' => $reference->id]);
+                    $filtercondition = json_decode($reference->filtercondition, true);
+                    if (!array_key_exists('filter', $filtercondition)) {
+                        $filtercondition = \core_question\question_reference_manager::convert_legacy_set_reference_filter_condition(
+                            $filtercondition,
+                        );
+                    }
+                    $questioncategoryid = $filtercondition['filter']['category']['values'][0];
+                    if (in_array($questioncategoryid, $categoryids)) {
+                        // This is one of ours, update the questionscontextid and filtercondition fields.
+                        $reference->questionscontextid = $newcontext->newitemid;
+                        $filtercondition['cat'] = "{$questioncategoryid},{$newcontext->newitemid}";
+                        $reference->filtercondition = json_encode($filtercondition);
+                        $DB->update_record('question_set_references', $reference);
                     }
                 }
             }
@@ -5629,20 +5857,20 @@ class restore_move_module_questions_categories extends restore_execution_step {
                 );
             }
         }
-        // Remove any remaining course-level question categories from the restored course.
+        // Remove any remaining course-level question categories and their questions from the restored course.
         $coursecatsql = "
-            SELECT qc.id AS categoryid
+            SELECT qc.id AS id, qc.contextid AS contextid
               FROM {question_categories} qc
               JOIN {context} c ON c.id = qc.contextid
              WHERE c.contextlevel = :courselevel AND c.instanceid = :courseid
         ";
-        $DB->delete_records_subquery(
-            'question_categories',
-            'id',
-            'categoryid',
+        $categories = $DB->get_records_sql(
             $coursecatsql,
-            ['courselevel' => context_course::LEVEL, 'courseid' => $this->task->get_courseid()]
+            ['courselevel' => context_course::LEVEL, 'courseid' => $this->task->get_courseid()],
         );
+        foreach ($categories as $category) {
+            question_category_delete_safe($category);
+        }
     }
 }
 
@@ -6421,49 +6649,46 @@ trait restore_question_set_reference_data_trait {
     public function process_question_set_reference($data) {
         global $DB;
         $data = (object) $data;
-        $owncontext = $data->usingcontextid == $data->questionscontextid;
         $data->usingcontextid = $this->get_mappingid('context', $data->usingcontextid);
         $data->itemid = $this->get_new_parentid('quiz_question_instance');
+
+        $originalbankinbackup = (bool) restore_dbops::get_backup_ids_record(
+            $this->get_restoreid(),
+            'questionbank',
+            $data->questionscontextid,
+        );
+
+        if ($context = $this->get_mappingid('context', $data->questionscontextid)) {
+            $data->questionscontextid = $context;
+        } else {
+            $this->log(
+                "question_set_reference with old id {$data->id} referenced question context "
+                . "{$data->questionscontextid} which was not included in the backup. Therefore, this has been "
+                . "restored with the old questionscontextid.",
+                backup::LOG_WARNING,
+            );
+        }
+
         $filtercondition = json_decode($data->filtercondition, true);
 
         if (!isset($filtercondition['filter'])) {
             // Pre-4.3, convert the old filtercondition format to the new format.
+            // Don't map tags to new IDs, the plugin will do that below.
             $filtercondition = \core_question\question_reference_manager::convert_legacy_set_reference_filter_condition(
-                    $filtercondition);
+                $filtercondition,
+                false,
+            );
         }
 
-        // Map category id used for category filter condition and corresponding context id.
-        $oldcategoryid = $filtercondition['filter']['category']['values'][0];
-        // Decide if we're going to refer back to the original category, or to the new category.
-        // Are we restoring to a different site?
-        // Has the original context or category been deleted?
-        // Did the old category belong to the same context as the original set reference?
-        // Are we allowed to use its questions?
-        $questionscontext = context::instance_by_id($data->questionscontextid, IGNORE_MISSING);
-        if (
-            !$this->get_task()->is_samesite()
-            || !$questionscontext
-            || !$DB->record_exists('question_categories', ['id' => $oldcategoryid])
-            || $owncontext
-            || !has_capability('moodle/question:useall', $questionscontext)
-        ) {
-            $newcategoryid = $this->get_mappingid('question_category', $oldcategoryid);
-            $filtercondition['filter']['category']['values'][0] = $newcategoryid;
+        $qbankfeatureclasses = \core\component::get_plugin_list_with_class('qbank', 'plugin_feature');
 
-            if ($context = $this->get_mappingid('context', $data->questionscontextid)) {
-                $data->questionscontextid = $context;
-            } else {
-                $this->log('question_set_reference with old id ' . $data->id .
-                    ' referenced question context ' . $data->questionscontextid .
-                    ' which was not included in the backup. Therefore, this has been ' .
-                    ' restored with the old questionscontextid.', backup::LOG_WARNING);
+        foreach ($qbankfeatureclasses as $qbankfeatureclass) {
+            $qbankfeature = new $qbankfeatureclass();
+            $filters = $qbankfeature->get_question_filters();
+            foreach ($filters as $filter) {
+                $filtercondition = $filter->restore_filtercondition($filtercondition, $data, $this, $originalbankinbackup);
             }
         }
-
-        $filtercondition['cat'] = implode(',', [
-            $filtercondition['filter']['category']['values'][0],
-            $data->questionscontextid,
-        ]);
 
         $data->filtercondition = json_encode($filtercondition);
 

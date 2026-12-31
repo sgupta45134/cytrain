@@ -57,33 +57,11 @@ class framework extends base {
     }
 
     /**
-     * Initialise the entity
-     *
-     * @return base
-     */
-    public function initialise(): base {
-        $columns = $this->get_all_columns();
-        foreach ($columns as $column) {
-            $this->add_column($column);
-        }
-
-        // All the filters defined by the entity can also be used as conditions.
-        $filters = $this->get_all_filters();
-        foreach ($filters as $filter) {
-            $this
-                ->add_filter($filter)
-                ->add_condition($filter);
-        }
-
-        return $this;
-    }
-
-    /**
      * Returns list of all available columns
      *
      * @return column[]
      */
-    protected function get_all_columns(): array {
+    protected function get_available_columns(): array {
         $frameworkalias = $this->get_table_alias('competency_framework');
         $contextalias = $this->get_table_alias('context');
 
@@ -93,9 +71,7 @@ class framework extends base {
             new lang_string('name'),
             $this->get_entity_name(),
         ))
-            ->add_joins($this->get_joins())
-            ->add_field("{$frameworkalias}.shortname")
-            ->set_is_sortable(true);
+            ->add_field("{$frameworkalias}.shortname");
 
         // Description.
         $columns[] = (new column(
@@ -103,12 +79,10 @@ class framework extends base {
             new lang_string('description'),
             $this->get_entity_name(),
         ))
-            ->add_joins($this->get_joins())
             ->add_join($this->get_context_join())
             ->set_type(column::TYPE_LONGTEXT)
             ->add_fields("{$frameworkalias}.description, {$frameworkalias}.descriptionformat")
             ->add_fields(context_helper::get_preload_record_columns_sql($contextalias))
-            ->set_is_sortable(true)
             ->add_callback(static function(?string $description, stdClass $framework): string {
                 if ($description === null || $framework->ctxid === null) {
                     return '';
@@ -126,9 +100,7 @@ class framework extends base {
             new lang_string('idnumber'),
             $this->get_entity_name(),
         ))
-            ->add_joins($this->get_joins())
-            ->add_field("{$frameworkalias}.idnumber")
-            ->set_is_sortable(true);
+            ->add_field("{$frameworkalias}.idnumber");
 
         // Scale.
         $columns[] = (new column(
@@ -136,8 +108,8 @@ class framework extends base {
             new lang_string('scale'),
             $this->get_entity_name(),
         ))
-            ->add_joins($this->get_joins())
             ->add_field("{$frameworkalias}.scaleid")
+            ->set_is_sortable(false)
             ->add_callback(static function(?string $scaleid): string {
                 $scales = get_scales_menu();
                 return (string) ($scales[(int) $scaleid] ?? $scaleid);
@@ -149,10 +121,8 @@ class framework extends base {
             new lang_string('visible'),
             $this->get_entity_name(),
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_BOOLEAN)
             ->add_field("{$frameworkalias}.visible")
-            ->set_is_sortable(true)
             ->add_callback([format::class, 'boolean_as_text']);
 
         // Time created.
@@ -161,10 +131,8 @@ class framework extends base {
             new lang_string('timecreated', 'core_reportbuilder'),
             $this->get_entity_name(),
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_TIMESTAMP)
             ->add_field("{$frameworkalias}.timecreated")
-            ->set_is_sortable(true)
             ->add_callback([format::class, 'userdate']);
 
         // Time modified.
@@ -173,10 +141,8 @@ class framework extends base {
             new lang_string('timemodified', 'core_reportbuilder'),
             $this->get_entity_name(),
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_TIMESTAMP)
             ->add_field("{$frameworkalias}.timemodified")
-            ->set_is_sortable(true)
             ->add_callback([format::class, 'userdate']);
 
         return $columns;
@@ -187,7 +153,7 @@ class framework extends base {
      *
      * @return filter[]
      */
-    protected function get_all_filters(): array {
+    protected function get_available_filters(): array {
         $frameworkalias = $this->get_table_alias('competency_framework');
 
         // Name.
@@ -197,8 +163,7 @@ class framework extends base {
             new lang_string('name'),
             $this->get_entity_name(),
             "{$frameworkalias}.shortname",
-        ))
-            ->add_joins($this->get_joins());
+        ));
 
         // ID number.
         $filters[] = (new filter(
@@ -207,8 +172,7 @@ class framework extends base {
             new lang_string('idnumber'),
             $this->get_entity_name(),
             "{$frameworkalias}.idnumber",
-        ))
-            ->add_joins($this->get_joins());
+        ));
 
         // Scale.
         $filters[] = (new filter(
@@ -218,7 +182,6 @@ class framework extends base {
             $this->get_entity_name(),
             "{$frameworkalias}.scaleid",
         ))
-            ->add_joins($this->get_joins())
             ->set_options_callback('get_scales_menu');
 
         // Visible.
@@ -228,8 +191,7 @@ class framework extends base {
             new lang_string('visible'),
             $this->get_entity_name(),
             "{$frameworkalias}.visible",
-        ))
-            ->add_joins($this->get_joins());
+        ));
 
         // Time created.
         $filters[] = (new filter(
@@ -238,8 +200,7 @@ class framework extends base {
             new lang_string('timecreated', 'core_reportbuilder'),
             $this->get_entity_name(),
             "{$frameworkalias}.timecreated",
-        ))
-            ->add_joins($this->get_joins());
+        ));
 
         // Time modified.
         $filters[] = (new filter(
@@ -248,8 +209,7 @@ class framework extends base {
             new lang_string('timemodified', 'core_reportbuilder'),
             $this->get_entity_name(),
             "{$frameworkalias}.timemodified",
-        ))
-            ->add_joins($this->get_joins());
+        ));
 
         return $filters;
     }

@@ -132,6 +132,8 @@ define('BACKPACK_MOVE_DOWN', 1);
 class_alias('\core_badges\badge', 'badge');
 
 use core_badges\png_metadata_handler;
+use core_badges\local\backpack\helper;
+use core_badges\local\backpack\ob_factory;
 
 /**
  * Sends notifications to users about awarded badges.
@@ -158,12 +160,11 @@ function badges_notify_badge_award(badge $badge, $userid, $issued, $filepathhash
     $issuedlink = html_writer::link($badgeurl, $badge->name);
     $userto = $DB->get_record('user', array('id' => $userid), '*', MUST_EXIST);
 
+    // Parameters to use for the event subject/message template.
     $params = new stdClass();
     $params->badgename = $badge->name;
     $params->username = fullname($userto);
     $params->badgelink = $issuedlink;
-    $message = badge_message_from_template($badge->message, $params);
-    $plaintext = html_to_text($message);
 
     // Notify recipient.
     $eventdata = new \core\message\message();
@@ -175,10 +176,11 @@ function badges_notify_badge_award(badge $badge, $userid, $issued, $filepathhash
     $eventdata->notification      = 1;
     $eventdata->contexturl        = $badgeurl;
     $eventdata->contexturlname    = $badge->name;
-    $eventdata->subject           = $badge->messagesubject;
-    $eventdata->fullmessage       = $plaintext;
+    $eventdata->subject           = badge_message_from_template($badge->messagesubject, $params, $userto);
+    $eventdata->fullmessagehtml   = badge_message_from_template($badge->message, $params, $userto);
+    $eventdata->fullmessage       = html_to_text($eventdata->fullmessagehtml);
     $eventdata->fullmessageformat = FORMAT_HTML;
-    $eventdata->fullmessagehtml   = $message;
+
     $eventdata->smallmessage      = '';
     $eventdata->customdata        = [
         'notificationiconurl' => moodle_url::make_pluginfile_url(
@@ -266,14 +268,19 @@ function badges_calculate_message_schedule($schedule) {
  * Replaces variables in a message template and returns text ready to be emailed to a user.
  *
  * @param string $message Message body.
+ * @param stdClass|string[] $params Variables to replace in the message
+ * @param stdClass|null $user User object to obtain additional user variables
  * @return string Message with replaced values
  */
-function badge_message_from_template($message, $params) {
+function badge_message_from_template($message, $params, ?stdClass $user = null) {
+    $params = (array) $params;
+    if ($user !== null) {
+        $params += \core_user::get_name_placeholders($user);
+    }
     $msg = $message;
     foreach ($params as $key => $value) {
-        $msg = str_replace("%$key%", $value, $msg);
+        $msg = str_replace("%$key%", (string) $value, $msg);
     }
-
     return $msg;
 }
 
@@ -600,6 +607,28 @@ function badges_prepare_badgeclass_for_external(core_badges\output\badgeclass $b
 }
 
 /**
+ * Checks whether the current user holds any badge management capability in the given context.
+ *
+ * Users who can manage badges (create, award, configure, delete, or view awarded badges) are
+ * treated as badge managers, matching the access check used by the badges system report. Badge
+ * managers should be able to access and view badges regardless of a badge's active status.
+ *
+ * @param context $context
+ * @return bool
+ */
+function badges_can_manage_badges(context $context): bool {
+    return has_any_capability([
+        'moodle/badges:viewawarded',
+        'moodle/badges:createbadge',
+        'moodle/badges:awardbadge',
+        'moodle/badges:configurecriteria',
+        'moodle/badges:configuremessages',
+        'moodle/badges:configuredetails',
+        'moodle/badges:deletebadge',
+    ], $context);
+}
+
+/**
  * Extends the course administration navigation with the Badges page
  *
  * @param navigation_node $coursenode
@@ -708,7 +737,7 @@ function print_badge_image(badge $badge, stdClass $context, $size = 'small') {
  * @return string|moodle_url|null Returns either new file path hash or new file URL
  */
 function badges_bake($hash, $badgeid, $userid = 0, $pathhash = false) {
-    global $CFG, $USER;
+    global $USER;
 
     $badge = new badge($badgeid);
     $badge_context = $badge->get_context();
@@ -721,10 +750,19 @@ function badges_bake($hash, $badgeid, $userid = 0, $pathhash = false) {
             $contents = $file->get_content();
 
             $filehandler = new png_metadata_handler($contents);
-            // For now, the site backpack OB version will be used as default.
-            $obversion = badges_open_badges_backpack_api();
-            $assertion = new core_badges_assertion($hash, $obversion);
-            $assertionjson = json_encode($assertion->get_badge_assertion());
+            // For now, the user backpack OB version will be used as default (or site if the user doesn't have).
+            // Make OB version configurable in the future, to let users choose which use.
+            $backpack = badges_get_user_backpack($userid);
+            if ($backpack) {
+                $obversion = $backpack->apiversion;
+            } else {
+                $obversion = badges_open_badges_backpack_api();
+            }
+            $assertionexporter = ob_factory::create_assertion_exporter_from_hash(
+                $hash,
+                helper::convert_apiversion($obversion),
+            );
+            $assertionjson = $assertionexporter->get_json();
             if ($filehandler->check_chunks("iTXt", "openbadges")) {
                 // Add assertion URL iTXt chunk.
                 $newcontents = $filehandler->add_chunks("iTXt", "openbadges", $assertionjson);
@@ -1209,30 +1247,6 @@ function badges_get_badge_api_versions() {
         (string)OPEN_BADGES_V2 => get_string('openbadgesv2', 'badges'),
         (string)OPEN_BADGES_V2P1 => get_string('openbadgesv2p1', 'badges')
     ];
-}
-
-/**
- * Get the default issuer for a badge from this site.
- *
- * @return array
- */
-function badges_get_default_issuer() {
-    global $CFG, $SITE;
-
-    $sitebackpack = badges_get_site_primary_backpack();
-    $issuer = array();
-    $issuerurl = new moodle_url('/');
-    $issuer['name'] = $CFG->badges_defaultissuername;
-    if (empty($issuer['name'])) {
-        $issuer['name'] = $SITE->fullname ? $SITE->fullname : $SITE->shortname;
-    }
-    $issuer['url'] = $issuerurl->out(false);
-    $issuer['email'] = $sitebackpack->backpackemail ?: $CFG->badges_defaultissuercontact;
-    $issuer['@context'] = OPEN_BADGES_V2_CONTEXT;
-    $issuerid = new moodle_url('/badges/issuer_json.php');
-    $issuer['id'] = $issuerid->out(false);
-    $issuer['type'] = OPEN_BADGES_V2_TYPE_ISSUER;
-    return $issuer;
 }
 
 /**

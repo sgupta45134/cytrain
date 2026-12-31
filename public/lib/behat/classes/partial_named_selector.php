@@ -69,6 +69,7 @@ class behat_partial_named_selector extends \Behat\Mink\Selector\PartialNamedSele
         'fieldset' => 'fieldset',
         'icon' => 'icon',
         'list_item' => 'list_item',
+        'navigation' => 'navigation',
         'question' => 'question',
         'region' => 'region',
         'section' => 'section',
@@ -116,6 +117,7 @@ class behat_partial_named_selector extends \Behat\Mink\Selector\PartialNamedSele
         'link_or_button' => 'link_or_button',
         'list_item' => 'list_item',
         'menuitem' => 'menuitem',
+        'navigation' => 'navigation',
         'optgroup' => 'optgroup',
         'option' => 'option',
         'option_role' => 'option_role',
@@ -127,6 +129,7 @@ class behat_partial_named_selector extends \Behat\Mink\Selector\PartialNamedSele
         'table' => 'table',
         'table_row' => 'table_row',
         'text' => 'text',
+        'toast_message' => 'toast_message',
         'xpath_element' => 'xpath_element',
         'form_row' => 'form_row',
         'autocomplete_selection' => 'autocomplete_selection',
@@ -183,7 +186,9 @@ XPATH
 .//div[
         contains(concat(' ', normalize-space(@class), ' '), ' modal-content ')
             and
-        normalize-space(descendant::*[self::h4 or self::h5][contains(concat(' ', normalize-space(@class), ' '), ' modal-title ')]) = %locator%
+        normalize-space(descendant::*[
+            self::h1 or self::h2 or self::h3 or self::h4 or self::h5 or self::h6
+        ][contains(concat(' ', normalize-space(@class), ' '), ' modal-title ')]) = %locator%
     ]
         |
 .//div[
@@ -250,6 +255,9 @@ XPATH
         , 'menuitem' => <<<XPATH
 .//*[@role='menuitem'][%titleMatch% or %ariaLabelMatch% or text()[contains(., %locator%)]]
 XPATH
+        , 'navigation' => <<<XPATH
+.//*[self::nav or @role='navigation'][%ariaLabelMatch%]
+XPATH
     , 'option_role' => <<<XPATH
 .//*[@role='option'][%titleMatch% or %ariaLabelMatch% or text()[contains(., %locator%)]] |
 .//*[@role='option']/following-sibling::label[contains(., %locator%)]/preceding-sibling::input
@@ -279,6 +287,9 @@ XPATH
 XPATH
         , 'text' => <<<XPATH
 .//*[contains(., %locator%) and not(.//*[contains(., %locator%)])]
+XPATH
+    , 'toast_message' => <<<XPATH
+        .//*[contains(concat(' ', normalize-space(@class), ' '), ' toast-message ') and %exactTagTextMatch%]
 XPATH
         , 'form_row' => <<<XPATH
 .//*[contains(concat(' ', @class, ' '), ' col-form-label ')]

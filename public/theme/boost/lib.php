@@ -57,9 +57,32 @@ function theme_boost_get_extra_scss($theme) {
 
     // Sets the login background image.
     $loginbackgroundimageurl = $theme->setting_file_url('loginbackgroundimage', 'loginbackgroundimage');
-    if (!empty($loginbackgroundimageurl)) {
-        $content .= 'body.pagelayout-login #page { ';
-        $content .= "background-image: url('$loginbackgroundimageurl'); background-size: cover;";
+    $isdefaultloginimage = empty($loginbackgroundimageurl);
+    if ($isdefaultloginimage) {
+        // Use the default login background image.
+        $loginbackgroundimageurl = $theme->image_url(
+            'login_background',
+            'theme',
+        );
+    }
+    $content .= 'body.pagelayout-login #page .login-layout-left { ';
+    $content .= "background-image: url('$loginbackgroundimageurl'); ";
+    // Center the login background image so cropping is symmetrical, for both the default and any custom image.
+    $content .= 'background-size: cover; background-position: center;';
+    $content .= ' }';
+
+    // Add a watermark to indicate the image is AI generated, but only for the default image.
+    if ($isdefaultloginimage) {
+        $content .= 'body.pagelayout-login #page .login-layout-left::after {';
+        // Escape the label for use in a CSS string value: collapse newlines (which would break the CSS string)
+        // and escape single quotes and backslashes via addcslashes.
+        $ailabel = preg_replace('/[\r\n]+/', ' ', get_string('aigeneratedimage', 'theme_boost'));
+        $content .= " content: '" . addcslashes($ailabel, "'\\") . "';";
+        $content .= ' position: absolute; bottom: 1rem; right: 1rem;';
+        $content .= ' color: $white;';
+        $content .= ' font-size: 0.8rem;';
+        $content .= ' text-shadow: 0 1px 2px $black;';
+        $content .= ' pointer-events: none;';
         $content .= ' }';
     }
 
@@ -110,6 +133,15 @@ function theme_boost_user_preferences(): array {
             'type' => PARAM_BOOL,
             'null' => NULL_NOT_ALLOWED,
             'default' => true,
+            'permissioncallback' => [core_user::class, 'is_current_user'],
+        ],
+        \theme_boost\colour_mode::PREFERENCE => [
+            'type' => PARAM_ALPHA,
+            'null' => NULL_NOT_ALLOWED,
+            'choices' => \theme_boost\colour_mode::get_modes(),
+            // core_user::clean_preference() coerces a write of anything which is not one of the choices to this, so it
+            // matches the default the site setting carries: a bad write does not put somebody into the dark mode.
+            'default' => \theme_boost\colour_mode::LIGHT,
             'permissioncallback' => [core_user::class, 'is_current_user'],
         ],
     ];
@@ -190,49 +222,4 @@ function theme_boost_get_pre_scss($theme) {
     }
 
     return $scss;
-}
-
-function theme_boost_page_init(moodle_page $page) {
-    if ($page->pagetype === 'login-index') {
-        $page->requires->js_call_amd(
-            'theme_boost/login',
-            'init',
-            [
-                [
-                    'url' => (new moodle_url('/login/encryption_key.php'))->out(false),
-                ]
-            ]
-        );
-    }
-
-    if ($page->pagetype === 'login-signup') {
-        $page->requires->js_call_amd(
-            'theme_boost/signup',
-            'init',
-            [
-                [
-                    'otpenabled'  => is_signup_otp_enabled(),
-                    'signupurl'   => (new moodle_url('/login/signup.php'))->out(false),
-                    'resendlabel' => get_string('resendotp', 'auth'),
-                    'url'         => (new moodle_url('/login/encryption_key.php'))->out(false),
-                ]
-            ]
-        );
-    }
-
-    if ($page->pagetype === 'login-change_password') {
-        $page->requires->js_call_amd(
-            'theme_boost/change_password',
-            'init',
-            [
-                [
-                    'url' => (new moodle_url('/login/encryption_key.php'))->out(false),
-                ]
-            ]
-        );
-    }
-
-    if ($page->pagetype === 'admin-user-editadvanced') {
-        $page->requires->js_call_amd('theme_boost/editadvanced', 'init');
-    }
 }

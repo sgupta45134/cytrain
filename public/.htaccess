@@ -1,5 +1,0 @@
-Options -Indexes -MultiViews
-
-<FilesMatch "\.(txt|md|log|ini|xls|json|dist)$">
-    Require all denied
-</FilesMatch>

@@ -48,6 +48,7 @@ $PAGE->activityheader->set_attrs([
     'description' => ''
 ]);
 $PAGE->add_body_class('limitedwidth');
+$PAGE->set_show_navigation_footer(false);
 
 $data = new stdClass();
 $data->id = $cm->id;
@@ -84,7 +85,7 @@ if ($mform->is_cancelled()) {
 }
 
 echo $OUTPUT->header();
-echo $OUTPUT->box_start('generalbox foldertree');
+echo $OUTPUT->box_start('generalbox');
 $mform->display();
 echo $OUTPUT->box_end();
 echo $OUTPUT->footer();

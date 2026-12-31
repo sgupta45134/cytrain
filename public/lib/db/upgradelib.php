@@ -269,6 +269,125 @@ function upgrade_calculated_grade_items($courseid = null) {
 }
 
 /**
+ * Freezes gradebook calculations for courses that may be affected by MDL-88407.
+ *
+ * Used during upgrade and course restore to prevent existing grades from being silently changed.
+ *
+ * Assignment grades are checked against the authoritative grade for the student's latest attempt,
+ * so a course is frozen when a penalised grade has an incorrect rawgrade. A second check recomputes
+ * finalgrade from the stored rawgrade and deductedmark using the fixed post-MDL-88407 formula, and
+ * freezes the course if that differs from the stored finalgrade.
+ *
+ * Other item types have no authoritative source to compare against, so any penalised grade
+ * conservatively freezes the course.
+ *
+ * Locked items and locked/overridden grades are excluded throughout: a regrade never touches them,
+ * so there is nothing for a freeze to protect against. The Assignment check also requires a
+ * value-type grade item and a non-null finalgrade, matching what
+ * penalty_manager::repair_penalised_rawgrade() requires to repair a row - freezing on a row that
+ * repair would never fix would leave it with a still-corrupted rawgrade once Accept forces a regrade.
+ *
+ * @param int|null $courseid Specify a course ID to run this script on just one course.
+ */
+function upgrade_penalty_calculation_freeze(?int $courseid = null) {
+    global $CFG, $DB;
+
+    require_once($CFG->libdir . '/gradelib.php');
+
+    $params = [];
+    $singlecoursesql = '';
+    if ($courseid !== null) {
+        $singlecoursesql = 'AND gi.courseid = :courseid';
+        $params['courseid'] = $courseid;
+    }
+
+    // Find courses containing a non-Assignment grade item that may be affected by the bug. Locked
+    // items and locked/overridden grades are never touched by a regrade, so they carry no risk of a
+    // silent change - the same reasoning penalty_manager::repair_penalised_rawgrade() uses to exclude
+    // them from repair.
+    $sql = "SELECT DISTINCT gi.courseid
+              FROM {grade_items} gi
+              JOIN {grade_grades} gg ON gg.itemid = gi.id
+             WHERE gg.deductedmark > 0
+               AND (gi.itemtype <> 'mod' OR gi.itemmodule <> 'assign')
+               AND gi.locked = 0
+               AND gg.locked = 0
+               AND gg.overridden = 0
+               $singlecoursesql";
+    $affectedcourseids = array_fill_keys($DB->get_fieldset_sql($sql, $params), true);
+
+    // Find penalised Assignment grades that meet the conditions required by
+    // penalty_manager::repair_penalised_rawgrade() to repair the row. Freezing a row that cannot be
+    // repaired would leave its rawgrade corrupted when Accept forces a regrade.
+    $assignparams = $params;
+    $assignparams['gradetype'] = GRADE_TYPE_VALUE;
+    $sql = "SELECT gg.id, gi.id AS itemid, gg.rawgrade, gg.deductedmark, ag.grade AS authoritativegrade,
+                   gi.courseid, gg.rawgrademin, gg.rawgrademax, gg.finalgrade
+              FROM {grade_items} gi
+              JOIN {grade_grades} gg ON gg.itemid = gi.id
+              JOIN {assign_submission} asub
+                ON asub.assignment = gi.iteminstance
+               AND asub.userid = gg.userid
+               AND asub.latest = 1
+              JOIN {assign_grades} ag
+                ON ag.assignment = asub.assignment
+               AND ag.userid = asub.userid
+               AND ag.attemptnumber = asub.attemptnumber
+             WHERE gg.deductedmark > 0
+               AND gg.rawgrade IS NOT NULL
+               AND gg.finalgrade IS NOT NULL
+               AND gi.itemtype = 'mod'
+               AND gi.itemmodule = 'assign'
+               AND gi.gradetype = :gradetype
+               AND gi.locked = 0
+               AND gg.locked = 0
+               AND gg.overridden = 0
+               AND ag.grade IS NOT NULL
+               AND ag.grade <> -1
+               $singlecoursesql";
+    $candidates = $DB->get_recordset_sql($sql, $assignparams);
+    $gradeitemcache = [];
+    foreach ($candidates as $candidate) {
+        if (grade_floats_different((float)$candidate->rawgrade, (float)$candidate->authoritativegrade)) {
+            $affectedcourseids[$candidate->courseid] = true;
+        } else {
+            // The rawgrade may match the authoritative grade even when finalgrade is affected by the
+            // legacy calculation, so verify finalgrade using the fixed calculation.
+            if (!array_key_exists($candidate->itemid, $gradeitemcache)) {
+                $gradeitemcache[$candidate->itemid] = grade_item::fetch(['id' => $candidate->itemid]);
+            }
+            $gradeitem = $gradeitemcache[$candidate->itemid];
+            if (!$gradeitem) {
+                continue;
+            }
+
+            $penalisedraw = max($gradeitem->grademin, $candidate->rawgrade - $candidate->deductedmark);
+            $fixedfinalgrade = $gradeitem->adjust_raw_grade(
+                $penalisedraw,
+                $candidate->rawgrademin,
+                $candidate->rawgrademax
+            );
+            if (grade_floats_different((float) $candidate->finalgrade, (float) $fixedfinalgrade)) {
+                // The finalgrade would change if regraded now, so freeze the whole course.
+                $affectedcourseids[$candidate->courseid] = true;
+            }
+        }
+    }
+    $candidates->close();
+
+    foreach (array_keys($affectedcourseids) as $affectedcourseid) {
+        // Check to see if the gradebook freeze is already in effect.
+        $gradebookfreeze = get_config('core', 'gradebook_calculations_freeze_' . $affectedcourseid);
+        if (!$gradebookfreeze) {
+            set_config(
+                'gradebook_calculations_freeze_' . $affectedcourseid,
+                \core_grades\penalty_manager::PENALTY_CALCULATION_FREEZE_VERSION
+            );
+        }
+    }
+}
+
+/**
  * This function creates a default separated/connected scale
  * so there's something in the database.
  *
@@ -1089,7 +1208,7 @@ function upgrade_calendar_override_events_fix(stdClass $info, bool $output = tru
 
         // Let's rebuild it by calling to each module API.
         switch ($module->modulename) {
-            case 'assign';
+            case 'assign':
                 if (function_exists('assign_prepare_update_events')) {
                     assign_prepare_update_events($activityrecord);
                 }
@@ -1274,62 +1393,56 @@ function upgrade_block_delete_instances(
 ): void {
     global $DB;
 
-    $deleteblockinstances = function (string $instanceselect, array $instanceparams) use ($DB) {
-        $deletesql = <<<EOF
-            SELECT c.id AS cid
-              FROM {context} c
-              JOIN {block_instances} bi ON bi.id = c.instanceid AND c.contextlevel = :contextlevel
-             WHERE {$instanceselect}
-        EOF;
-        $DB->delete_records_subquery('context', 'id', 'cid', $deletesql, array_merge($instanceparams, [
-            'contextlevel' => CONTEXT_BLOCK,
-        ]));
+    $deleteblockinstances = function (array $blockids) use ($DB) {
+        [$insql, $inparams] = $DB->get_in_or_equal($blockids, SQL_PARAMS_NAMED, 'blockid');
+        $contextparams = array_merge(['contextlevel' => CONTEXT_BLOCK], $inparams);
+        $DB->delete_records_select('context', "contextlevel = :contextlevel AND instanceid {$insql}", $contextparams);
 
-        $deletesql = <<<EOF
-            SELECT bp.id AS bpid
-              FROM {block_positions} bp
-              JOIN {block_instances} bi ON bi.id = bp.blockinstanceid
-             WHERE {$instanceselect}
-        EOF;
-        $DB->delete_records_subquery('block_positions', 'id', 'bpid', $deletesql, $instanceparams);
+        $DB->delete_records_select('block_positions', "blockinstanceid {$insql}", $inparams);
 
-        $blockhidden = $DB->sql_concat("'block'", 'bi.id', "'hidden'");
-        $blockdocked = $DB->sql_concat("'docked_block_instance_'", 'bi.id');
-        $deletesql = <<<EOF
-            SELECT p.id AS pid
-              FROM {user_preferences} p
-              JOIN {block_instances} bi ON p.name IN ({$blockhidden}, {$blockdocked})
-             WHERE {$instanceselect}
-        EOF;
-        $DB->delete_records_subquery('user_preferences', 'id', 'pid', $deletesql, $instanceparams);
-
-        $deletesql = <<<EOF
-            SELECT bi.id AS bid
-              FROM {block_instances} bi
-             WHERE {$instanceselect}
-        EOF;
-        $DB->delete_records_subquery('block_instances', 'id', 'bid', $deletesql, $instanceparams);
+        $DB->delete_records_select('block_instances', "id {$insql}", $inparams);
     };
 
-    // Delete the default indexsys version of the block.
+    $deletepreferences = function (array $prefids) use ($DB) {
+        [$insql, $params] = $DB->get_in_or_equal($prefids);
+        $DB->delete_records_select('user_preferences', "id {$insql}", $params);
+    };
+
+    $targetids = [];
+    $batchsize = 1000;
+
+    $collectids = function ($recordset) use (&$targetids) {
+        foreach ($recordset as $record) {
+            $targetids[(int)$record->id] = true;
+        }
+        $recordset->close();
+    };
+
+    $collectpreferences = function ($recordset, $targetids) {
+        $prefstodelete = [];
+        foreach ($recordset as $pref) {
+            $blockid = (int)str_replace(['docked_block_instance_', 'block', 'hidden'], '', $pref->name);
+            if (isset($targetids[$blockid])) {
+                $prefstodelete[] = $pref->id;
+            }
+        }
+        $recordset->close();
+        return $prefstodelete;
+    };
+
+    // Collect block IDs from the default indexsys version of the block.
     $subpagepattern = $DB->get_record('my_pages', [
         'userid' => null,
         'name' => $pagename,
         'private' => MY_PAGE_PRIVATE,
     ], 'id', IGNORE_MULTIPLE)->id;
 
-    $instanceselect = <<<EOF
-            blockname = :blockname
-        AND pagetypepattern = :pagetypepattern
-        AND subpagepattern = :subpagepattern
-    EOF;
-
-    $params = [
+    $recordset = $DB->get_recordset('block_instances', [
         'blockname' => $blockname,
         'pagetypepattern' => $pagetypepattern,
         'subpagepattern' => $subpagepattern,
-    ];
-    $deleteblockinstances($instanceselect, $params);
+    ], '', 'id');
+    $collectids($recordset);
 
     // The subpagepattern is a string.
     // In all core blocks it contains a string represnetation of an integer, but it is theoretically possible for a
@@ -1339,30 +1452,54 @@ function upgrade_block_delete_instances(
 
     // Look for any and all instances of the block in customised /my pages.
     $subpageempty = $DB->sql_isnotempty('block_instances', 'bi.subpagepattern', true, false);
-    $instanceselect = <<<EOF
-         bi.id IN (
-            SELECT * FROM (
-                SELECT bi.id
-                  FROM {my_pages} mp
-                  JOIN {block_instances} bi
-                        ON bi.blockname = :blockname
-                       AND bi.subpagepattern IS NOT NULL AND {$subpageempty}
-                       AND bi.pagetypepattern = :pagetypepattern
-                       AND {$subpagepattern} = mp.id
-                 WHERE mp.private = :private
-                   AND mp.name = :pagename
-            ) bid
-         )
+    $customblockssql = <<<EOF
+        SELECT bi.id
+          FROM {my_pages} mp
+          JOIN {block_instances} bi
+                ON bi.blockname = :blockname
+               AND bi.subpagepattern IS NOT NULL AND {$subpageempty}
+               AND bi.pagetypepattern = :pagetypepattern
+               AND {$subpagepattern} = mp.id
+         WHERE mp.private = :private
+           AND mp.name = :pagename
     EOF;
 
-    $params = [
+    $recordset = $DB->get_recordset_sql($customblockssql, [
         'blockname' => $blockname,
         'pagetypepattern' => $pagetypepattern,
         'pagename' => $pagename,
         'private' => MY_PAGE_PRIVATE,
-    ];
+    ]);
+    $collectids($recordset);
 
-    $deleteblockinstances($instanceselect, $params);
+    if (empty($targetids)) {
+        return;
+    }
+
+    // Collect preference IDs associated with these blocks.
+    $dockedlike = $DB->sql_like('name', ':docked', false);
+    $hiddenlike = $DB->sql_like('name', ':hidden', false);
+    $prefssql = <<<EOF
+        SELECT id, name
+          FROM {user_preferences}
+         WHERE {$dockedlike} OR {$hiddenlike}
+    EOF;
+
+    $recordset = $DB->get_recordset_sql($prefssql, [
+        'docked' => 'docked_block_instance_%',
+        'hidden' => 'block%hidden',
+    ]);
+    $prefstodelete = $collectpreferences($recordset, $targetids);
+
+    // Delete preferences in batches.
+    foreach (array_chunk($prefstodelete, $batchsize) as $batch) {
+        $deletepreferences($batch);
+    }
+
+    // Delete block instances and related records in batches.
+    foreach (array_chunk(array_keys($targetids), $batchsize) as $batch) {
+        $deleteblockinstances($batch);
+    }
 }
 
 /**
@@ -2094,4 +2231,149 @@ function upgrade_create_async_mimetype_upgrade_task(string $mimetype, array $ext
     $record->nextruntime = $nextruntime;
 
     $DB->insert_record('task_adhoc', $record);
+}
+
+/**
+ * Migrate core theme settings and files from Classic to Boost.
+ *
+ * The migration is only performed when Classic is currently configured as the site default theme.
+ */
+function upgrade_migrate_classic_theme_to_boost(): void {
+    if (get_config('core', 'theme') !== 'classic') {
+        return;
+    }
+    // Only settings explicitly customised in Classic are copied over. When a setting was
+    // never stored, or still holds the Classic default, Boost's own value (or default) is
+    // kept, so any existing Boost customisation survives the migration.
+    // The preset and presetfiles settings are intentionally not migrated: presets are
+    // theme-specific SCSS entry points. Classic compiled them wrapped in its own pre and
+    // post SCSS, so a Classic preset compiled directly by Boost would produce different
+    // CSS, or fail to compile where it relies on Classic variables or partials.
+    $scalarsettings = [
+        'unaddableblocks' => '',
+        'brandcolor' => '',
+        'scsspre' => '',
+        'scss' => '',
+    ];
+    foreach ($scalarsettings as $setting => $classicdefault) {
+        $sourcevalue = get_config('theme_classic', $setting);
+        if ($sourcevalue === false || $sourcevalue === $classicdefault) {
+            continue;
+        }
+        if ($setting === 'unaddableblocks') {
+            // Boost integrates navigation, settings and the course list into its own
+            // interface, so its default unaddable blocks must be kept unaddable
+            // regardless of the blocks configured in Classic.
+            $blocks = array_filter(array_map('trim', explode(',', $sourcevalue)));
+            $boostdefaults = ['navigation', 'settings', 'course_list'];
+            $sourcevalue = implode(',', array_unique(array_merge($blocks, $boostdefaults)));
+        }
+        set_config($setting, $sourcevalue, 'theme_boost');
+    }
+
+    $fileareasettings = [
+        'backgroundimage' => 'backgroundimage',
+        'loginbackgroundimage' => 'loginbackgroundimage',
+    ];
+
+    $systemcontext = \context_system::instance();
+    $fs = get_file_storage();
+    foreach ($fileareasettings as $filearea => $setting) {
+        $sourcefiles = $fs->get_area_files($systemcontext->id, 'theme_classic', $filearea, 0, 'id', false);
+        if (empty($sourcefiles)) {
+            continue;
+        }
+
+        $sourcevalue = get_config('theme_classic', $setting);
+        set_config($setting, $sourcevalue === false ? '' : $sourcevalue, 'theme_boost');
+
+        $fs->delete_area_files($systemcontext->id, 'theme_boost', $filearea, 0);
+        foreach ($sourcefiles as $sourcefile) {
+            $filerecord = [
+                'contextid' => $systemcontext->id,
+                'component' => 'theme_boost',
+                'filearea' => $filearea,
+                'itemid' => $sourcefile->get_itemid(),
+                'filepath' => $sourcefile->get_filepath(),
+                'filename' => $sourcefile->get_filename(),
+                'userid' => $sourcefile->get_userid(),
+                'author' => $sourcefile->get_author(),
+                'license' => $sourcefile->get_license(),
+                'timecreated' => $sourcefile->get_timecreated(),
+                'timemodified' => $sourcefile->get_timemodified(),
+                'sortorder' => $sourcefile->get_sortorder(),
+            ];
+            $fs->create_file_from_storedfile($filerecord, $sourcefile);
+        }
+    }
+    set_config('theme', 'boost');
+}
+
+/**
+ * Creates MoodleNet profile field and migrates data from user.moodlenetprofile.
+ */
+function moodlenet_migrate_profile_field(): void {
+    global $DB, $CFG;
+
+    // Check if there are users with moodlenetprofile data first.
+    if (!$DB->record_exists_select('user', "moodlenetprofile IS NOT NULL AND moodlenetprofile <> ''")) {
+        // No data to migrate, skip creating the field.
+        return;
+    }
+
+    require_once($CFG->dirroot . '/user/profile/definelib.php');
+    require_once($CFG->dirroot . '/user/profile/field/text/define.class.php');
+
+    // Get or create the MoodleNet category.
+    $categoryname = 'MoodleNet';
+    $category = $DB->get_record('user_info_category', ['name' => $categoryname]);
+
+    if (!$category) {
+        $data = new \stdClass();
+        $data->sortorder = $DB->count_records('user_info_category') + 1;
+        $data->name = $categoryname;
+        $data->id = $DB->insert_record('user_info_category', $data);
+        $category = $DB->get_record('user_info_category', ['id' => $data->id]);
+        \core\event\user_info_category_created::create_from_category($category)->trigger();
+    }
+
+    // Get or create the moodlenetprofile field.
+    $field = $DB->get_record('user_info_field', [
+        'shortname' => 'moodlenetprofile',
+        'categoryid' => $category->id,
+    ]);
+
+    if (!$field) {
+        $profileclass = new \profile_define_text();
+        $data = (object) [
+            'shortname' => 'moodlenetprofile',
+            'name' => 'MoodleNet profile ID',
+            'datatype' => 'text',
+            'description' => 'Your MoodleNet profile ID links your MoodleNet profile with this site.',
+            'descriptionformat' => 1,
+            'categoryid' => $category->id,
+            'signup' => 1,
+            'forceunique' => 1,
+            'visible' => 2,
+            'param1' => 30,
+            'param2' => 2048,
+        ];
+
+        $profileclass->define_save($data);
+        $field = $DB->get_record('user_info_field', ['shortname' => 'moodlenetprofile']);
+    }
+
+    // Migrate data from user.moodlenetprofile to custom field, skipping already-migrated rows.
+    $sql = "INSERT INTO {user_info_data} (userid, fieldid, data, dataformat)
+                  SELECT u.id, :fieldid, u.moodlenetprofile, 0
+                    FROM {user} u
+                   WHERE u.moodlenetprofile IS NOT NULL
+                     AND u.moodlenetprofile <> ''
+                     AND NOT EXISTS (
+                         SELECT 1
+                           FROM {user_info_data} uid
+                          WHERE uid.userid = u.id
+                            AND uid.fieldid = :fieldid2
+                     )";
+    $DB->execute($sql, ['fieldid' => $field->id, 'fieldid2' => $field->id]);
 }

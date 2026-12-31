@@ -43,6 +43,8 @@ $capabilities = [
     'moodle/course:configurecustomfields',
     'moodle/group:configurecustomfields',
     'moodle/course:recommendactivity',
+    'moodle/site:viewparticipants',
+    'moodle/contentbank:access',
 ];
 if ($hassiteconfig or has_any_capability($capabilities, $systemcontext)) {
     // Speedup for non-admins, add all caps used on this page.
@@ -64,10 +66,42 @@ if ($hassiteconfig or has_any_capability($capabilities, $systemcontext)) {
             array('moodle/category:manage')
         )
     );
+
     $ADMIN->add('courses',
         new admin_externalpage('restorecourse', new lang_string('restorecourse', 'admin'),
             new moodle_url('/backup/restorefile.php', array('contextid' => context_system::instance()->id)),
             array('moodle/restore:restorecourse')
+        )
+    );
+    $ADMIN->add(
+        'courses',
+        new admin_externalpage(
+            'sitecontentbank',
+            new lang_string('sitecontentbank', 'admin'),
+            new moodle_url('/contentbank/index.php', ['contextid' => context_system::instance()->id]),
+            'moodle/contentbank:access'
+        )
+    );
+
+    // Settings page for options related to course deletion.
+    $coursedeletionsettings = new admin_settingpage('coursedeletionsettings', get_string('coursedeletionsettings', 'course'));
+    $coursedeletionsettings->add(
+        new admin_setting_configcheckbox(
+            'moodlecourse/enablecourseasyncdeletion',
+            new lang_string('enablecourseasyncdeletion', 'course'),
+            new lang_string('enablecourseasyncdeletion_help', 'course'),
+            0
+        )
+    );
+    $ADMIN->add('courses', $coursedeletionsettings);
+
+    $ADMIN->add(
+        'courses',
+        new admin_externalpage(
+            'siteparticipants',
+            new lang_string('siteparticipants', 'admin'),
+            new moodle_url('/user/index.php', ['id' => SITEID]),
+            'moodle/site:viewparticipants'
         )
     );
 
@@ -416,6 +450,63 @@ if ($hassiteconfig or has_any_capability($capabilities, $systemcontext)) {
     $temp->add(new admin_setting_configcheckbox_with_lock('backup/backup_general_legacyfiles',
         new lang_string('generallegacyfiles', 'backup'),
         new lang_string('configlegacyfiles', 'backup'), array('value' => 1, 'locked' => 0)));
+
+    // Backup filename defaults.
+    // Until MDL-83618 is fixed, this must be required as it will not be autoloaded.
+    require_once($CFG->dirroot . '/backup/util/includes/backup_includes.php');
+    $temp->add(
+        new admin_setting_heading(
+            'defaultbackupfilenamesettings',
+            new lang_string('defaultbackupfilenamesettings', 'backup'),
+            ''
+        )
+    );
+
+    $temp->add(
+        new admin_setting_description(
+            'defaultbackupfilenamesettings_help',
+            '',
+            new lang_string('defaultbackupfilenamesettings_help', 'backup'),
+            ''
+        )
+    );
+
+    $temp->add(
+        new admin_setting_configbackupfilenamemustachetemplate(
+            'backup/backup_default_filename_template_course',
+            new lang_string('defaultbackupfilenamecourse', 'backup'),
+            new lang_string('defaultbackupfilenamecourse_desc', 'backup'),
+            backup_plan_dbops::DEFAULT_FILENAME_TEMPLATE_COURSE,
+            PARAM_TEXT,
+            '60',
+            '3'
+        )
+    );
+
+    $temp->add(
+        new admin_setting_configbackupfilenamemustachetemplate(
+            'backup/backup_default_filename_template_section',
+            new lang_string('defaultbackupfilenamesection', 'backup'),
+            new lang_string('defaultbackupfilenamesection_desc', 'backup'),
+            backup_plan_dbops::DEFAULT_FILENAME_TEMPLATE_SECTION,
+            PARAM_TEXT,
+            '60',
+            '3'
+        )
+    );
+
+    $temp->add(
+        new admin_setting_configbackupfilenamemustachetemplate(
+            'backup/backup_default_filename_template_activity',
+            new lang_string('defaultbackupfilenameactivity', 'backup'),
+            new lang_string('defaultbackupfilenameactivity_desc', 'backup'),
+            backup_plan_dbops::DEFAULT_FILENAME_TEMPLATE_ACTIVITY,
+            PARAM_TEXT,
+            '60',
+            '3'
+        )
+    );
+
     $ADMIN->add('backups', $temp);
 
     // Create a page for general import configuration and defaults.

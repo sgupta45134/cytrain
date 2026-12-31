@@ -1080,6 +1080,7 @@ function file_save_draft_area_files($draftitemid, $contextid, $component, $filea
 
     $usercontext = context_user::instance($USER->id);
     $fs = get_file_storage();
+    $isdraftdestination = $component === 'user' && $filearea === 'draft';
 
     $options = (array)$options;
     if (!isset($options['subdirs'])) {
@@ -1200,8 +1201,9 @@ function file_save_draft_area_files($draftitemid, $contextid, $component, $filea
             // Field files.source for draftarea files contains serialised object with source and original information.
             // We only store the source part of it for non-draft file area.
             $newsource = $newfile->get_source();
-            if ($source = unserialize_object($newfile->get_source() ?? '')) {
-                if (isset($source->source)) {
+            if (!$isdraftdestination) {
+                $source = unserialize_object($newfile->get_source() ?? '');
+                if ($source && isset($source->source)) {
                     $newsource = $source->source;
                 }
             }
@@ -1236,10 +1238,11 @@ function file_save_draft_area_files($draftitemid, $contextid, $component, $filea
         // the size and subdirectory tests are extra safety only, the UI should prevent it
         foreach ($newhashes as $file) {
             $file_record = array('contextid'=>$contextid, 'component'=>$component, 'filearea'=>$filearea, 'itemid'=>$itemid, 'timemodified'=>time());
-            if ($source = unserialize_object($file->get_source() ?? '')) {
+            if (!$isdraftdestination) {
+                $source = unserialize_object($file->get_source() ?? '');
                 // Field files.source for draftarea files contains serialised object with source and original information.
                 // We only store the source part of it for non-draft file area.
-                if (isset($source->source)) {
+                if ($source && isset($source->source)) {
                     $file_record['source'] = $source->source;
                 }
             }
@@ -2367,7 +2370,7 @@ function send_temp_file($path, $filename, $pathisstring=false) {
             throw new \moodle_exception('filenotfound', 'error', $CFG->wwwroot.'/');
         }
         // executed after normal finish or abort
-        core_shutdown_manager::register_function('send_temp_file_finished', array($path));
+        \core\shutdown_manager::register_function('send_temp_file_finished', [$path]);
     }
 
     // if user is using IE, urlencode the filename so that multibyte file name will show up correctly on popup
@@ -3342,6 +3345,33 @@ class curl {
     }
 
     /**
+     * Remove options previously set with setopt.
+     *
+     * @param array $options List of options to remove.
+     */
+    public function removeopt(
+        array $options = [],
+    ): void {
+        foreach ($options as $name) {
+            if (!is_string($name)) {
+                throw new coding_exception('Curl options should be defined using strings, not constant values.');
+            }
+            if (!str_contains(strtoupper($name), 'CURLOPT_')) {
+                // Only prefix with CURLOPT_ if the option doesn't contain CURLINFO_,
+                // which is a valid prefix for at least one option CURLINFO_HEADER_OUT.
+                if (!str_contains(strtoupper($name), 'CURLINFO_')) {
+                    $name = strtoupper('CURLOPT_' . $name);
+                }
+            } else {
+                $name = strtoupper($name);
+            }
+            if (isset($this->options[$name])) {
+                unset($this->options[$name]);
+            }
+        }
+    }
+
+    /**
      * Reset http method
      */
     public function cleanopt() {
@@ -3847,7 +3877,6 @@ class curl {
                         // Emulate CURLOPT_REDIR_PROTOCOLS behaviour which we have set to (CURLPROTO_HTTP | CURLPROTO_HTTPS) only.
                         $this->errno = CURLE_UNSUPPORTED_PROTOCOL;
                         $this->error = 'Redirect to a URL with unsuported protocol: ' . $this->info['redirect_url'];
-                        curl_close($curl);
                         return $this->error;
                     }
                 }
@@ -3881,7 +3910,6 @@ class curl {
                 $urlisblocked = $this->check_securityhelper_blocklist($redirecturl);
                 if (!is_null($urlisblocked)) {
                     $this->reset_request_state_vars();
-                    curl_close($curl);
                     $this->trigger_url_blocked_event($redirecturl, $urlisblocked, true);
                     return $urlisblocked;
                 }
@@ -3955,8 +3983,6 @@ class curl {
             echo '<h1>Error</h1>';
             var_dump($this->error);
         }
-
-        curl_close($curl);
 
         if (empty($this->error)) {
             return $ret;
@@ -4069,7 +4095,7 @@ class curl {
 
         if (!empty($params)) {
             $url .= (stripos($url, '?') !== false) ? '&' : '?';
-            $url .= http_build_query($params, '', '&');
+            $url .= http_build_query($params);
         }
         return $this->request($url, $options);
     }
@@ -4108,7 +4134,7 @@ class curl {
         $options['CURLOPT_HTTPGET'] = 1;
         if (!empty($params)) {
             $url .= (stripos($url, '?') !== false) ? '&' : '?';
-            $url .= http_build_query($params, '', '&');
+            $url .= http_build_query($params);
         }
         if (!empty($options['filepath']) && empty($options['file'])) {
             // open file
@@ -4137,7 +4163,7 @@ class curl {
      * @param array $options
      * @return ?string
      */
-    public function put($url, $params = array(), $options = array()) {
+    public function put($url, $params = [], $options = []) {
         $file = '';
         $fp = false;
         if (isset($params['file'])) {
@@ -4151,8 +4177,12 @@ class curl {
             } else {
                 return null;
             }
-            if (!isset($this->options['CURLOPT_USERPWD'])) {
+            if (!isset($options['CURLOPT_USERPWD']) && !isset($this->options['CURLOPT_USERPWD'])) {
                 $this->setopt(array('CURLOPT_USERPWD' => 'anonymous: noreply@moodle.org'));
+            }
+            if (isset($options['CURLOPT_USERPWD']) && $options['CURLOPT_USERPWD'] === false) {
+                $this->removeopt(['CURLOPT_USERPWD']);
+                unset($options['CURLOPT_USERPWD']);
             }
         } else {
             $options['CURLOPT_CUSTOMREQUEST'] = 'PUT';
@@ -4824,7 +4854,7 @@ function file_pluginfile($relativepath, $forcedownload, $preview = null, $offlin
 
                 // Verify the current user is able to view the profile of the supplied user anywhere.
                 $user = core_user::get_user($userid);
-                if (!user_can_view_profile($user, null, $context)) {
+                if (!\core\user::can_view_profile($user, null, $context)) {
                     send_file_not_found();
                 }
             }
@@ -4853,7 +4883,7 @@ function file_pluginfile($relativepath, $forcedownload, $preview = null, $offlin
 
                 // Verify the current user is able to view the profile of the supplied user in current course.
                 $user = core_user::get_user($userid);
-                if (!user_can_view_profile($user, $course, $usercontext)) {
+                if (!\core\user::can_view_profile($user, $course, $usercontext)) {
                     send_file_not_found();
                 }
             }
@@ -5197,6 +5227,26 @@ function file_pluginfile($relativepath, $forcedownload, $preview = null, $offlin
             \core\session\manager::write_close(); // Unlock session during file serving.
             send_stored_file($file, 60*60, 0, $forcedownload, $sendfileoptions);
         }
+    } else if ($component === 'notes') {
+        require_login($course);
+
+        $noteid = (int) array_shift($args);
+
+        $note = $DB->get_record('post', ['module' => 'notes', 'id' => $noteid]);
+        $notecontext = \core\context\course::instance($note->courseid);
+
+        if ($context->id !== $notecontext->id || !has_capability('moodle/notes:view', $context)) {
+            send_file_not_found();
+        }
+
+        $filename = array_pop($args);
+        $file = $fs->get_file($context->id, $component, $filearea, $note->id, '/', $filename);
+        if ($file !== false && !$file->is_directory()) {
+            \core\session\manager::write_close();
+            send_stored_file($file, HOURSECS, 0, $forcedownload, $sendfileoptions);
+        }
+
+        send_file_not_found();
     } else if ($component === 'contentbank') {
         if ($filearea != 'public' || isguestuser()) {
             send_file_not_found();

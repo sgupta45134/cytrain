@@ -50,6 +50,7 @@ define('NO_OUTPUT_BUFFERING', true);
 
 require('../config.php');
 require_once($CFG->libdir . '/clilib.php');
+
 // extra safety
 \core\session\manager::write_close();
 

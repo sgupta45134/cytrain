@@ -25,8 +25,6 @@
 require_once("../../config.php");
 require_once("lib.php");
 
-feedback_init_feedback_session();
-
 $itemid = optional_param('id', false, PARAM_INT);
 if (!$itemid) {
     $cmid = required_param('cmid', PARAM_INT);
@@ -53,6 +51,7 @@ $feedback = $PAGE->activityrecord;
 $editurl = new moodle_url('/mod/feedback/edit.php', array('id' => $cm->id));
 
 $PAGE->set_url($url);
+$PAGE->set_show_navigation_footer(false);
 
 // If the typ is pagebreak so the item will be saved directly.
 if (!$item->id && $typ === 'pagebreak') {

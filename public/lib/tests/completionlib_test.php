@@ -27,8 +27,18 @@ require_once($CFG->libdir.'/completionlib.php');
  * @copyright  2008 Sam Marshall
  * @copyright  2013 Frédéric Massart
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @coversDefaultClass \completion_info
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(\completion_info::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\core\event\course_module_completion_updated::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\core\event\course_completed::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\core\event\course_completion_updated::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\completion_can_view_data::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\aggregate_completions::class)]
+#[\PHPUnit\Framework\Attributes\CoversMethod(\completion_completion::class, '_save')]
+#[\PHPUnit\Framework\Attributes\CoversMethod(\completion_completion::class, 'mark_enrolled')]
+#[\PHPUnit\Framework\Attributes\CoversMethod(\completion_completion::class, 'mark_inprogress')]
+#[\PHPUnit\Framework\Attributes\CoversMethod(\completion_completion::class, 'mark_complete')]
+#[\PHPUnit\Framework\Attributes\CoversMethod(\completion_criteria_completion::class, 'mark_complete')]
 final class completionlib_test extends advanced_testcase {
     protected $course;
     protected $user;
@@ -94,10 +104,6 @@ final class completionlib_test extends advanced_testcase {
         parent::assertEquals($expected, $actual, $message, $delta, $maxDepth, $canonicalize, $ignoreCase);
     }
 
-    /**
-     * @covers ::is_enabled_for_site
-     * @covers ::is_enabled
-     */
     public function test_is_enabled(): void {
         global $CFG;
         $this->mock_setup();
@@ -133,24 +139,44 @@ final class completionlib_test extends advanced_testcase {
         $this->assertCompletionEquals(COMPLETION_TRACKING_AUTOMATIC, $c->is_enabled($cm));
     }
 
-    /**
-     * @covers ::update_state
-     */
     public function test_update_state(): void {
+        global $DB;
         $this->mock_setup();
 
         $mockbuilder = $this->getMockBuilder('completion_info');
         $mockbuilder->onlyMethods(array('is_enabled', 'get_data', 'internal_get_state', 'internal_set_data',
                                        'user_can_override_completion'));
         $mockbuilder->setConstructorArgs(array((object)array('id' => 42)));
-        $cm = (object)array('id' => 13, 'course' => 42);
+        $cm = (object) ['id' => 13, 'modname' => 'forum', 'course' => 42];
 
-        // Not enabled, should do nothing.
+        // Mock check for enabled plugins. First simulate that no activity plugin type is enabled, especially not
+        // the forum plugin which we are using in this test.
+        $enabledplugins = [];
+        /** @var PHPUnit\Framework\MockObject\MockObject $DB */
+        $DB->expects($this->any())
+            ->method('get_records_menu')
+            ->with('modules', ['visible' => 1], 'name ASC', 'name, name AS val')
+            ->willReturnCallback(function () use (&$enabledplugins) {
+                return $enabledplugins;
+            });
+
+        // If the forum plugin is not enabled, the update_state method will not get to the point where the is_enabled
+        // method is being called, but will early exit before.
+        $c = $mockbuilder->getMock();
+        $c->expects($this->never())
+            ->method('is_enabled')
+            ->with($cm)
+            ->willReturn(false);
+        $c->update_state($cm);
+
+        // Enable forum plugin type for the rest of the test method.
+        $enabledplugins = ['forum' => 'forum'];
+
         $c = $mockbuilder->getMock();
         $c->expects($this->once())
             ->method('is_enabled')
             ->with($cm)
-            ->will($this->returnValue(false));
+            ->willReturn(false);
         $c->update_state($cm);
 
         // Enabled, but current state is same as possible result, do nothing.
@@ -160,10 +186,10 @@ final class completionlib_test extends advanced_testcase {
         $c->expects($this->once())
             ->method('is_enabled')
             ->with($cm)
-            ->will($this->returnValue(true));
+            ->willReturn(true);
         $c->expects($this->once())
             ->method('get_data')
-            ->will($this->returnValue($current));
+            ->willReturn($current);
         $c->update_state($cm, COMPLETION_COMPLETE);
 
         // Enabled, but current state is a specific one and new state is just
@@ -173,23 +199,23 @@ final class completionlib_test extends advanced_testcase {
         $c->expects($this->once())
             ->method('is_enabled')
             ->with($cm)
-            ->will($this->returnValue(true));
+            ->willReturn(true);
         $c->expects($this->once())
             ->method('get_data')
-            ->will($this->returnValue($current));
+            ->willReturn($current);
         $c->update_state($cm, COMPLETION_COMPLETE);
 
         // Manual, change state (no change).
         $c = $mockbuilder->getMock();
-        $cm = (object)array('id' => 13, 'course' => 42, 'completion' => COMPLETION_TRACKING_MANUAL);
+        $cm = (object) ['id' => 13, 'modname' => 'forum', 'course' => 42, 'completion' => COMPLETION_TRACKING_MANUAL];
         $current->completionstate = COMPLETION_COMPLETE;
         $c->expects($this->once())
             ->method('is_enabled')
             ->with($cm)
-            ->will($this->returnValue(true));
+            ->willReturn(true);
         $c->expects($this->once())
             ->method('get_data')
-            ->will($this->returnValue($current));
+            ->willReturn($current);
         $c->update_state($cm, COMPLETION_COMPLETE);
 
         // Manual, change state (change).
@@ -197,10 +223,10 @@ final class completionlib_test extends advanced_testcase {
         $c->expects($this->once())
             ->method('is_enabled')
             ->with($cm)
-            ->will($this->returnValue(true));
+            ->willReturn(true);
         $c->expects($this->once())
             ->method('get_data')
-            ->will($this->returnValue($current));
+            ->willReturn($current);
         $changed = clone($current);
         $changed->timemodified = time();
         $changed->completionstate = COMPLETION_INCOMPLETE;
@@ -213,18 +239,18 @@ final class completionlib_test extends advanced_testcase {
 
         // Auto, change state.
         $c = $mockbuilder->getMock();
-        $cm = (object)array('id' => 13, 'course' => 42, 'completion' => COMPLETION_TRACKING_AUTOMATIC);
+        $cm = (object) ['id' => 13, 'modname' => 'forum', 'course' => 42, 'completion' => COMPLETION_TRACKING_AUTOMATIC];
         $current = (object)array('completionstate' => COMPLETION_COMPLETE, 'overrideby' => null);
         $c->expects($this->once())
             ->method('is_enabled')
             ->with($cm)
-            ->will($this->returnValue(true));
+            ->willReturn(true);
         $c->expects($this->once())
             ->method('get_data')
-            ->will($this->returnValue($current));
+            ->willReturn($current);
         $c->expects($this->once())
             ->method('internal_get_state')
-            ->will($this->returnValue(COMPLETION_COMPLETE_PASS));
+            ->willReturn(COMPLETION_COMPLETE_PASS);
         $changed = clone($current);
         $changed->timemodified = time();
         $changed->completionstate = COMPLETION_COMPLETE_PASS;
@@ -237,16 +263,16 @@ final class completionlib_test extends advanced_testcase {
 
         // Manual tracking, change state by overriding it manually.
         $c = $mockbuilder->getMock();
-        $cm = (object)array('id' => 13, 'course' => 42, 'completion' => COMPLETION_TRACKING_MANUAL);
+        $cm = (object) ['id' => 13, 'modname' => 'forum', 'course' => 42, 'completion' => COMPLETION_TRACKING_MANUAL];
         $current1 = (object)array('completionstate' => COMPLETION_INCOMPLETE, 'overrideby' => null);
         $current2 = (object)array('completionstate' => COMPLETION_COMPLETE, 'overrideby' => null);
         $c->expects($this->exactly(2))
             ->method('is_enabled')
             ->with($cm)
-            ->will($this->returnValue(true));
+            ->willReturn(true);
         $c->expects($this->exactly(1)) // Pretend the user has the required capability for overriding completion statuses.
             ->method('user_can_override_completion')
-            ->will($this->returnValue(true));
+            ->willReturn(true);
         $getinvocations = $this->exactly(2);
         $c->expects($getinvocations)
             ->method('get_data')
@@ -298,19 +324,19 @@ final class completionlib_test extends advanced_testcase {
 
         // Auto, change state via override, incomplete to complete.
         $c = $mockbuilder->getMock();
-        $cm = (object)array('id' => 13, 'course' => 42, 'completion' => COMPLETION_TRACKING_AUTOMATIC);
+        $cm = (object) ['id' => 13, 'modname' => 'forum', 'course' => 42, 'completion' => COMPLETION_TRACKING_AUTOMATIC];
         $current = (object)array('completionstate' => COMPLETION_INCOMPLETE, 'overrideby' => null);
         $c->expects($this->once())
             ->method('is_enabled')
             ->with($cm)
-            ->will($this->returnValue(true));
+            ->willReturn(true);
         $c->expects($this->once()) // Pretend the user has the required capability for overriding completion statuses.
             ->method('user_can_override_completion')
-            ->will($this->returnValue(true));
+            ->willReturn(true);
         $c->expects($this->once())
             ->method('get_data')
             ->with($cm, false, 100)
-            ->will($this->returnValue($current));
+            ->willReturn($current);
         $changed = clone($current);
         $changed->timemodified = time();
         $changed->completionstate = COMPLETION_COMPLETE;
@@ -324,19 +350,19 @@ final class completionlib_test extends advanced_testcase {
 
         // Now confirm the status can be changed back from complete to incomplete using an override.
         $c = $mockbuilder->getMock();
-        $cm = (object)array('id' => 13, 'course' => 42, 'completion' => COMPLETION_TRACKING_AUTOMATIC);
+        $cm = (object) ['id' => 13, 'modname' => 'forum', 'course' => 42, 'completion' => COMPLETION_TRACKING_AUTOMATIC];
         $current = (object)array('completionstate' => COMPLETION_COMPLETE, 'overrideby' => 2);
         $c->expects($this->once())
             ->method('is_enabled')
             ->with($cm)
-            ->will($this->returnValue(true));
+            ->willReturn(true);
         $c->expects($this->Once()) // Pretend the user has the required capability for overriding completion statuses.
             ->method('user_can_override_completion')
-            ->will($this->returnValue(true));
+            ->willReturn(true);
         $c->expects($this->once())
             ->method('get_data')
             ->with($cm, false, 100)
-            ->will($this->returnValue($current));
+            ->willReturn($current);
         $changed = clone($current);
         $changed->timemodified = time();
         $changed->completionstate = COMPLETION_INCOMPLETE;
@@ -377,13 +403,12 @@ final class completionlib_test extends advanced_testcase {
     /**
      * Test for completion_info::get_state().
      *
-     * @dataProvider internal_get_state_provider
      * @param int $completionview
      * @param int $completionusegrade
      * @param string $unsetfield
      * @param int $expectedstate
-     * @covers ::internal_get_state
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('internal_get_state_provider')]
     public function test_internal_get_state(int $completionview, int $completionusegrade, string $unsetfield, int $expectedstate): void {
         $this->setup_data();
 
@@ -463,12 +488,11 @@ final class completionlib_test extends advanced_testcase {
     /**
      * Tests that the right completion state is being set based on the grade criteria.
      *
-     * @dataProvider internal_get_state_with_grade_criteria_provider
      * @param array $completioncriteria The completion criteria to use
      * @param int|null $studentgrade Grade to assign to student
      * @param int $expectedstate Expected completion state
-     * @covers ::internal_get_state
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('internal_get_state_with_grade_criteria_provider')]
     public function test_internal_get_state_with_grade_criteria(array $completioncriteria, ?int $studentgrade, int $expectedstate): void {
         $this->setup_data();
 
@@ -508,8 +532,6 @@ final class completionlib_test extends advanced_testcase {
 
     /**
      * Covers the case where internal_get_state() is being called for a user different from the logged in user.
-     *
-     * @covers ::internal_get_state
      */
     public function test_internal_get_state_with_different_user(): void {
         $this->setup_data();
@@ -552,8 +574,6 @@ final class completionlib_test extends advanced_testcase {
 
     /**
      * Test for internal_get_state() for an activity that supports custom completion.
-     *
-     * @covers ::internal_get_state
      */
     public function test_internal_get_state_with_custom_completion(): void {
         $this->setup_data();
@@ -580,9 +600,6 @@ final class completionlib_test extends advanced_testcase {
         $this->assertCompletionEquals(COMPLETION_COMPLETE, $completion);
     }
 
-    /**
-     * @covers ::set_module_viewed
-     */
     public function test_set_module_viewed(): void {
         $this->mock_setup();
 
@@ -602,7 +619,7 @@ final class completionlib_test extends advanced_testcase {
         $c->expects($this->once())
             ->method('is_enabled')
             ->with($cm)
-            ->will($this->returnValue(false));
+            ->willReturn(false);
         $c->set_module_viewed($cm);
 
         // Now it's enabled, we expect it to get data. If data already has
@@ -611,11 +628,11 @@ final class completionlib_test extends advanced_testcase {
         $c->expects($this->once())
             ->method('is_enabled')
             ->with($cm)
-            ->will($this->returnValue(true));
+            ->willReturn(true);
         $c->expects($this->once())
             ->method('get_data')
             ->with($cm, 0)
-            ->will($this->returnValue((object)array('viewed' => COMPLETION_VIEWED)));
+            ->willReturn((object)['viewed' => COMPLETION_VIEWED]);
         $c->set_module_viewed($cm);
 
         // OK finally one that hasn't been viewed, now it should set it viewed
@@ -624,11 +641,11 @@ final class completionlib_test extends advanced_testcase {
         $c->expects($this->once())
             ->method('is_enabled')
             ->with($cm)
-            ->will($this->returnValue(true));
+            ->willReturn(true);
         $c->expects($this->once())
             ->method('get_data')
             ->with($cm, false, 1337)
-            ->will($this->returnValue((object)array('viewed' => COMPLETION_NOT_VIEWED)));
+            ->willReturn((object)['viewed' => COMPLETION_NOT_VIEWED]);
         $c->expects($this->once())
             ->method('internal_set_data')
             ->with($cm, (object)array('viewed' => COMPLETION_VIEWED));
@@ -638,9 +655,6 @@ final class completionlib_test extends advanced_testcase {
         $c->set_module_viewed($cm, 1337);
     }
 
-    /**
-     * @covers ::count_user_data
-     */
     public function test_count_user_data(): void {
         global $DB;
         $this->mock_setup();
@@ -651,15 +665,12 @@ final class completionlib_test extends advanced_testcase {
         /** @var $DB PHPUnit_Framework_MockObject_MockObject */
         $DB->expects($this->once())
             ->method('get_field_sql')
-            ->will($this->returnValue(666));
+            ->willReturn(666);
 
         $c = new completion_info($course);
         $this->assertCompletionEquals(666, $c->count_user_data($cm));
     }
 
-    /**
-     * @covers ::delete_all_state
-     */
     public function test_delete_all_state(): void {
         global $DB;
         $this->mock_setup();
@@ -673,13 +684,10 @@ final class completionlib_test extends advanced_testcase {
         $DB->expects($this->once())
             ->method('delete_records')
             ->with('course_modules_completion', array('coursemoduleid' => 42))
-            ->will($this->returnValue(true));
+            ->willReturn(true);
         $c->delete_all_state($cm);
     }
 
-    /**
-     * @covers ::reset_all_state
-     */
     public function test_reset_all_state(): void {
         global $DB;
         $this->mock_setup();
@@ -694,9 +702,10 @@ final class completionlib_test extends advanced_testcase {
         /** @var $DB PHPUnit_Framework_MockObject_MockObject */
         $DB->expects($this->once())
             ->method('get_recordset')
-            ->will($this->returnValue(
-                new core_completionlib_fake_recordset(array((object)array('id' => 1, 'userid' => 100),
-                    (object)array('id' => 2, 'userid' => 101)))));
+            ->willReturn(
+                new core_completionlib_fake_recordset([(object)['id' => 1, 'userid' => 100],
+                (object)['id' => 2, 'userid' => 101]])
+            );
 
         $c->expects($this->once())
             ->method('delete_all_state')
@@ -704,9 +713,9 @@ final class completionlib_test extends advanced_testcase {
 
         $c->expects($this->once())
             ->method('get_tracked_users')
-            ->will($this->returnValue(array(
-            (object)array('id' => 100, 'firstname' => 'Woot', 'lastname' => 'Plugh'),
-            (object)array('id' => 201, 'firstname' => 'Vroom', 'lastname' => 'Xyzzy'))));
+            ->willReturn([
+            (object)['id' => 100, 'firstname' => 'Woot', 'lastname' => 'Plugh'],
+            (object)['id' => 201, 'firstname' => 'Vroom', 'lastname' => 'Xyzzy']]);
 
         $updateinvocations = $this->exactly(3);
         $c->expects($updateinvocations)
@@ -763,13 +772,12 @@ final class completionlib_test extends advanced_testcase {
     /**
      * Tests for completion_info::get_data().
      *
-     * @dataProvider get_data_provider
      * @param bool $wholecourse Whole course parameter for get_data().
      * @param bool $sameuser Whether the user calling get_data() is the user itself.
      * @param bool $hasrecord Whether to create a course_modules_completion record.
      * @param int $completion The completion state expected.
-     * @covers ::get_data
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('get_data_provider')]
     public function test_get_data(bool $wholecourse, bool $sameuser, bool $hasrecord, int $completion): void {
         global $DB;
 
@@ -838,9 +846,6 @@ final class completionlib_test extends advanced_testcase {
         }
     }
 
-    /**
-     * @covers ::get_data
-     */
     public function test_get_data_successive_calls(): void {
         global $DB;
 
@@ -908,8 +913,6 @@ final class completionlib_test extends advanced_testcase {
 
     /**
      * Tests for get_completion_data().
-     *
-     * @covers ::get_completion_data
      */
     public function test_get_completion_data(): void {
         $this->setAdminUser();
@@ -967,8 +970,6 @@ final class completionlib_test extends advanced_testcase {
 
     /**
      * Tests for completion_info::get_other_cm_completion_data().
-     *
-     * @covers ::get_other_cm_completion_data
      */
     public function test_get_other_cm_completion_data(): void {
         global $DB;
@@ -1041,9 +1042,6 @@ final class completionlib_test extends advanced_testcase {
         $this->assertEmpty($choice2completiondata);
     }
 
-    /**
-     * @covers ::internal_set_data
-     */
     public function test_internal_set_data(): void {
         global $DB;
         $this->setup_data();
@@ -1151,9 +1149,6 @@ final class completionlib_test extends advanced_testcase {
         $this->assertCompletionEquals($this->user->id, reset($actual)->userid);
     }
 
-    /**
-     * @covers ::get_progress_all
-     */
     public function test_get_progress_all_few(): void {
         global $DB;
         $this->mock_setup();
@@ -1167,18 +1162,18 @@ final class completionlib_test extends advanced_testcase {
         $c->expects($this->once())
             ->method('get_tracked_users')
             ->with(false,  array(),  0,  '',  '',  '',  null)
-            ->will($this->returnValue(array(
-                (object)array('id' => 100, 'firstname' => 'Woot', 'lastname' => 'Plugh'),
-                (object)array('id' => 201, 'firstname' => 'Vroom', 'lastname' => 'Xyzzy'))));
+            ->willReturn([
+                (object)['id' => 100, 'firstname' => 'Woot', 'lastname' => 'Plugh'],
+                (object)['id' => 201, 'firstname' => 'Vroom', 'lastname' => 'Xyzzy']]);
         $DB->expects($this->once())
             ->method('get_in_or_equal')
             ->with(array(100, 201))
-            ->will($this->returnValue(array(' IN (100, 201)', array())));
+            ->willReturn([' IN (100, 201)', []]);
         $progress1 = (object)array('userid' => 100, 'coursemoduleid' => 13);
         $progress2 = (object)array('userid' => 201, 'coursemoduleid' => 14);
         $DB->expects($this->once())
             ->method('get_recordset_sql')
-            ->will($this->returnValue(new core_completionlib_fake_recordset(array($progress1, $progress2))));
+            ->willReturn(new core_completionlib_fake_recordset([$progress1, $progress2]));
 
         $this->assertCompletionEquals(array(
                 100 => (object)array('id' => 100, 'firstname' => 'Woot', 'lastname' => 'Plugh',
@@ -1188,9 +1183,6 @@ final class completionlib_test extends advanced_testcase {
             ), $c->get_progress_all(false));
     }
 
-    /**
-     * @covers ::get_progress_all
-     */
     public function test_get_progress_all_lots(): void {
         global $DB;
         $this->mock_setup();
@@ -1213,7 +1205,7 @@ final class completionlib_test extends advanced_testcase {
         $c->expects($this->once())
             ->method('get_tracked_users')
             ->with(true,  3,  0,  '',  '',  '',  null)
-            ->will($this->returnValue($tracked));
+            ->willReturn($tracked);
         $inorequalsinvocations = $this->exactly(2);
         $DB->expects($inorequalsinvocations)
             ->method('get_in_or_equal')
@@ -1257,9 +1249,6 @@ final class completionlib_test extends advanced_testcase {
         $this->assertCount(count($tracked), $result);
     }
 
-    /**
-     * @covers ::inform_grade_changed
-     */
     public function test_inform_grade_changed(): void {
         $this->mock_setup();
 
@@ -1276,7 +1265,7 @@ final class completionlib_test extends advanced_testcase {
         $c->expects($this->once())
             ->method('is_enabled')
             ->with($cm)
-            ->will($this->returnValue(false));
+            ->willReturn(false);
         $c->inform_grade_changed($cm, $item, $grade, false);
 
         // Enabled but still no grade completion required,  should still do nothing.
@@ -1284,7 +1273,7 @@ final class completionlib_test extends advanced_testcase {
         $c->expects($this->once())
             ->method('is_enabled')
             ->with($cm)
-            ->will($this->returnValue(true));
+            ->willReturn(true);
         $c->inform_grade_changed($cm, $item, $grade, false);
 
         // Enabled and completion required but item number is wrong,  does nothing.
@@ -1293,7 +1282,7 @@ final class completionlib_test extends advanced_testcase {
         $c->expects($this->once())
             ->method('is_enabled')
             ->with($cm)
-            ->will($this->returnValue(true));
+            ->willReturn(true);
         $c->inform_grade_changed($cm, $item, $grade, false);
 
         // Enabled and completion required and item number right. It is supposed
@@ -1305,11 +1294,11 @@ final class completionlib_test extends advanced_testcase {
         $c->expects($this->once())
             ->method('is_enabled')
             ->with($cm)
-            ->will($this->returnValue(true));
+            ->willReturn(true);
         $c->expects($this->once())
             ->method('update_state')
             ->with($cm, COMPLETION_COMPLETE_PASS, 31337)
-            ->will($this->returnValue(true));
+            ->willReturn(true);
         $c->inform_grade_changed($cm, $item, $grade, false);
 
         // Same as above but marked deleted. It is supposed to call update_state
@@ -1320,17 +1309,14 @@ final class completionlib_test extends advanced_testcase {
         $c->expects($this->once())
             ->method('is_enabled')
             ->with($cm)
-            ->will($this->returnValue(true));
+            ->willReturn(true);
         $c->expects($this->once())
             ->method('update_state')
             ->with($cm, COMPLETION_INCOMPLETE, 31337)
-            ->will($this->returnValue(true));
+            ->willReturn(true);
         $c->inform_grade_changed($cm, $item, $grade, true);
     }
 
-    /**
-     * @covers ::internal_get_grade_state
-     */
     public function test_internal_get_grade_state(): void {
         $this->mock_setup();
 
@@ -1397,9 +1383,6 @@ final class completionlib_test extends advanced_testcase {
             completion_info::internal_get_grade_state($item, $grade, true));
     }
 
-    /**
-     * @test ::get_activities
-     */
     public function test_get_activities(): void {
         global $CFG;
         $this->resetAfterTest();
@@ -1441,9 +1424,6 @@ final class completionlib_test extends advanced_testcase {
         $this->assertFalse(isset($activities[$data2->cmid]));
     }
 
-    /**
-     * @test ::has_activities
-     */
     public function test_has_activities(): void {
         global $CFG;
         $this->resetAfterTest();
@@ -1482,10 +1462,8 @@ final class completionlib_test extends advanced_testcase {
      * Test clearing criteria for current course
      *
      * @param bool $removetypecriteria
-     *
-     * @covers ::clear_criteria
-     * @dataProvider clear_criteria_provider
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('clear_criteria_provider')]
     public function test_clear_criteria(bool $removetypecriteria): void {
         global $DB;
 
@@ -1528,10 +1506,6 @@ final class completionlib_test extends advanced_testcase {
 
     /**
      * Test that data is cleaned up when we delete courses that are set as completion criteria for other courses
-     *
-     * @covers ::clear_criteria
-     * @covers ::delete_course_completion_data
-     * @covers ::delete_all_completion_data
      */
     public function test_course_delete_prerequisite(): void {
         global $DB;
@@ -1567,8 +1541,6 @@ final class completionlib_test extends advanced_testcase {
 
     /**
      * Test course module completion update event.
-     *
-     * @covers \core\event\course_module_completion_updated
      */
     public function test_course_module_completion_updated_event(): void {
         global $USER, $CFG;
@@ -1605,8 +1577,6 @@ final class completionlib_test extends advanced_testcase {
 
     /**
      * Test course completed event.
-     *
-     * @covers \core\event\course_completed
      */
     public function test_course_completed_event(): void {
         global $USER;
@@ -1634,8 +1604,6 @@ final class completionlib_test extends advanced_testcase {
 
     /**
      * Test course completed message.
-     *
-     * @covers \core\event\course_completed
      */
     public function test_course_completed_message(): void {
         $this->setup_data();
@@ -1662,8 +1630,6 @@ final class completionlib_test extends advanced_testcase {
 
     /**
      * Test course completed event.
-     *
-     * @covers \core\event\course_completion_updated
      */
     public function test_course_completion_updated_event(): void {
         $this->setup_data();
@@ -1688,9 +1654,6 @@ final class completionlib_test extends advanced_testcase {
         $this->assertInstanceOf('moodle_url', $event->get_url());
     }
 
-    /**
-     * @covers \completion_can_view_data
-     */
     public function test_completion_can_view_data(): void {
         $this->setup_data();
 
@@ -1720,14 +1683,13 @@ final class completionlib_test extends advanced_testcase {
     /**
      * Test for \completion_info::get_grade_completion().
      *
-     * @dataProvider get_grade_completion_provider
      * @param bool $completionusegrade Whether the test activity has grade completion requirement.
      * @param bool $hasgrade Whether to set grade for the user in this activity.
      * @param int|null $passinggrade Passing grade to set for the test activity.
      * @param string|null $expectedexception Expected exception.
      * @param int|null $expectedresult The expected completion status.
-     * @covers ::get_grade_completion
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('get_grade_completion_provider')]
     public function test_get_grade_completion(bool $completionusegrade, bool $hasgrade, ?int $passinggrade,
         ?string $expectedexception, ?int $expectedresult): void {
         $this->setup_data();
@@ -1759,8 +1721,6 @@ final class completionlib_test extends advanced_testcase {
 
     /**
      * Test the return value for cases when the activity module does not have associated grade_item.
-     *
-     * @covers ::get_grade_completion
      */
     public function test_get_grade_completion_without_grade_item(): void {
         global $DB;
@@ -1799,8 +1759,6 @@ final class completionlib_test extends advanced_testcase {
 
     /**
      * Test for aggregate_completions().
-     *
-     * @covers \aggregate_completions
      */
     public function test_aggregate_completions(): void {
         global $DB, $CFG;
@@ -1896,8 +1854,6 @@ final class completionlib_test extends advanced_testcase {
 
     /**
      * Test for completion_completion::_save().
-     *
-     * @covers \completion_completion::_save
      */
     public function test_save(): void {
         global $DB;
@@ -1940,8 +1896,6 @@ final class completionlib_test extends advanced_testcase {
 
     /**
      * Test for completion_completion::mark_enrolled().
-     *
-     * @covers \completion_completion::mark_enrolled
      */
     public function test_mark_enrolled(): void {
         global $DB;
@@ -1983,8 +1937,6 @@ final class completionlib_test extends advanced_testcase {
 
     /**
      * Test for completion_completion::mark_inprogress().
-     *
-     * @covers \completion_completion::mark_inprogress
      */
     public function test_mark_inprogress(): void {
         global $DB;
@@ -2026,8 +1978,6 @@ final class completionlib_test extends advanced_testcase {
 
     /**
      * Test for completion_completion::mark_complete().
-     *
-     * @covers \completion_completion::mark_complete
      */
     public function test_mark_complete(): void {
         global $DB;
@@ -2068,8 +2018,6 @@ final class completionlib_test extends advanced_testcase {
 
     /**
      * Test for completion_criteria_completion::mark_complete().
-     *
-     * @covers \completion_criteria_completion::mark_complete
      */
     public function test_criteria_mark_complete(): void {
         global $DB;
@@ -2106,8 +2054,6 @@ final class completionlib_test extends advanced_testcase {
 
     /**
      * Test that data is cleaned when we reset a course completion data
-     *
-     * @covers ::delete_all_completion_data
      */
     public function test_course_reset_completion(): void {
         global $DB;
@@ -2238,13 +2184,12 @@ final class completionlib_test extends advanced_testcase {
     /**
      * Test for count_modules_completed().
      *
-     * @dataProvider count_modules_completed_provider
      * @param bool $existinguser Whether the given user exists or not.
      * @param int $totalusers The amount of users to check completion.
      * @param array $modules The course modules with its completion state.
      * @param int $expectedcount Expected total of modules completed.
-     * @covers ::count_modules_completed
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('count_modules_completed_provider')]
     public function test_count_modules_completed(bool $existinguser, int $totalusers, array $modules,
         int $expectedcount): void {
         global $DB;
@@ -2264,6 +2209,11 @@ final class completionlib_test extends advanced_testcase {
 
             $module['id'] = $cminstance->id;
             return $module;
+        }, $modules);
+
+        $moduleids = [];
+        $moduleids = array_map(function (array $module): int {
+            return $module['id'];
         }, $modules);
 
         $completion = new completion_info($this->course);
@@ -2288,12 +2238,86 @@ final class completionlib_test extends advanced_testcase {
             $DB->insert_records('course_modules_completion', $cmcompletionrecords);
 
             foreach ($users as $user) {
-                $this->assertEquals($expectedcount, $completion->count_modules_completed($user->id));
+                $this->assertEquals($expectedcount, $completion->count_modules_completed($user->id, $moduleids));
             }
         } else {
             $nonexistinguserid = 123;
-            $this->assertEquals($expectedcount, $completion->count_modules_completed($nonexistinguserid));
+            $this->assertEquals($expectedcount, $completion->count_modules_completed($nonexistinguserid, $moduleids));
         }
+    }
+
+    /**
+     * Disabled activities are not returned.
+     */
+    public function test_disabled_activities_are_not_returned(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        $assignmodule = 'assign';
+        $bookmodule = 'book';
+        $pagemodule = 'page';
+
+        // Create a course with enabled completion tracking.
+        $course = $this->getDataGenerator()->create_course(['enablecompletion' => 1]);
+
+        // Add activities to the course and set completion conditions for the activities.
+        $assign = $this->getDataGenerator()->create_module(
+            $assignmodule,
+            ['course' => $course->id, 'completion_assign' => COMPLETION_TRACKING_MANUAL],
+        );
+
+        $book = $this->getDataGenerator()->create_module(
+            $bookmodule,
+            ['course' => $course->id, 'completion_book' => COMPLETION_TRACKING_MANUAL],
+        );
+
+        $page = $this->getDataGenerator()->create_module(
+            $pagemodule,
+            ['course' => $course->id, 'completion_page' => COMPLETION_TRACKING_MANUAL],
+        );
+
+        // Add the activities as course completion criteria.
+        $DB->insert_record(
+            'course_completion_criteria',
+            [
+                'course' => $course->id,
+                'criteriatype' => COMPLETION_CRITERIA_TYPE_ACTIVITY,
+                'module' => $assignmodule,
+                'moduleinstance' => $assign->cmid,
+            ],
+        );
+
+        $DB->insert_record(
+            'course_completion_criteria',
+            [
+                'course' => $course->id,
+                'criteriatype' => COMPLETION_CRITERIA_TYPE_ACTIVITY,
+                'module' => $bookmodule,
+                'moduleinstance' => $book->cmid,
+            ],
+        );
+
+        $DB->insert_record(
+            'course_completion_criteria',
+            [
+                'course' => $course->id,
+                'criteriatype' => COMPLETION_CRITERIA_TYPE_ACTIVITY,
+                'module' => $pagemodule,
+                'moduleinstance' => $page->cmid,
+            ],
+        );
+
+        // Disable the book module.
+        $manager = core_plugin_manager::resolve_plugininfo_class('mod');
+        $manager::enable_plugin($bookmodule, 0);
+
+        // Calling get_criteria() should return only the 2 enabled activities.
+        // The disabled module should be filtered out.
+        $completioninfo = new completion_info($course);
+
+        $criteria = $completioninfo->get_criteria(COMPLETION_CRITERIA_TYPE_ACTIVITY);
+
+        $this->assertCount(2, $criteria);
     }
 }
 

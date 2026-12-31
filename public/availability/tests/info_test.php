@@ -16,6 +16,8 @@
 
 namespace core_availability;
 
+use core_courseformat\formatactions;
+
 /**
  * Unit tests for info and subclasses.
  *
@@ -23,6 +25,8 @@ namespace core_availability;
  * @copyright 2014 The Open University
  * @license http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+#[\PHPUnit\Framework\Attributes\CoversMethod(\core_availability\info_module::class, 'is_available_for_all')]
+#[\PHPUnit\Framework\Attributes\CoversMethod(\core\plugininfo\availability::class, 'update_display_mode')]
 final class info_test extends \advanced_testcase {
     public function setUp(): void {
         // Load the mock condition so that it can be used.
@@ -170,7 +174,8 @@ final class info_test extends \advanced_testcase {
         $modinfo = get_fast_modinfo($course);
         $section = $modinfo->get_section_info(1);
         $cm = $modinfo->get_cm($pages[2]->cmid);
-        moveto_module($cm, $section);
+        $cmactions = formatactions::cm($course);
+        $cmactions->move_end_section($cm->id, $section->id);
 
         // Set the availability restrictions in database. The enableavailability
         // setting is off so these do not take effect yet.
@@ -417,7 +422,8 @@ final class info_test extends \advanced_testcase {
         $DB->set_field('course_sections', 'availability',
                 '{"op":"|","show":true,"c":[{"type":"mock","filter":[' . $u1->id . ',' . $u2->id .']}]}',
                 array('id' => $section2->id));
-        moveto_module($modinfo->get_cm($page2->cmid), $section2);
+        $cmactions = formatactions::cm($course);
+        $cmactions->move_end_section($page2->cmid, $section2->id);
 
         // With no restrictions, returns full list.
         $info = new info_module($modinfo->get_cm($page->cmid));
@@ -532,7 +538,6 @@ final class info_test extends \advanced_testcase {
 
     /**
      * Test for the is_available_for_all() method of the info base class.
-     * @covers \core_availability\info_module::is_available_for_all
      */
     public function test_is_available_for_all(): void {
         global $CFG, $DB;
@@ -563,12 +568,11 @@ final class info_test extends \advanced_testcase {
     /**
      * Test update_display_mode function.
      *
-     * @covers \core\plugininfo\availability::update_display_mode
-     * @dataProvider update_display_mode_provider
      *
      * @param string $plugin The plugin name.
      * @param string $expected The expected data.
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('update_display_mode_provider')]
     public function test_update_display_mode(string $plugin, string $expected): void {
         global $DB;
 

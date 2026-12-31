@@ -40,17 +40,7 @@ require_once('forgot_password_form.php');
 require_once('set_password_form.php');
 
 $token = optional_param('token', false, PARAM_ALPHANUM);
-if (get_config('local_captcha', 'enableforgotpassword')) {
-    $PAGE->requires->js_call_amd(
-        'local_captcha/captcha',
-        'init',
-        [
-            [
-                'url' => (new moodle_url('/local/captcha/ajax.php'))->out(false)
-            ]
-        ]
-    );
-}
+
 $PAGE->set_url('/login/forgot_password.php');
 $systemcontext = context_system::instance();
 $PAGE->set_context($systemcontext);

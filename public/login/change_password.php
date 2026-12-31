@@ -39,10 +39,6 @@ $systemcontext = context_system::instance();
 $PAGE->set_url('/login/change_password.php', array('id'=>$id));
 
 $PAGE->set_context($systemcontext);
-$PAGE->set_pagetype('login-change_password');
-if (isset($SESSION->otp_pending) && $SESSION->otp_pending === true) {
-    redirect(new moodle_url('/local/multichannelotp/verify.php'));
-}
 
 if ($return) {
     // this redirect prevents security warning because https can not POST to http pages
@@ -94,7 +90,7 @@ if (is_mnet_remote_user($USER)) {
 }
 
 // load the appropriate auth plugin
-$userauth = get_auth_plugin($USER->auth);
+$userauth = \core\di::get(\core\authentication::class)->get_plugin($USER->auth);
 
 if (!$userauth->can_change_password()) {
     throw new \moodle_exception('nopasswordchange', 'auth');
@@ -114,21 +110,12 @@ $navlinks[] = array('name' => $strparticipants, 'link' => "$CFG->wwwroot/user/in
 if ($mform->is_cancelled()) {
     redirect($CFG->wwwroot.'/user/preferences.php?userid='.$USER->id.'&amp;course='.$course->id);
 } else if ($data = $mform->get_data()) {
-    // Decrypt passwords
-    // if (!empty($data->logintoken)) {
-    //     $data->password = cryptojs_decrypt($data->password, $data->logintoken);
-    //     $data->newpassword1 = cryptojs_decrypt($data->newpassword1, $data->logintoken);
-    //     $data->newpassword2 = cryptojs_decrypt($data->newpassword2, $data->logintoken);
-    //     if ($data->password === false || $data->newpassword1 === false || $data->newpassword2 === false) {
-    //         throw new \moodle_exception('invalidlogin');
-    //     }
-    // }
 
     if (!$userauth->user_update_password($USER, $data->newpassword1)) {
         throw new \moodle_exception('errorpasswordupdate', 'auth');
     }
 
-    user_add_password_history($USER->id, $data->newpassword1);
+    \core\user::add_password_history($USER->id, $data->newpassword1);
 
     // Log out all other sessions if mandated by admin, or if set by the user.
     if (!empty($CFG->passwordchangelogout) || !empty($data->logoutothersessions)) {

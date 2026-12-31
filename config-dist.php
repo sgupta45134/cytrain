@@ -296,17 +296,17 @@ $CFG->admin = 'admin';
 //
 // These variables define DEFAULT block variables for new courses
 // If this one is set it overrides all others and is the only one used.
-//      $CFG->defaultblocks_override = 'activity_modules,search_forums,course_list:news_items,calendar_upcoming,recent_activity';
+//      $CFG->defaultblocks_override = 'search_forums,course_list:news_items,calendar_upcoming,recent_activity';
 //
 // These variables define the specific settings for defined course formats.
 // They override any settings defined in the formats own config file.
 //      $CFG->defaultblocks_site = 'site_main_menu,course_list:course_summary,calendar_month';
 //      $CFG->defaultblocks_social = 'search_forums,calendar_month,calendar_upcoming,social_activities,recent_activity,course_list';
-//      $CFG->defaultblocks_topics = 'activity_modules,search_forums,course_list:news_items,calendar_upcoming,recent_activity';
-//      $CFG->defaultblocks_weeks = 'activity_modules,search_forums,course_list:news_items,calendar_upcoming,recent_activity';
+//      $CFG->defaultblocks_topics = 'search_forums,course_list:news_items,calendar_upcoming,recent_activity';
+//      $CFG->defaultblocks_weeks = 'search_forums,course_list:news_items,calendar_upcoming,recent_activity';
 //
 // These blocks are used when no other default setting is found.
-//      $CFG->defaultblocks = 'activity_modules,search_forums,course_list:news_items,calendar_upcoming,recent_activity';
+//      $CFG->defaultblocks = 'search_forums,course_list:news_items,calendar_upcoming,recent_activity';
 //
 // You can specify a different class to be created for the $PAGE global, and to
 // compute which blocks appear on each page. However, I cannot think of any good
@@ -380,8 +380,9 @@ $CFG->admin = 'admin';
 //      $CFG->session_redis_lock_expire = 7200;              // Optional, defaults to session timeout.
 //      $CFG->session_redis_lock_retry = 100;                // Optional wait between lock attempts in ms, default is 100.
 //                                                           // After 5 seconds it will throttle down to once per second.
-//      $CFG->session_redis_connection_timeout = 3;          // Optional, default is 3.
+//      $CFG->session_redis_connection_timeout = 3.0;        // Optional, default is 3.0.
 //      $CFG->session_redis_maxretries = 3;                  // Optional, default is 3.
+//      $CFG->session_redis_read_timeout = 3.0;              // Optional, default is 3.0.
 //
 //      Use the igbinary serializer instead of the php default one. Note that phpredis must be compiled with
 //      igbinary support to make the setting to work. Also, if you change the serializer you have to flush the database!
@@ -817,6 +818,8 @@ $CFG->admin = 'admin';
 //
 //      $CFG->maxgradesperpage = 200000;
 //
+// Maximum character length for a user profile description.
+//      define('USER_DESCRIPTION_MAX_LENGTH', 50000);
 //
 //=========================================================================
 // 7. SETTINGS FOR DEVELOPMENT SERVERS - not intended for production use!!!
@@ -1197,13 +1200,18 @@ $CFG->admin = 'admin';
 //      $CFG->alternative_file_system_class = '\\local_myfilestorage\\file_system';
 //
 //=========================================================================
-// 15. CAMPAIGN CONTENT
+// 15. NOTIFICATION CTAS
 //=========================================================================
 //
-// We have added a campaign content to the notifications page, in case you want to hide that from your site you just
-// need to set showcampaigncontent setting to false.
+// The admin Notifications page (/admin/index.php) shows a "From Moodle" section with CTA cards for
+// the Marketplace, MoodleCloud, Moodle Services and the site feedback survey. Individual
+// cards can be hidden by key. There is no admin settings UI for this - config.php only.
 //
-//      $CFG->showcampaigncontent = true;
+// $CFG->disablenotificationctas = ['marketplace', 'moodlecloud', 'partners', 'feedback'];
+//
+// Any key present in the array hides that card. Omit the setting, or use an empty array, to show all cards.
+// The feedback card is also hidden automatically once $CFG->enableuserfeedback is on; the 'feedback'
+// key above still force-hides it regardless of that setting.
 //
 //=========================================================================
 // 16. ALTERNATIVE CACHE CONFIG SETTINGS
@@ -1273,16 +1281,16 @@ $CFG->admin = 'admin';
 //
 // This setting is only used during the installation process. So once the Moodle site is installed, it is ignored.
 //
-//=========================================================================
-// 19. SERVICES AND SUPPORT CONTENT
-//=========================================================================
+// =========================================================================
+// 19. SERVICES AND SUPPORT LINK
+// =========================================================================
 //
-// We have added services and support content to the notifications page, in case you want to hide that from your site
-// you just need to set showservicesandsupportcontent setting to false.
+// The help popover shown throughout the site can include a "Services and support" link. In case you
+// want to hide that link you just need to set showservicesandsupportcontent setting to false.
 //
-//      $CFG->showservicesandsupportcontent = false;
+// $CFG->showservicesandsupportcontent = false;
 //
-//=========================================================================
+// =========================================================================
 // 20. NON HTTP ONLY COOKIES
 //=========================================================================
 //

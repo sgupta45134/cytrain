@@ -32,14 +32,6 @@ require_once($CFG->dirroot . '/message/lib.php');
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class helper {
-
-    /**
-     * @deprecated since 3.6
-     */
-    public static function get_messages() {
-        throw new \coding_exception('\core_message\helper::get_messages has been removed.');
-    }
-
     /**
      * Helper function to retrieve conversation messages.
      *
@@ -159,13 +151,6 @@ class helper {
     }
 
     /**
-     * @deprecated since 3.6
-     */
-    public static function create_messages() {
-        throw new \coding_exception('\core_message\helper::create_messages has been removed.');
-    }
-
-    /**
      * Helper function for creating a contact object.
      *
      * @param stdClass $contact
@@ -181,6 +166,7 @@ class helper {
         $data->userid = $userfields->id;
         $data->useridfrom = null;
         $data->fullname = fullname($userfields);
+        $data->initials = \core_user::get_initials($userfields);
         // Get the user picture data.
         $userpicture = new \user_picture($userfields);
         $userpicture->size = 1; // Size f1.
@@ -226,7 +212,7 @@ class helper {
 
         require_once($CFG->dirroot . '/user/lib.php');
 
-        if ($lastaccess = user_get_user_details($user, null, array('lastaccess'))) {
+        if ($lastaccess = \core\user::get_user_details($user, null, ['lastaccess'])) {
             if (isset($lastaccess['lastaccess'])) {
                 return true;
             }
@@ -452,6 +438,7 @@ class helper {
             $data = new stdClass();
             $data->id = $member->id;
             $data->fullname = fullname($member);
+            $data->initials = \core_user::get_initials($member);
 
             // Create the URL for their profile.
             $profileurl = new \moodle_url('/user/profile.php', ['id' => $member->id]);
@@ -532,12 +519,6 @@ class helper {
         $members = array_replace(array_flip($userids), $members);
 
         return $members;
-    }
-    /**
-     * @deprecated since 3.6
-     */
-    public static function get_conversations_legacy_formatter() {
-        throw new \coding_exception('\core_message\helper::get_conversations_legacy_formatter has been removed.');
     }
 
     /**
@@ -669,7 +650,7 @@ class helper {
      *
      * @param stdClass $user
      * @param array $userfields An array of userfields to be returned, the values must be a
-     *                          subset of user_get_default_fields (optional)
+     *                          subset of \core\user::get_default_fields() (optional)
      * @return array the array of userdetails, if visible, or an empty array otherwise.
      */
     public static function search_get_user_details(stdClass $user, array $userfields = []): array {
@@ -677,13 +658,14 @@ class helper {
         require_once($CFG->dirroot . '/user/lib.php');
 
         if ($CFG->messagingallusers || $user->id == $USER->id) {
-            return \user_get_user_details_courses($user, $userfields) ?? []; // This checks visibility of site and course profiles.
+            // This checks visibility of site and course profiles.
+            return \core\user::get_user_details_courses($user, $userfields) ?? [];
         } else {
             // Messaging specific: user must share a course with the searching user AND have a visible profile there.
             $sharedcourses = enrol_get_shared_courses($USER, $user);
             foreach ($sharedcourses as $course) {
-                if (user_can_view_profile($user, $course)) {
-                    $userdetails = user_get_user_details($user, $course, $userfields);
+                if (\core\user::can_view_profile($user, $course)) {
+                    $userdetails = \core\user::get_user_details($user, $course, $userfields);
                     if (!is_null($userdetails)) {
                         return $userdetails;
                     }
@@ -708,13 +690,25 @@ class helper {
         if (!empty($message)) {
             $doc = new DOMDocument();
             $olderror = libxml_use_internal_errors(true);
-            $doc->loadHTML('<?xml version="1.0" encoding="UTF-8" ?>' . $message);
+            // Use meta charset tag to properly handle UTF-8 instead of XML declaration hack.
+            // The XML declaration approach no longer works with libxml2 >= 2.14.0.
+            $doc->loadHTML('<meta http-equiv="Content-Type" content="text/html; charset=utf-8">' . $message);
             libxml_clear_errors();
             libxml_use_internal_errors($olderror);
-            $html = $doc->getElementsByTagName('body')->item(0)->C14N(false, true);
-            if ($removebody) {
-                // Remove <body> element added in C14N function.
-                $html = preg_replace('~<(/?(?:body))[^>]*>\s*~i', '', $html);
+            $body = $doc->getElementsByTagName('body')->item(0);
+            if ($body) {
+                $html = $body->C14N(false, true);
+                if ($removebody) {
+                    // Remove <body> element added in C14N function.
+                    $html = preg_replace('~<(/?(?:body))[^>]*>\s*~i', '', $html);
+                    // Libxml2 >= 2.14.0 doesn't wrap plain text in <p> tags, so add them for consistency.
+                    if (LIBXML_VERSION >= 21400) {
+                        $trimmed = trim($html);
+                        if ($trimmed !== '' && !preg_match('/^</', $trimmed)) {
+                            $html = '<p>' . $html . '</p>';
+                        }
+                    }
+                }
             }
         }
 

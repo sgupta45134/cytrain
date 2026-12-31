@@ -31,12 +31,12 @@ Feature: Testing overview_report in mod_lesson
       | page       | answer    | jumpto         | score   |
       | Question 1 | True      | End of lesson  |  1      |
       | Question 1 | False     | End of lesson  |  0      |
-    And the following "mod_lesson > submissions" exist:
-      | lesson    | user     | grade  |
-      | Lesson 1  | student1 | 50     |
-      | Lesson 1  | student1 | 60     |
-      | Lesson 1  | student1 | 100    |
-      | Lesson 1  | student2 | 90     |
+    And the following "mod_lesson > attempts" exist:
+      | lesson   | user     | grade | retry |
+      | Lesson 1 | student1 | 50    | 0     |
+      | Lesson 1 | student1 | 60    | 1     |
+      | Lesson 1 | student1 | 100   | 2     |
+      | Lesson 1 | student2 | 90    | 0     |
 
   @javascript
   Scenario: Teacher can see the lesson relevant information in the lesson overview
@@ -81,17 +81,6 @@ Feature: Testing overview_report in mod_lesson
       | Name     | Due date        |
       | Lesson 1 | Tomorrow        |
       | Lesson 2 | -               |
-
-  Scenario: The lesson index redirect to the activities overview
-    When I log in as "admin"
-    And I am on "Course 1" course homepage with editing mode on
-    And I add the "Activities" block
-    And I click on "Lessons" "link" in the "Activities" "block"
-    Then I should see "An overview of all activities in the course, with dates and other information."
-    And I should see "Name" in the "lesson_overview_collapsible" "region"
-    And I should see "Students who attempted" in the "lesson_overview_collapsible" "region"
-    And I should see "Total attempts" in the "lesson_overview_collapsible" "region"
-    And I should see "Actions" in the "lesson_overview_collapsible" "region"
 
   Scenario: The lesson overview report should generate log events
     Given I am on the "Course 1" "course > activities > lesson" page logged in as "teacher1"

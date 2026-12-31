@@ -28,6 +28,7 @@ namespace mod_quiz\event;
 use mod_quiz\quiz_attempt;
 use mod_quiz\quiz_settings;
 use context_module;
+use core_question\local\bank\condition;
 use mod_quiz\external\submit_question_version;
 
 /**
@@ -37,8 +38,13 @@ use mod_quiz\external\submit_question_version;
  * @category   phpunit
  * @copyright  2013 Adrian Greeve
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers \mod_quiz\external\submit_question_version
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_quiz\external\submit_question_version::class)]
+#[\PHPUnit\Framework\Attributes\CoversMethod(\mod_quiz\quiz_attempt::class, 'process_grade_submission')]
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_quiz\event\quiz_grade_item_created::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_quiz\event\quiz_grade_item_updated::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_quiz\event\quiz_grade_item_deleted::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_quiz\event\slot_grade_item_updated::class)]
 final class events_test extends \advanced_testcase {
 
     /**
@@ -144,7 +150,6 @@ final class events_test extends \advanced_testcase {
      * The \mod_quiz\event\attempt_graded event should be fired when an attempt is graded.
      *
      * @return void
-     * @covers \mod_quiz\quiz_attempt::process_grade_submission
      */
     public function test_attempt_graded(): void {
 
@@ -1158,8 +1163,10 @@ final class events_test extends \advanced_testcase {
             'other' => [
                 'quizid' => $quizobj->get_quizid(),
                 'slotnumber' => 1,
-                'page' => 1
-            ]
+                'page' => 1,
+                'questionbankentryid' => 1,
+                'version' => null,
+            ],
         ];
         $event = \mod_quiz\event\slot_created::create($params);
 
@@ -1173,6 +1180,61 @@ final class events_test extends \advanced_testcase {
         $this->assertInstanceOf('\mod_quiz\event\slot_created', $event);
         $this->assertEquals(context_module::instance($quizobj->get_cmid()), $event->get_context());
         $this->assertEventContextNotUsed($event);
+    }
+
+    /**
+     * Verify slot_created carries question reference information when a specific question is added.
+     */
+    public function test_slot_created_for_question_reference(): void {
+        $quizobj = $this->prepare_quiz();
+        $questiongenerator = $this->getDataGenerator()->get_plugin_generator('core_question');
+        $category = $questiongenerator->create_question_category();
+        $question = $questiongenerator->create_question('shortanswer', null, ['category' => $category->id]);
+
+        $sink = $this->redirectEvents();
+        quiz_add_quiz_question($question->id, $quizobj->get_quiz());
+        $events = array_filter($sink->get_events(), fn(\core\event\base $event): bool => $event instanceof slot_created);
+
+        $this->assertNotEmpty($events);
+        $event = reset($events);
+        $this->assertArrayHasKey('questionbankentryid', $event->other);
+        $this->assertArrayHasKey('version', $event->other);
+        $this->assertArrayNotHasKey('questionscontextid', $event->other);
+        $this->assertArrayNotHasKey('filtercondition', $event->other);
+    }
+
+    /**
+     * Verify slot_created carries question set reference information for random slots.
+     */
+    public function test_slot_created_for_random_question(): void {
+        $quizobj = $this->prepare_quiz();
+        $this->setAdminUser();
+        $questiongenerator = $this->getDataGenerator()->get_plugin_generator('core_question');
+        $category = $questiongenerator->create_question_category();
+        $questiongenerator->create_question('shortanswer', null, ['category' => $category->id]);
+        $questiongenerator->create_question('shortanswer', null, ['category' => $category->id]);
+
+        $filtercondition = [
+            'filter' => [
+                'category' => [
+                    'jointype' => condition::JOINTYPE_DEFAULT,
+                    'values' => [$category->id],
+                    'filteroptions' => ['includesubcategories' => false],
+                ],
+            ],
+        ];
+
+        $sink = $this->redirectEvents();
+        $quizobj->get_structure()->add_random_questions(1, 1, $filtercondition);
+        $events = array_filter($sink->get_events(), fn(\core\event\base $event): bool => $event instanceof slot_created);
+
+        $this->assertNotEmpty($events);
+        $event = reset($events);
+        $this->assertArrayHasKey('questionscontextid', $event->other);
+        $this->assertArrayHasKey('filtercondition', $event->other);
+        $this->assertArrayNotHasKey('questionbankentryid', $event->other);
+        $this->assertArrayNotHasKey('version', $event->other);
+        $this->assertEquals(json_encode($filtercondition), $event->other['filtercondition']);
     }
 
     /**
@@ -1190,7 +1252,8 @@ final class events_test extends \advanced_testcase {
             'other' => [
                 'quizid' => $quizobj->get_quizid(),
                 'slotnumber' => 1,
-            ]
+                'questionreferenceid' => 2,
+            ],
         ];
         $event = \mod_quiz\event\slot_deleted::create($params);
 
@@ -1203,7 +1266,28 @@ final class events_test extends \advanced_testcase {
         // Check that the event data is valid.
         $this->assertInstanceOf('\mod_quiz\event\slot_deleted', $event);
         $this->assertEquals(context_module::instance($quizobj->get_cmid()), $event->get_context());
+        $this->assertEquals(2, $event->other['questionreferenceid']);
         $this->assertEventContextNotUsed($event);
+    }
+
+    /**
+     * Test validation failure when neither questionreferenceid nor questionsetreferenceid is provided.
+     */
+    public function test_slot_deleted_no_questionreferenceids(): void {
+        $quizobj = $this->prepare_quiz();
+
+        $params = [
+            'objectid' => 1,
+            'context' => \context_module::instance($quizobj->get_cmid()),
+            'other' => [
+                'quizid' => $quizobj->get_quizid(),
+                'slotnumber' => 1,
+            ],
+        ];
+
+        $this->expectException(\coding_exception::class);
+        $this->expectExceptionMessage('Either \'questionreferenceid\' or \'questionsetreferenceid\' must be set in other.');
+        slot_deleted::create($params);
     }
 
     /**
@@ -1262,8 +1346,6 @@ final class events_test extends \advanced_testcase {
 
     /**
      * Test quiz_grade_item_created.
-     *
-     * @covers \mod_quiz\event\quiz_grade_item_created
      */
     public function test_quiz_grade_item_created(): void {
         global $USER;
@@ -1293,8 +1375,6 @@ final class events_test extends \advanced_testcase {
 
     /**
      * Test quiz_grade_item_updated.
-     *
-     * @covers \mod_quiz\event\quiz_grade_item_updated
      */
     public function test_quiz_grade_item_updated(): void {
         global $USER;
@@ -1326,8 +1406,6 @@ final class events_test extends \advanced_testcase {
 
     /**
      * Test quiz_grade_item_deleted.
-     *
-     * @covers \mod_quiz\event\quiz_grade_item_deleted
      */
     public function test_quiz_grade_item_deleted(): void {
         global $USER;
@@ -1359,8 +1437,6 @@ final class events_test extends \advanced_testcase {
 
     /**
      * Test slot_grade_item_updated.
-     *
-     * @covers \mod_quiz\event\slot_grade_item_updated
      */
     public function test_slot_grade_item_updated(): void {
         global $USER;

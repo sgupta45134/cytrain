@@ -1,11 +1,13 @@
 $courseindex-link-color: $list-group-action-color !default;
 $courseindex-link-color-selected: color-contrast($primary) !default;
-$courseindex-link-dimmed-color: $gray-600 !default;
-$courseindex-link-hover-color: black !default;
+// The normal links are the body colour at .75 opacity. A lower opacity keeps hidden items dimmer than those in both
+// colour modes while still reaching 4.5:1 on the drawer, which a grey from the palette cannot do in both.
+$courseindex-link-dimmed-color: rgba(var(--#{$prefix}body-color-rgb), .65) !default;
+$courseindex-link-hover-color: var(--#{$prefix}black) !default;
 $courseindex-item-dragging-bg: shift-color($info, -90%) !default;
 $courseindex-item-dragging-border: shift-color($info, -70%) !default;
-$courseindex-item-active-border: $gray-300 !default;
-$courseindex-item-active-bg: $gray-100 !default;
+$courseindex-item-active-border: var(--#{$prefix}gray-300) !default;
+$courseindex-item-active-bg: var(--#{$prefix}gray-100) !default;
 $courseindex-item-page-bg: $primary !default;
 $courseindex-item-padding-y: 0.5rem;
 $courseindex-item-padding-x: 0.5rem;
@@ -55,9 +57,38 @@ $courseindex-item-current: $primary !default;
     }
 }
 
+.drawerheader {
+    .drawerheading {
+        min-width: 0;
+        flex: 1 1 auto;
+        #courseindexdrawerheading {
+            font-size: $font-size-base;
+            line-height: inherit;
+            margin-left: map-get($spacers, 4);
+            min-width: 0;
+            overflow: hidden;
+            .courseindex-link {
+                display: block;
+                max-width: 100%;
+                text-overflow: ellipsis;
+                color: $courseindex-link-color;
+                &:hover,
+                &:focus {
+                    color: $courseindex-link-hover-color;
+                    text-decoration: none;
+                }
+            }
+        }
+        i.icon {
+            color: $courseindex-link-color;
+        }
+    }
+}
+
 .courseindex {
     // Both activity and section items.
     .courseindex-item {
+        align-items: center;
         padding: $courseindex-item-padding-y $courseindex-item-padding-x;
         border: $border-width solid transparent;
         @include border-radius($courseindex-item-radius);
@@ -68,6 +99,10 @@ $courseindex-item-current: $primary !default;
 
         .icons-collapse-expand {
             padding-right: 4px;
+        }
+
+        .courseindex-link {
+            font-size: $font-size-base * 0.875;
         }
 
         .courseindex-link,
@@ -98,11 +133,13 @@ $courseindex-item-current: $primary !default;
                 color: $courseindex-link-dimmed-color;
             }
 
-            // Current page dimmed item.
-            &.pageitem {
-                color: $courseindex-link-color-selected;
-
-                a {
+            // The dimmed colour is not readable on the selected item background, so
+            // selected items keep the selected text colour. The descendant selector
+            // covers a selected subsection inside a hidden delegated activity.
+            &.pageitem,
+            .pageitem {
+                .courseindex-link,
+                .courseindex-chevron {
                     color: $courseindex-link-color-selected;
                 }
             }
@@ -116,6 +153,15 @@ $courseindex-item-current: $primary !default;
             .courseindex-locked {
                 display: block;
             }
+
+            // Current restricted item.
+            &.pageitem {
+                color: $courseindex-link-color-selected;
+                a {
+                    color: $courseindex-link-color-selected;
+                }
+            }
+
         }
 
         // Current page item.
@@ -126,18 +172,44 @@ $courseindex-item-current: $primary !default;
             a {
                 color: $courseindex-link-color-selected;
             }
+            .completioninfo {
+                .icon {
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    width: 1rem;
+                    height: 1rem;
+                    border-radius: 50%;
+                    background-color: $drawer-left-bg-color;
+                    font-size: 0.625rem;
+                    line-height: 1;
+                }
+            }
         }
 
         // Completion.
         .completioninfo {
-            min-width: 24px;
+            min-width: 20px;
+            display: inline-flex;
+            align-items: center;
 
+            // The emphasis colours rather than the raw theme ones: these sit on the drawer surface, which follows
+            // the mode, and $success only reaches 2.2:1 against it once the page is dark. The light values are
+            // unchanged, since the emphasis colours are what the theme already uses for coloured text.
             &.completion_complete {
                 color: $success;
+
+                @include dark-mode {
+                    color: var(--#{$prefix}success-text-emphasis);
+                }
             }
 
             &.completion_fail {
                 color: $danger;
+
+                @include dark-mode {
+                    color: var(--#{$prefix}danger-text-emphasis);
+                }
             }
         }
 
@@ -171,14 +243,24 @@ $courseindex-item-current: $primary !default;
             }
         }
 
+        .delegated-section {
+            .courseindex-section-title {
+                margin-left: -(map-get($spacers, 1));
+                padding-left: 0 !important; /* stylelint-disable-line declaration-no-important */
+            }
+            .courseindex-item-content {
+                margin-left: -(map-get($spacers, 2));
+            }
+        }
+
         &.dropready .courseindex-item-content {
             /* Extra dropzone space */
             padding-bottom: 1em;
         }
 
-        .courseindex-sectioncontent {
+        .courseindex-sectioncontent:not(.delegated-section) {
             .courseindex-item {
-                padding-left: $courseindex-item-padding-x;
+                padding-left: $courseindex-item-padding-x * 3;
             }
         }
         &.delegated-section {
@@ -186,9 +268,39 @@ $courseindex-item-current: $primary !default;
         }
     }
 
+    // Ensure section and subsection focus rings target only the title item with rounded corners.
+    .courseindex-section[role="treeitem"] {
+        &.focus,
+        &:focus {
+            box-shadow: none;
+
+            > .courseindex-section-title {
+                outline: 0;
+                box-shadow: $input-btn-focus-box-shadow;
+            }
+        }
+    }
+
+    li[role="treeitem"]:has(> .delegated-section) {
+        &.focus,
+        &:focus {
+            box-shadow: none;
+
+            > .delegated-section {
+                box-shadow: none;
+            }
+
+            > .delegated-section > .courseindex-section-title {
+                outline: 0;
+                box-shadow: $input-btn-focus-box-shadow;
+            }
+        }
+    }
+
     // General icons size.
     .icon {
         font-size: 10px;
+        margin-right: 0;
     }
 
     // Element visible only on editing mode.

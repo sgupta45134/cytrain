@@ -227,9 +227,28 @@ class notification_helper {
         $assignmentobj = self::get_assignment_data($assignmentid);
 
         // Get our assignment users.
-        $users = $assignmentobj->list_participants(0, true, false, true);
+        $users = $assignmentobj->list_participants(0, false, false, true);
+
+        // If it's an overdue type and there are no submission plugins, skip the assignment.
+        if ($type == self::TYPE_OVERDUE) {
+            if (!$assignmentobj->is_any_submission_plugin_enabled()) {
+                // No enabled submission plugins. Removing users.
+                return [];
+            }
+        }
+
+        // Get completion info for this module.
+        $cm = $assignmentobj->get_course_module();
+        $course = $assignmentobj->get_course();
+        $completion = new \completion_info($course);
 
         foreach ($users as $key => $user) {
+            // Exclude suspended users.
+            if ($user->suspended || ($user->auth == 'nologin')) {
+                unset($users[$key]);
+                continue;
+            }
+
             // Check if the user has submitted already.
             $submission = $assignmentobj->get_user_submission($user->id, false);
             if ($submission && $submission->status === ASSIGN_SUBMISSION_STATUS_SUBMITTED) {
@@ -243,6 +262,19 @@ class notification_helper {
 
             // If the due date has no value, unset this user.
             if (empty($duedate)) {
+                unset($users[$key]);
+                continue;
+            }
+
+            // Don't send if the user has a grade for this assignment already.
+            if ($assignmentobj->get_grading_status($user->id) === ASSIGN_GRADING_STATUS_GRADED) {
+                unset($users[$key]);
+                continue;
+            }
+
+            // Don't send if the user has met completion conditions.
+            $completiondata = $completion->get_data($cm, false, $user->id);
+            if ($completiondata && $completiondata->completionstate != COMPLETION_INCOMPLETE) {
                 unset($users[$key]);
                 continue;
             }
@@ -307,7 +339,12 @@ class notification_helper {
             }
         }
 
-        return $users;
+        // Only the array key and user id field are required.
+        $userids = [];
+        foreach ($users as $key => $user) {
+            $userids[$key] = (object) ['id' => $user->id];
+        }
+        return $userids;
     }
 
     /**
@@ -323,6 +360,12 @@ class notification_helper {
         } catch (\dml_missing_record_exception) {
             // The assignment has vanished, nothing to do.
             mtrace("No notification send as the assignment $assignmentid can no longer be found in the database.");
+            return;
+        }
+
+        // Check if the module is visible to the user.
+        $cm = $assignmentobj->get_course_module();
+        if (!\core_availability\info_module::is_user_visible($cm, $userid)) {
             return;
         }
 
@@ -379,9 +422,13 @@ class notification_helper {
             'url' => $url->out(false),
             'subject' => get_string('assignmentduesoonsubject', 'mod_assign', $stringparams),
             'assignmentname' => $stringparams['assignmentname'],
-            'html' => get_string('assignmentduesoonhtml', 'mod_assign', $stringparams),
             'sms' => get_string('assignmentduesoonsms', 'mod_assign', $stringparams),
         ];
+
+        // Offline assignments will have a slightly different message.
+        $messagedata['html'] = !$assignmentobj->is_any_submission_plugin_enabled()
+            ? get_string('assignmentduesoonofflinehtml', 'mod_assign', $stringparams)
+            : get_string('assignmentduesoonhtml', 'mod_assign', $stringparams);
 
         $message = new \core\message\message();
         $message->component = 'mod_assign';
@@ -425,6 +472,12 @@ class notification_helper {
         // Get the user and check they are a still a valid participant.
         $user = $assignmentobj->get_participant($userid);
         if (empty($user)) {
+            return;
+        }
+
+        // Check if the module is visible to the user.
+        $cm = $assignmentobj->get_course_module();
+        if (!\core_availability\info_module::is_user_visible($cm, $userid)) {
             return;
         }
 

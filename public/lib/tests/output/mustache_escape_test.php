@@ -16,6 +16,8 @@
 
 namespace core\output;
 
+use Mustache\Loader\ArrayLoader;
+
 /**
  * Test escaping of Mustache template placeholders.
  *
@@ -23,11 +25,10 @@ namespace core\output;
  * @copyright 2025 Petr Skoda
  * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+#[\PHPUnit\Framework\Attributes\CoversMethod(\renderer_base::class, 'render_from_template')]
 final class mustache_escape_test extends \advanced_testcase {
     /**
      * Test escaping of characters in {{ }} placeholders.
-     *
-     * @covers \renderer_base::render_from_template
      */
     public function test_escape(): void {
         $page = new \moodle_page();
@@ -41,7 +42,7 @@ final class mustache_escape_test extends \advanced_testcase {
         $engine = $reflection->invoke($renderer);
 
         // Swap to custom loader.
-        $loader = new \Mustache_Loader_ArrayLoader([
+        $loader = new ArrayLoader([
             'core/test' => '<a href="#" title="{{title}}">test</a>',
         ]);
         $engine->setLoader($loader);
@@ -105,8 +106,6 @@ final class mustache_escape_test extends \advanced_testcase {
 
     /**
      * Test that there is no escaping of characters in {{{ }}} placeholders.
-     *
-     * @covers \renderer_base::render_from_template
      */
     public function test_no_escape(): void {
         $page = new \moodle_page();
@@ -120,7 +119,7 @@ final class mustache_escape_test extends \advanced_testcase {
         $engine = $reflection->invoke($renderer);
 
         // Swap to custom loader.
-        $loader = new \Mustache_Loader_ArrayLoader([
+        $loader = new ArrayLoader([
             'core/test' => 'Some {{{html}}} test',
         ]);
         $engine->setLoader($loader);

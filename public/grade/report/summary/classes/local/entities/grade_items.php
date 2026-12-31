@@ -98,17 +98,7 @@ class grade_items extends base {
         $showonlyactiveenrol = $this->report->show_only_active();
         $this->ungradedcounts = $this->report->ungraded_counts(false, false, $showonlyactiveenrol);
 
-        $columns = $this->get_all_columns();
-        foreach ($columns as $column) {
-            $this->add_column($column);
-        }
-
-        $filters = $this->get_all_filters();
-        foreach ($filters as $filter) {
-            $this->add_filter($filter);
-        }
-
-        return $this;
+        return parent::initialise();
     }
 
     /**
@@ -116,7 +106,7 @@ class grade_items extends base {
      *
      * @return column[]
      */
-    protected function get_all_columns(): array {
+    protected function get_available_columns(): array {
 
         $tablealias = $this->get_table_alias('grade_items');
         $selectsql = "$tablealias.id, $tablealias.itemname, $tablealias.iteminstance, $tablealias.calculation,
@@ -128,9 +118,9 @@ class grade_items extends base {
             null,
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_TEXT)
             ->add_fields($selectsql)
+            ->set_is_sortable(false)
             ->add_callback(static function($value, $row): string {
                 $gradeitem = grade_item::fetch(['id' => $row->id, 'courseid' => $row->courseid]);
                 $element = ['type' => 'item', 'object' => $gradeitem, 'modinfo' => get_fast_modinfo($row->courseid)];
@@ -159,9 +149,9 @@ class grade_items extends base {
             new lang_string('average', 'grades'),
             $this->get_entity_name()
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_TEXT)
             ->add_field("$tablealias.id")
+            ->set_is_sortable(false)
             ->add_callback(static function($value) use ($report): string {
 
                 $gradeitem = grade_item::fetch(['id' => $value]);
@@ -221,7 +211,7 @@ class grade_items extends base {
      *
      * @return filter[]
      */
-    protected function get_all_filters(): array {
+    protected function get_available_filters(): array {
         $tablealias = $this->get_table_alias('grade_items');
 
         // Activity type filter (for performance only load options on demand).
@@ -232,7 +222,6 @@ class grade_items extends base {
             $this->get_entity_name(),
             "coalesce({$tablealias}.itemmodule,{$tablealias}.itemtype)"
         ))
-            ->add_joins($this->get_joins())
             ->set_options_callback([$this->report, 'item_types']);
 
         return $filters;

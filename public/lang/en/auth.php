@@ -81,10 +81,14 @@ $string['emailnowexists'] = 'The email address you tried to assign to your profi
 $string['emailupdate'] = 'Email address update';
 $string['emailupdatemessage'] = 'Hi {$a->firstname},
 
-You have requested a change of your email address for your account on {$a->site}. To confirm this change, please go to the following web address:
+You have requested a change of your email address for your account on {$a->site}.
 
-{$a->url}
-The confirmation link will expire in <b>10 minutes</b>.
+To confirm this change, please click the link below:
+
+<a href="{$a->url}">Confirm email change</a>
+
+
+The confirmation link will expire in <strong>10 minutes</strong>.
 
 {$a->supportemail}';
 $string['emailupdatesuccess'] = 'Email address of user <em>{$a->fullname}</em> was successfully updated to <em>{$a->email}</em>.';
@@ -135,7 +139,7 @@ $string['nopasswordchangeforced'] = 'You cannot proceed without changing your pa
 $string['noprofileedit'] = 'Profile can not be edited';
 $string['ntlmsso_attempting'] = 'Attempting Single Sign On via NTLM...';
 $string['ntlmsso_failed'] = 'Auto-login failed, try the normal login page...';
-$string['ntlmsso_isdisabled'] = 'NTLM SSO is disabled.';
+$string['ntlmsso_isdisabled'] = 'New Technology LAN Manager (NTLM) SSO is disabled.';
 $string['passwordhandling'] = 'Password field handling';
 $string['plaintext'] = 'Plain text';
 $string['pluginnotenabled'] = 'Authentication plugin \'{$a}\' is not enabled.';
@@ -181,28 +185,3 @@ $string['user_activatenotsupportusertype'] = 'auth: ldap user_activate() does no
 $string['user_disablenotsupportusertype'] = 'auth: ldap user_disable() does not support selected usertype (..yet)';
 $string['username'] = 'Username';
 $string['username_help'] = 'Please be aware that some authentication plugins will not allow you to change the username.';
-
-// OTP Email Verification Strings
-$string['emailotp'] = 'Email Verification';
-$string['emailotp_help'] = 'Enter the 6-digit verification code sent to your email address. This code is required to complete your account registration.';
-$string['otpsentto'] = 'A verification code has been sent to {$a}';
-$string['enterotp'] = 'Enter Verification Code';
-$string['sendotp'] = 'Send Verification Code';
-$string['resendotp'] = 'Resend Verification Code';
-$string['otpplaceholder'] = '000000';
-$string['verifyotp'] = 'Verify Code';
-$string['backtosignup'] = 'Back to Sign Up';
-$string['emailotpsubject'] = 'Email Verification Code';
-$string['emailotpbody'] = 'Please use the following verification code to complete your registration: \n\n {$a->otp} \n\n This code will expire in {$a->validity} minutes.\n\nIf you did not request this code, please ignore this email.';
-$string['otpsent'] = 'OTP sent to {$a}. Please check your email.';
-$string['otpsenderfailed'] = 'Failed to send verification code. Please try again.';
-$string['otpnotfound'] = 'No verification code found. Please request a new one.';
-$string['otpexpired'] = 'Your verification code has expired. Please request a new one.';
-$string['incorrectotp'] = 'The verification code you entered is incorrect. Please try again.';
-$string['otpverified'] = 'Email verified successfully! Please continue with your registration.';
-$string['invalidotpformat'] = 'Verification code must be 6 digits.';
-$string['signupwithemailverification'] = 'Before completing your registration, please verify your email address.';
-$string['resendotp'] = 'Resend Verification Code';
-$string['sendotp'] = 'Send Verification Code';
-$string['missingotp'] = 'Verification code is required';
-$string['sending'] = 'Sending verification code...';

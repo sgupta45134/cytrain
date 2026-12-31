@@ -6,7 +6,7 @@ mv lib/phpspreadsheet/moodle.diff ./
 rm -rf lib/phpspreadsheet/*
 tempdir=`mktemp -d`
 cd "${tempdir}"
-composer init --require phpoffice/phpspreadsheet:^4 -n
+composer init --require phpoffice/phpspreadsheet:^5 -n
 cat composer.json | jq '.replace."composer/pcre"="*"' --indent 4 > composer.json.tmp; mv composer.json.tmp composer.json
 cat composer.json | jq '.replace."maennchen/zipstream-php"="*"' --indent 4 > composer.json.tmp; mv composer.json.tmp composer.json
 cat composer.json | jq '.replace."psr/http-client"="*"' --indent 4 > composer.json.tmp; mv composer.json.tmp composer.json
@@ -50,3 +50,18 @@ git commit
 Now verify the changes:
 
 Go to http://<your moodle root>/lib/tests/other/spreadsheettestpage.php and test the generated files
+
+Moodle customisations
+----------------------
+In addition to the sysGetTempDir() hack above, a security fix has been
+hand-applied on top of the vendored version (see MDL-89594), rejecting
+stream-wrapper paths (e.g. phar://) in:
+- PhpSpreadsheet/Shared/File.php (assertFile(), testFileNoThrow())
+- PhpSpreadsheet/Worksheet/Drawing.php (setPath())
+
+Further upstream fixes from PhpSpreadsheet 5.10.0 have also been hand-applied (see MDL-89594), without upgrading
+the whole library:
+- PhpSpreadsheet/Reader/Security/XmlScanner.php (toUtf8())
+- PhpSpreadsheet/Reader/Xml.php (unentity())
+- PhpSpreadsheet/Reader/Ods.php (number-rows-repeated / number-columns-repeated validation)
+- PhpSpreadsheet/Worksheet/Drawing.php (setPath(), do not follow redirects)

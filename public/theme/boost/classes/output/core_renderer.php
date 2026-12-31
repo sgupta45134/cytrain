@@ -16,9 +16,12 @@
 
 namespace theme_boost\output;
 
+use context_course;
+use context_system;
 use moodle_url;
 use html_writer;
 use get_string;
+use theme_boost\colour_mode;
 
 defined('MOODLE_INTERNAL') || die;
 
@@ -30,6 +33,41 @@ defined('MOODLE_INTERNAL') || die;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class core_renderer extends \core_renderer {
+    /**
+     * Returns the navbar search box using the inline field design.
+     *
+     * The field is always visible on md+ viewports and collapses behind a
+     * toggle button on smaller screens.
+     *
+     * @param string $id Unused, kept for compatibility with the parent signature.
+     * @return string HTML for the navbar search form, or empty string.
+     */
+    public function search_box($id = false) {
+        global $CFG;
+
+        if (empty($CFG->enableglobalsearch) || !has_capability('moodle/search:query', context_system::instance())) {
+            return '';
+        }
+
+        $data = [
+            'action' => new moodle_url('/search/index.php'),
+            'hiddenfields' => (object) ['name' => 'context', 'value' => $this->page->context->id],
+            'inputname' => 'q',
+            'searchstring' => get_string('search'),
+            'grouplabel' => get_string('sitewidesearch', 'search'),
+        ];
+
+        return $this->render_from_template('core/search_input_navbar_inline', $data);
+    }
+
+    /**
+     * Returns the navbar menu for switching between the light and dark colour modes.
+     *
+     * @return string HTML for the colour mode menu, or an empty string.
+     */
+    public function colour_mode_menu(): string {
+        return colour_mode::render_menu($this);
+    }
 
     /**
      * Returns HTML to display a "Turn editing on/off" button in a form.
@@ -101,12 +139,12 @@ class core_renderer extends \core_renderer {
             }
 
             // Only provide user information if the user is the current user, or a user which the current user can view.
-            // When checking user_can_view_profile(), either:
+            // When checking \core\user::can_view_profile(), either:
             // If the page context is course, check the course context (from the page object) or;
             // If page context is NOT course, then check across all courses.
             $course = ($this->page->context->contextlevel == CONTEXT_COURSE) ? $this->page->course : null;
 
-            if (user_can_view_profile($user, $course)) {
+            if (\core\user::can_view_profile($user, $course)) {
                 // Use the user's full name if the heading isn't set.
                 if (empty($heading)) {
                     $heading = fullname($user);
@@ -154,7 +192,7 @@ class core_renderer extends \core_renderer {
                                     $contacttitle = 'waitingforcontactaccept';
                                 }
                                 $linkattributes = array_merge($linkattributes, [
-                                    'class' => 'disabled',
+                                    'class' => 'disabled border-0',
                                     'tabindex' => '-1',
                                 ]);
                             } else {
@@ -252,27 +290,4 @@ class core_renderer extends \core_renderer {
         }
         return $firstview;
     }
-	public function get_user_enrolled_courses(){
-     global $USER, $DB;
-     $count =  count($DB->get_records_sql('SELECT ra.*
-				FROM {course} c JOIN {context} ct ON c.id = ct.instanceid
-				JOIN {role_assignments} ra ON ra.contextid = ct.id
-				JOIN {user} u ON u.id = ra.userid
-				JOIN {role} r ON r.id = ra.roleid
-				where u.id='.$USER->id.''));
-     return $count;
-   }
-
-   public function get_user_certificates(){
-     global $USER, $DB;
-     $count = $DB->count_records('customcert_issues',array('userid'=>$USER->id));
-	 return $count;
-   }
-
-   public function get_user_completed_activities(){
-     global $USER, $DB;
-     $count = $DB->count_records('course_modules_completion',array('userid'=>$USER->id));    
-
-     return $count;
-   }
 }

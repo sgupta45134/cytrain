@@ -399,50 +399,63 @@ class completion_info {
     /**
      * Get course completion criteria
      *
-     * @param int $criteriatype Specific criteria type to return (optional)
+     * @param int|null $criteriatype Specific criteria type to return (optional)
+     * @return array
      */
-    public function get_criteria($criteriatype = null) {
-
-        // Fill cache if empty
+    public function get_criteria(?int $criteriatype = null): array {
+        // Fill cache if empty.
         if (!is_array($this->criteria)) {
             global $DB;
 
-            $params = array(
-                'course'    => $this->course->id
-            );
+            $params = ['course' => $this->course->id];
 
-            // Load criteria from database
-            $records = (array)$DB->get_records('course_completion_criteria', $params);
+            // Load criteria from database.
+            $records = $DB->get_records('course_completion_criteria', $params);
 
-            // Order records so activities are in the same order as they appear on the course view page.
-            if ($records) {
-                $activitiesorder = array_keys(get_fast_modinfo($this->course)->get_cms());
-                usort($records, function ($a, $b) use ($activitiesorder) {
-                    $aidx = ($a->criteriatype == COMPLETION_CRITERIA_TYPE_ACTIVITY) ?
-                        array_search($a->moduleinstance, $activitiesorder) : false;
-                    $bidx = ($b->criteriatype == COMPLETION_CRITERIA_TYPE_ACTIVITY) ?
-                        array_search($b->moduleinstance, $activitiesorder) : false;
-                    if ($aidx === false || $bidx === false || $aidx == $bidx) {
-                        return 0;
-                    }
-                    return ($aidx < $bidx) ? -1 : 1;
-                });
+            if (empty($records)) {
+                return [];
             }
 
-            // Build array of criteria objects
-            $this->criteria = array();
+            // Order records so activities are in the same order as they appear on the course view page.
+            $modinfo = get_fast_modinfo($this->course);
+            $cms = $modinfo->get_cms();
+            $modinfo->sort_cm_array($cms);
+            $activitiesorder = array_keys($cms);
+
+            // Remove disabled modules.
+            foreach ($records as $key => $record) {
+                if ($record->criteriatype == COMPLETION_CRITERIA_TYPE_ACTIVITY) {
+                    if (!in_array($record->moduleinstance, $activitiesorder)) {
+                        unset($records[$key]);
+                    }
+                }
+            }
+
+            usort($records, function ($a, $b) use ($activitiesorder) {
+                $aidx = ($a->criteriatype == COMPLETION_CRITERIA_TYPE_ACTIVITY) ?
+                    array_search($a->moduleinstance, $activitiesorder) : false;
+                $bidx = ($b->criteriatype == COMPLETION_CRITERIA_TYPE_ACTIVITY) ?
+                    array_search($b->moduleinstance, $activitiesorder) : false;
+                if ($aidx === false || $bidx === false || $aidx == $bidx) {
+                    return 0;
+                }
+                return ($aidx < $bidx) ? -1 : 1;
+            });
+
+            // Build array of criteria objects.
+            $this->criteria = [];
             foreach ($records as $record) {
                 $this->criteria[$record->id] = completion_criteria::factory((array)$record);
             }
         }
 
-        // If after all criteria
+        // If after all criteria.
         if ($criteriatype === null) {
             return $this->criteria;
         }
 
-        // If we are only after a specific criteria type
-        $criteria = array();
+        // If we are only after a specific criteria type.
+        $criteria = [];
         foreach ($this->criteria as $criterion) {
 
             if ($criterion->criteriatype != $criteriatype) {
@@ -555,7 +568,10 @@ class completion_info {
      *   COMPLETION_UNKNOWN significantly improves performance because it will abandon
      *   processing early if the user's completion state already matches the expected
      *   result. For manual events, COMPLETION_COMPLETE or COMPLETION_INCOMPLETE
-     *   must be used; these directly set the specified state.
+     *   must be used; these directly set the specified state. When overriding,
+     *   COMPLETION_COMPLETE_PASS may also be used to directly set that state. Once overridden to
+     *   COMPLETE or COMPLETE_PASS, later non-override calls (e.g. a grade changing) may still move
+     *   the state between those two, but will never move it back to INCOMPLETE or COMPLETE_FAIL.
      * @param int $userid User ID to be updated. Default 0 = current user
      * @param bool $override Whether manually overriding the existing completion state.
      * @param bool $isbulkupdate If bulk grade update is happening.
@@ -564,7 +580,15 @@ class completion_info {
      */
     public function update_state($cm, $possibleresult=COMPLETION_UNKNOWN, $userid=0,
             $override = false, $isbulkupdate = false) {
-        global $USER;
+        global $DB, $USER;
+
+        // Do nothing if the mod plugin type is disabled.
+        $manager = \core_plugin_manager::resolve_plugininfo_class('mod');
+        $modname = !empty($cm->modname) ? $cm->modname : $DB->get_field('modules', 'name', ['id' => $cm->module]);
+        $enabled = $manager::get_enabled_plugin($modname);
+        if (!$enabled) {
+            return;
+        }
 
         // Do nothing if completion is not enabled for that activity
         if (!$this->is_enabled($cm)) {
@@ -608,20 +632,47 @@ class completion_info {
             return;
         }
 
-        // For auto tracking, if the status is overridden to 'COMPLETION_COMPLETE', then disallow further changes,
-        // unless processing another override.
-        // Basically, we want those activities which have been overridden to COMPLETE to hold state, and those which have been
-        // overridden to INCOMPLETE to still be processed by normal completion triggers.
-        if ($cm->completion == COMPLETION_TRACKING_AUTOMATIC && !is_null($current->overrideby)
-            && $current->completionstate == COMPLETION_COMPLETE && !$override) {
-            return;
-        }
+        // For auto tracking, once the status has been overridden to at least COMPLETE, hold it
+        // there: automatic triggers (e.g. a grade changing) must never undo the override itself -
+        // never drop back to INCOMPLETE, and never store a FAIL substate (matching
+        // override_activity_completion_status()'s own "upgrade only, never downgrade" rule).
+        // They may still refine the PASS/FAIL substate on top of the override, checked against the
+        // grade condition alone so this agrees with what the override itself would compute,
+        // regardless of unrelated conditions (e.g. view).
+        // Overridden to INCOMPLETE is unaffected and continues to be re-evaluated normally below -
+        // per the original override design (MDL-37361), only a COMPLETE-or-better override holds.
+        $existingoverrideby = $current->overrideby;
+        $keepoverrideby = false;
+        if (
+            $cm->completion == COMPLETION_TRACKING_AUTOMATIC &&
+            !is_null($existingoverrideby) &&
+            in_array($current->completionstate, [COMPLETION_COMPLETE, COMPLETION_COMPLETE_PASS]) &&
+            !$override
+        ) {
+            $newstate = COMPLETION_COMPLETE;
+            if (!is_null($cm->completiongradeitemnumber)) {
+                if ($cm instanceof stdClass) {
+                    // Modname hopefully is provided in $cm but just in case it isn't, let's grab it.
+                    if (!isset($cm->modname)) {
+                        $cm->modname = $DB->get_field('modules', 'name', ['id' => $cm->module]);
+                    }
+                    // Some functions call this method and pass $cm as an object with ID only.
+                    if (!isset($cm->course)) {
+                        $cm->course = $this->course_id;
+                    }
+                }
+                $gradecminfo = cm_info::create($cm, $userid);
+                if ($this->get_grade_completion($gradecminfo, $userid) == COMPLETION_COMPLETE_PASS) {
+                    $newstate = COMPLETION_COMPLETE_PASS;
+                }
+            }
+            $keepoverrideby = true;
 
-        // For manual tracking, or if overriding the completion state, we set the state directly.
-        if ($cm->completion == COMPLETION_TRACKING_MANUAL || $override) {
+        } else if ($cm->completion == COMPLETION_TRACKING_MANUAL || $override) {
             switch($possibleresult) {
                 case COMPLETION_COMPLETE:
                 case COMPLETION_INCOMPLETE:
+                case COMPLETION_COMPLETE_PASS:
                     $newstate = $possibleresult;
                     break;
                 default:
@@ -636,7 +687,7 @@ class completion_info {
         if ($newstate != $current->completionstate) {
             $current->completionstate = $newstate;
             $current->timemodified    = time();
-            $current->overrideby      = $override ? $USER->id : null;
+            $current->overrideby      = $override ? $USER->id : ($keepoverrideby ? $existingoverrideby : null);
             $this->internal_set_data($cm, $current, $isbulkupdate);
 
             // Dispatch the hook for course content update.
@@ -873,6 +924,7 @@ class completion_info {
         // Difficult to find affected users, just purge all completion cache.
         cache::make('core', 'completion')->purge();
         cache::make('core', 'coursecompletion')->purge();
+        cache::make_from_params(cache_store::MODE_REQUEST, 'core', 'course_progress')->purge();
     }
 
     /**
@@ -927,6 +979,7 @@ class completion_info {
         // Difficult to find affected users, just purge all completion cache.
         cache::make('core', 'completion')->purge();
         cache::make('core', 'coursecompletion')->purge();
+        cache::make_from_params(cache_store::MODE_REQUEST, 'core', 'course_progress')->purge();
     }
 
     /**
@@ -1249,6 +1302,9 @@ class completion_info {
         }
         $transaction->allow_commit();
 
+        // Purge the per-request progress cache so this state change is seen immediately.
+        \cache::make_from_params(\cache_store::MODE_REQUEST, 'core', 'course_progress')->purge();
+
         $cmcontext = context_module::instance($data->coursemoduleid);
 
         $completioncache = cache::make('core', 'completion');
@@ -1327,13 +1383,64 @@ class completion_info {
      */
     public function get_activities() {
         $modinfo = get_fast_modinfo($this->course);
+        $cms = $modinfo->get_cms();
+        $modinfo->sort_cm_array($cms);
         $result = array();
-        foreach ($modinfo->get_cms() as $cm) {
+        foreach ($cms as $cm) {
             if ($cm->completion != COMPLETION_TRACKING_NONE && !$cm->deletioninprogress) {
                 $result[$cm->id] = $cm;
             }
         }
         return $result;
+    }
+
+    /**
+     * Return a list of activities that are visible on the course page and have completion enabled.
+     *
+     * This includes activities that the user can see on the course page (visible or restricted),
+     * but only those with completion tracking enabled. Activities hidden from
+     * the user, located in hidden sections or restricted by group/grouping are excluded.
+     *
+     * @param int $userid User id
+     * @return array Array of user visible activities with completion enabled.
+     */
+    public function get_user_activities_with_completion($userid): array {
+        $visible = [];
+        $activities = $this->get_activities();
+
+        foreach ($activities as $cm) {
+            // Step 1: Exclude activities hidden from the user on the course page.
+            if (!$cm->is_visible_on_course_page()) {
+                continue;
+            }
+
+            // No restrictions means everyone can see this activity,
+            // so skip the costly info_module/capability_checker check (fast path).
+            if (
+                empty($cm->availability) &&
+                (int)$cm->groupmode !== SEPARATEGROUPS &&
+                empty($cm->groupingid)
+            ) {
+                $visible[$cm->id] = 1;
+                continue;
+            }
+
+            // Step 2: Check if the user is excluded by group or grouping style restrictions.
+            $info = new \core_availability\info_module($cm);
+
+            $users = [$userid => (object)['id' => $userid]];
+            $users = $info->filter_user_list($users);
+
+            if (empty($users)) {
+                // The user was removed from the list, meaning user list restrictions apply.
+                // This is where group and grouping restrictions exclude the user.
+                continue;
+            }
+
+            // If we reach here, count this activity for completion details and percentage.
+            $visible[$cm->id] = 1;
+        }
+        return $visible;
     }
 
     /**
@@ -1638,9 +1745,10 @@ class completion_info {
      * Return the number of modules completed by a user in one specific course.
      *
      * @param int $userid The User ID.
+     * @param array $moduleids The course modules to check.
      * @return int Total number of modules completed by a user
      */
-    public function count_modules_completed(int $userid): int {
+    public function count_modules_completed(int $userid, array $moduleids = []): int {
         global $DB;
 
         $sql = "SELECT COUNT(1)
@@ -1648,9 +1756,16 @@ class completion_info {
                   JOIN {course_modules_completion} cmc ON cm.id = cmc.coursemoduleid
                  WHERE cm.course = :courseid
                        AND cmc.userid = :userid
+                       AND cm.visible = 1
                        AND (cmc.completionstate = " . COMPLETION_COMPLETE . "
                         OR cmc.completionstate = " . COMPLETION_COMPLETE_PASS . ")";
         $params = ['courseid' => $this->course_id, 'userid' => $userid];
+
+        if (!empty($moduleids)) {
+            [$insql, $inparams] = $DB->get_in_or_equal($moduleids, SQL_PARAMS_NAMED);
+            $sql.= " AND cm.id $insql";
+            $params = array_merge($params, $inparams);
+        }
 
         return $DB->count_records_sql($sql, $params);
     }

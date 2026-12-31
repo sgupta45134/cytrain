@@ -34,7 +34,7 @@ abstract class moodleform_mod extends moodleform {
 
     use \core_completion\form\form_trait;
 
-    /** Current data */
+    /** @var stdClass Current data */
     protected $current;
     /**
      * Instance of the module that is being updated. This is the id of the {prefix}{modulename}
@@ -67,7 +67,7 @@ abstract class moodleform_mod extends moodleform {
     protected $_course;
 
     /**
-     * List of modform features
+     * @var stdClass List of modform features
      */
     protected $_features;
     /**
@@ -78,10 +78,10 @@ abstract class moodleform_mod extends moodleform {
      * @var string name of module.
      */
     protected $_modname;
-    /** current context, course or module depends if already exists*/
+    /** @var context current context, course or module depends if already exists*/
     protected $context;
 
-    /** a flag indicating whether outcomes are being used*/
+    /** @var bool a flag indicating whether outcomes are being used*/
     protected $_outcomesused;
 
     /**
@@ -125,16 +125,6 @@ abstract class moodleform_mod extends moodleform {
         }
         $this->init_features();
         parent::__construct('modedit.php');
-    }
-
-    /**
-     * Old syntax of class constructor. Deprecated in PHP7.
-     *
-     * @deprecated since Moodle 3.1
-     */
-    public function moodleform_mod($current, $section, $cm, $course) {
-        debugging('Use of class name as constructor is deprecated', DEBUG_DEVELOPER);
-        self::__construct($current, $section, $cm, $course);
     }
 
     /**
@@ -508,6 +498,8 @@ abstract class moodleform_mod extends moodleform {
 
     /**
      * Adds all the standard elements to a form to edit the settings for an activity module.
+     *
+     * @return bool|null
      */
     protected function standard_coursemodule_elements() {
         global $COURSE, $CFG, $DB, $OUTPUT;
@@ -676,18 +668,9 @@ abstract class moodleform_mod extends moodleform {
 
         $this->plugin_extend_coursemodule_standard_elements();
 
+        $aimanager = \core\di::get(core_ai\manager::class);
         $availableactions = [];
-        // Get available actions for the AI course placement.
-        if (aiplacement_courseassist\utils::is_course_assist_available()) {
-            $aicourseplacementactions = aiplacement_courseassist\utils::get_actions_available($this->get_context(), false);
-            $availableactions = array_merge($availableactions, $aicourseplacementactions);
-        }
-
-        // Get available actions for the AI editor placement.
-        if (aiplacement_editor\utils::is_html_editor_placement_available()) {
-            $aieditorplacementactions = aiplacement_editor\utils::get_actions_available($this->get_context(), false);
-            $availableactions = array_merge($availableactions, $aieditorplacementactions);
-        }
+        $availableactions = $aimanager::get_placement_actions_available($this->get_context(), false);
 
         // Current set of enabled AI actions.
         $enabledaiactions = ($this->_cm && $this->_cm->enabledaiactions)
@@ -695,7 +678,6 @@ abstract class moodleform_mod extends moodleform {
                             : true;
 
         // Show AI tools in activity settings if AI course assist is available.
-        $aimanager = \core\di::get(core_ai\manager::class);
         if (!empty($availableactions) && $aimanager->get_provider_instances(['enabled' => 1])) {
             $mform->addElement('header', 'aitoolshdr', get_string('aitools', 'ai'));
 
@@ -935,6 +917,15 @@ abstract class moodleform_mod extends moodleform {
         $mform->addElement('hidden', 'sr', -1);
         $mform->setType('sr', PARAM_INT);
 
+        // Return options.
+        foreach ((array)$this->current as $key => $value) {
+            if (!preg_match('/^returnoptions\[\w+\]$/', $key)) {
+                continue;
+            }
+            $mform->addElement('hidden', $key, 0);
+            $mform->setType($key, PARAM_INT);
+        }
+
         $mform->addElement('hidden', 'beforemod', 0);
         $mform->setType('beforemod', PARAM_INT);
 
@@ -1118,6 +1109,7 @@ abstract class moodleform_mod extends moodleform {
 
         $mform->addGroup($buttonarray, 'buttonar', '', array(' '), false);
         $mform->setType('buttonar', PARAM_RAW);
+        $mform->set_sticky_footer('buttonar');
     }
 
     /**
@@ -1169,7 +1161,7 @@ abstract class moodleform_mod extends moodleform {
     /**
      * Get the list of admin settings for this module and apply any defaults/advanced/locked/required settings.
      *
-     * @param $datetimeoffsets array - If passed, this is an array of fieldnames => times that the
+     * @param array $datetimeoffsets If passed, this is an array of fieldnames => times that the
      *                         default date/time value should be relative to. If not passed, all
      *                         date/time fields are set relative to the users current midnight.
      * @return void

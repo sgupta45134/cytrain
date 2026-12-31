@@ -67,7 +67,8 @@ class question_history_view extends view {
             debugging('$cm is now a required field', DEBUG_DEVELOPER);
         }
 
-        $this->entryid = $extraparams['entryid'];
+        // The extra params can come straight from a web service request, so the entry id must be cleaned here.
+        $this->entryid = clean_param($extraparams['entryid'] ?? 0, PARAM_INT);
         $this->basereturnurl = new \moodle_url($extraparams['returnurl']);
         parent::__construct($contexts, $pageurl, $course, $cm, $params, $extraparams);
     }
@@ -88,14 +89,6 @@ class question_history_view extends view {
         }
 
         return $this->requiredcolumns;
-    }
-
-    /**
-     * @deprecated since Moodle 4.3 MDL-72321
-     */
-    #[\core\attribute\deprecated('filtering objects', since: '4.3', mdl: 'MDL-72321', final: true)]
-    protected function display_advanced_search_form($advancedsearch): void {
-        \core\deprecation::emit_deprecation([self::class, __FUNCTION__]);
     }
 
     public function allow_add_questions(): bool {
@@ -120,9 +113,8 @@ class question_history_view extends view {
         }
 
         // Build the where clause.
-        $entryid = "qbe.id = $this->entryid";
         // Changes done here to get the questions only for the passed entryid.
-        $tests = ['q.parent = 0', $entryid];
+        $tests = ['q.parent = 0', 'qbe.id = :entryid'];
         $this->sqlparams = [];
         foreach ($this->searchconditions as $searchcondition) {
             if ($searchcondition->where()) {
@@ -132,6 +124,8 @@ class question_history_view extends view {
                 $this->sqlparams = array_merge($this->sqlparams, $searchcondition->params());
             }
         }
+        // Merged last so that a search condition cannot replace the entry id value.
+        $this->sqlparams = array_merge($this->sqlparams, ['entryid' => $this->entryid]);
         // Build the SQL.
         $sql = ' FROM {question} q ' . implode(' ', $joins);
         $sql .= ' WHERE ' . implode(' AND ', $tests);

@@ -45,7 +45,7 @@ $summary    = optional_param('summary', '', PARAM_RAW);
 $sequence   = optional_param('sequence', '', PARAM_SEQUENCE);
 $visible    = optional_param('visible', 0, PARAM_INT);
 $pageaction = optional_param('action', '', PARAM_ALPHA); // Used to simulate a DELETE command.
-$maxmark    = optional_param('maxmark', '', PARAM_FLOAT);
+$maxmark    = optional_param('maxmark', '', PARAM_LOCALISEDFLOAT);
 $newheading = optional_param('newheading', '', PARAM_TEXT);
 $shuffle    = optional_param('newshuffle', 0, PARAM_INT);
 $page       = optional_param('page', '', PARAM_INT);
@@ -122,7 +122,7 @@ switch($requestmethod) {
 
                     case 'getmaxmark':
                         require_capability('mod/quiz:manage', $modcontext);
-                        $slot = $DB->get_record('quiz_slots', ['id' => $id], '*', MUST_EXIST);
+                        $slot = $DB->get_record('quiz_slots', ['id' => $id, 'quizid' => $quiz->id], '*', MUST_EXIST);
                         $result = ['instancemaxmark' => quiz_format_question_grade($quiz, $slot->maxmark)];
                         break;
 

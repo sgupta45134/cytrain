@@ -19,6 +19,9 @@
 
     The internal content of a section.
 
+    The "collapsemenu" context value is deprecated since Moodle 5.3. The collapse/expand all sections
+    toggle is now part of the core_courseformat/local/content template.
+
     Example context (json):
     {
         "num": 3,
@@ -84,7 +87,8 @@
         "numsections": 42,
         "sitehome": false,
         "isstealth": false,
-        "highlightedlabel" : "Highlighted"
+        "highlightedlabel" : "Highlighted",
+        "isdelegated": false
     }
 }}
 <div class="course-section-header d-flex"
@@ -104,7 +108,7 @@
     {{/header}}
     {{^singleheader}}
         {{#restrictionlock}}
-            <div class="align-self-center ms-2">
+            <div class="section-restrictionlock align-self-center ms-2">
                 {{#pix}}t/unlock, core{{/pix}}
             </div>
         {{/restrictionlock}}
@@ -114,22 +118,30 @@
             {{> core_courseformat/local/content/section/badges }}
         {{/ core_courseformat/local/content/section/badges }}
     </div>
-    {{#collapsemenu}}
-        {{^displayonesection}}
-            <div class="flex-fill d-flex justify-content-end me-2 align-self-start mt-2">
-                <a id="collapsesections"
-                   class="section-collapsemenu"
-                   href="#"
-                   aria-expanded="true"
-                   role="button"
-                   data-toggle="toggleall"
-                >
-                    <span class="collapseall text-nowrap">{{#str}}collapseall{{/str}}</span>
-                    <span class="expandall text-nowrap">{{#str}}expandall{{/str}}</span>
-                </a>
-            </div>
-        {{/displayonesection}}
-    {{/collapsemenu}}
+    {{!
+        @deprecated since Moodle 5.3. The collapse/expand all sections toggle is now rendered by the
+        core_courseformat/local/content template, above the section list. The markup below is only kept
+        so that course formats and themes overriding core_courseformat/local/content (but not this
+        template) keep working. The core content template suppresses it by overriding this block.
+    }}
+    {{$ core_courseformat/local/content/section/collapsemenu }}
+        {{#collapsemenu}}
+            {{^displayonesection}}
+                <div class="flex-fill d-flex justify-content-end me-2 align-self-start mt-2">
+                    <a id="collapsesections"
+                       class="section-collapsemenu"
+                       href="#"
+                       aria-expanded="true"
+                       role="button"
+                       data-toggle="toggleall"
+                    >
+                        <span class="collapseall text-nowrap">{{#str}}collapseall{{/str}}</span>
+                        <span class="expandall text-nowrap">{{#str}}expandall{{/str}}</span>
+                    </a>
+                </div>
+            {{/displayonesection}}
+        {{/collapsemenu}}
+    {{/ core_courseformat/local/content/section/collapsemenu }}
     {{#controlmenu}}
         {{^displayonesection}}
             {{$ core_courseformat/local/content/section/controlmenu }}
@@ -141,38 +153,42 @@
         {{#headerdisplaymultipage}}
             {{^displayonesection}}
                 {{^controlmenu}}
-                    <div class="section_goto bulk-hidden ms-auto" data-sectionid="{{id}}">
-                        <a href="{{{url}}}"
-                           class="btn btn-icon d-flex"
-                           title="{{#str}}gotosection, course, {{name}}{{/str}}">
-                            <span class="dir-rtl-hide">
-                                {{#pix}}t/right, moodle{{/pix}}
-                            </span>
-                            <span class="dir-ltr-hide">
-                                {{#pix}}t/left, moodle, {{#str}}gotosection, course, {{name}}{{/str}}{{/pix}}
-                            </span>
-                            <span class="visually-hidden">
-                                {{#str}}gotosection, course, {{name}}{{/str}}
-                            </span>
-                        </a>
-                    </div>
+                    {{^isdelegated}}
+                        <div class="section_goto bulk-hidden ms-auto" data-sectionid="{{id}}">
+                            <a href="{{{url}}}"
+                            class="btn btn-icon d-flex"
+                            title="{{#str}}gotosection, course, {{name}}{{/str}}">
+                                <span class="dir-rtl-hide">
+                                    {{#pix}}t/right, moodle{{/pix}}
+                                </span>
+                                <span class="dir-ltr-hide">
+                                    {{#pix}}t/left, moodle, {{#str}}gotosection, course, {{name}}{{/str}}{{/pix}}
+                                </span>
+                                <span class="visually-hidden">
+                                    {{#str}}gotosection, course, {{name}}{{/str}}
+                                </span>
+                            </a>
+                        </div>
+                    {{/isdelegated}}
                 {{/controlmenu}}
             {{/displayonesection}}
         {{/headerdisplaymultipage}}
     {{/header}}
 </div>
 <div id="coursecontentcollapseid{{id}}"
-     class="content {{^iscoursedisplaymultipage}}{{^sitehome}}{{^displayonesection}}course-content-item-content collapse {{^contentcollapsed}}show{{/contentcollapsed}}{{/displayonesection}}{{/sitehome}}{{/iscoursedisplaymultipage}}">
-    <div class="{{#hasavailability}}description{{/hasavailability}} my-3" data-for="sectioninfo">
+    class="content {{^displayonesection}}course-content-item-content{{/displayonesection}}{{^iscoursedisplaymultipage}}{{^sitehome}}{{^displayonesection}} collapse {{^contentcollapsed}}show{{/contentcollapsed}}{{/displayonesection}}{{/sitehome}}{{/iscoursedisplaymultipage}}">
+    <div class="{{#hasavailability}}description{{/hasavailability}}" data-for="sectioninfo">
         {{#isstealth}}
         <div class="alert alert-warning">
             {{#str}} orphansectionwarning, core_courseformat {{/str}}
         </div>
         {{/isstealth}}
         {{#summary}}
-            {{$ core_courseformat/local/content/section/summary }}
-                {{> core_courseformat/local/content/section/summary }}
-            {{/ core_courseformat/local/content/section/summary }}
+            {{^isdelegated}}
+                {{$ core_courseformat/local/content/section/summary }}
+                    {{> core_courseformat/local/content/section/summary }}
+                {{/ core_courseformat/local/content/section/summary }}
+            {{/isdelegated}}
         {{/summary}}
         {{#availability}}
             {{$ core_courseformat/local/content/section/availability }}
@@ -180,15 +196,17 @@
             {{/ core_courseformat/local/content/section/availability }}
         {{/availability}}
     </div>
-    {{#cmsummary}}
-        {{$ core_courseformat/local/content/section/cmsummary }}
-            {{> core_courseformat/local/content/section/cmsummary }}
-        {{/ core_courseformat/local/content/section/cmsummary }}
-    {{/cmsummary}}
-    {{#cmlist}}
-        {{$ core_courseformat/local/content/section/cmlist }}
-            {{> core_courseformat/local/content/section/cmlist }}
-        {{/ core_courseformat/local/content/section/cmlist }}
-    {{/cmlist}}
-    {{{cmcontrols}}}
+    <div class="section-content-inner">
+        {{#cmsummary}}
+            {{$ core_courseformat/local/content/section/cmsummary }}
+                {{> core_courseformat/local/content/section/cmsummary }}
+            {{/ core_courseformat/local/content/section/cmsummary }}
+        {{/cmsummary}}
+        {{#cmlist}}
+            {{$ core_courseformat/local/content/section/cmlist }}
+                {{> core_courseformat/local/content/section/cmlist }}
+            {{/ core_courseformat/local/content/section/cmlist }}
+        {{/cmlist}}
+        {{{cmcontrols}}}
+    </div>
 </div>

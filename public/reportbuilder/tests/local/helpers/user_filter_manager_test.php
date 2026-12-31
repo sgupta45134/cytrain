@@ -27,22 +27,11 @@ use core_user\reportbuilder\datasource\users;
  * Unit tests for the user filter helper
  *
  * @package     core_reportbuilder
- * @covers      \core_reportbuilder\local\helpers\user_filter_manager
  * @copyright   2021 Paul Holden <paulh@moodle.com>
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(\core_reportbuilder\local\helpers\user_filter_manager::class)]
 final class user_filter_manager_test extends advanced_testcase {
-    /**
-     * Helper method to return all user preferences for filters - based on the current storage backend using the same
-     *
-     * @return array
-     */
-    private function get_filter_preferences(): array {
-        return array_filter(get_user_preferences(), static function(string $key): bool {
-            return strpos($key, 'reportbuilder-report-') === 0;
-        }, ARRAY_FILTER_USE_KEY);
-    }
-
     /**
      * Data provider for {@see test_get}
      *
@@ -60,9 +49,8 @@ final class user_filter_manager_test extends advanced_testcase {
      * Test getting filter values
      *
      * @param string $value
-     *
-     * @dataProvider get_provider
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('get_provider')]
     public function test_get(string $value): void {
         $this->resetAfterTest();
 
@@ -93,11 +81,11 @@ final class user_filter_manager_test extends advanced_testcase {
     }
 
     /**
-     * Data provider for {@see test_reset_all}
+     * Data provider for {@see test_reset}
      *
      * @return array
      */
-    public static function reset_all_provider(): array {
+    public static function reset_provider(): array {
         return [
             'Small value' => ['foo'],
             'Large value' => [str_repeat('A', 4000)],
@@ -109,10 +97,9 @@ final class user_filter_manager_test extends advanced_testcase {
      * Test resetting all filter values
      *
      * @param string $value
-     *
-     * @dataProvider reset_all_provider
      */
-    public function test_reset_all(string $value): void {
+    #[\PHPUnit\Framework\Attributes\DataProvider('reset_provider')]
+    public function test_reset(string $value): void {
         $this->resetAfterTest();
 
         /** @var core_reportbuilder_generator $generator */
@@ -123,7 +110,7 @@ final class user_filter_manager_test extends advanced_testcase {
             'entity:filter_name' => $value,
         ]);
 
-        $reset = user_filter_manager::reset_all($report->get('id'));
+        $reset = user_filter_manager::reset($report->get('id'));
         $this->assertTrue($reset);
 
         // We should get an empty array back.
@@ -151,6 +138,7 @@ final class user_filter_manager_test extends advanced_testcase {
         ]);
 
         $reset = user_filter_manager::reset_single($report->get('id'), 'entity:other');
+        $this->assertDebuggingCalled();
         $this->assertTrue($reset);
 
         $this->assertEquals([
@@ -181,7 +169,7 @@ final class user_filter_manager_test extends advanced_testcase {
             'entity:filter_name' => 'twotimesfoo',
             'entity:filter_value' => 'twotimesbar',
         ]);
-
+        $this->assertDebuggingCalled();
         $this->assertEqualsCanonicalizing([
             'entity:filter_name' => 'twotimesfoo',
             'entity:filter_value' => 'twotimesbar',

@@ -57,33 +57,11 @@ class competency extends base {
     }
 
     /**
-     * Initialise the entity
-     *
-     * @return base
-     */
-    public function initialise(): base {
-        $columns = $this->get_all_columns();
-        foreach ($columns as $column) {
-            $this->add_column($column);
-        }
-
-        // All the filters defined by the entity can also be used as conditions.
-        $filters = $this->get_all_filters();
-        foreach ($filters as $filter) {
-            $this
-                ->add_filter($filter)
-                ->add_condition($filter);
-        }
-
-        return $this;
-    }
-
-    /**
      * Returns list of all available columns
      *
      * @return column[]
      */
-    protected function get_all_columns(): array {
+    protected function get_available_columns(): array {
         $contextalias = $this->get_table_alias('context');
         $competencyalias = $this->get_table_alias('competency');
 
@@ -93,9 +71,7 @@ class competency extends base {
             new lang_string('name'),
             $this->get_entity_name(),
         ))
-            ->add_joins($this->get_joins())
-            ->add_field("{$competencyalias}.shortname")
-            ->set_is_sortable(true);
+            ->add_field("{$competencyalias}.shortname");
 
         // Description.
         $columns[] = (new column(
@@ -103,12 +79,10 @@ class competency extends base {
             new lang_string('description'),
             $this->get_entity_name(),
         ))
-            ->add_joins($this->get_joins())
             ->add_joins($this->get_context_joins())
             ->set_type(column::TYPE_LONGTEXT)
             ->add_fields("{$competencyalias}.description, {$competencyalias}.descriptionformat")
             ->add_fields(context_helper::get_preload_record_columns_sql($contextalias))
-            ->set_is_sortable(true)
             ->add_callback(static function(?string $description, stdClass $competency): string {
                 if ($description === null || $competency->ctxid === null) {
                     return '';
@@ -126,9 +100,7 @@ class competency extends base {
             new lang_string('idnumber'),
             $this->get_entity_name(),
         ))
-            ->add_joins($this->get_joins())
-            ->add_field("{$competencyalias}.idnumber")
-            ->set_is_sortable(true);
+            ->add_field("{$competencyalias}.idnumber");
 
         // Time created.
         $columns[] = (new column(
@@ -136,10 +108,8 @@ class competency extends base {
             new lang_string('timecreated', 'core_reportbuilder'),
             $this->get_entity_name(),
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_TIMESTAMP)
             ->add_field("{$competencyalias}.timecreated")
-            ->set_is_sortable(true)
             ->add_callback([format::class, 'userdate']);
 
         // Time modified.
@@ -148,10 +118,8 @@ class competency extends base {
             new lang_string('timemodified', 'core_reportbuilder'),
             $this->get_entity_name(),
         ))
-            ->add_joins($this->get_joins())
             ->set_type(column::TYPE_TIMESTAMP)
             ->add_field("{$competencyalias}.timemodified")
-            ->set_is_sortable(true)
             ->add_callback([format::class, 'userdate']);
 
         return $columns;
@@ -162,7 +130,7 @@ class competency extends base {
      *
      * @return filter[]
      */
-    protected function get_all_filters(): array {
+    protected function get_available_filters(): array {
         $competencyalias = $this->get_table_alias('competency');
 
         // Name.
@@ -172,8 +140,7 @@ class competency extends base {
             new lang_string('name'),
             $this->get_entity_name(),
             "{$competencyalias}.shortname",
-        ))
-            ->add_joins($this->get_joins());
+        ));
 
         // ID number.
         $filters[] = (new filter(
@@ -182,8 +149,7 @@ class competency extends base {
             new lang_string('idnumber'),
             $this->get_entity_name(),
             "{$competencyalias}.idnumber",
-        ))
-            ->add_joins($this->get_joins());
+        ));
 
         // Time created.
         $filters[] = (new filter(
@@ -192,8 +158,7 @@ class competency extends base {
             new lang_string('timecreated', 'core_reportbuilder'),
             $this->get_entity_name(),
             "{$competencyalias}.timecreated",
-        ))
-            ->add_joins($this->get_joins());
+        ));
 
         // Time modified.
         $filters[] = (new filter(
@@ -202,8 +167,7 @@ class competency extends base {
             new lang_string('timemodified', 'core_reportbuilder'),
             $this->get_entity_name(),
             "{$competencyalias}.timemodified",
-        ))
-            ->add_joins($this->get_joins());
+        ));
 
         return $filters;
     }

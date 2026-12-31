@@ -42,7 +42,7 @@ class login_forgot_password_form extends moodleform {
      * Define the forgot password form.
      */
     function definition() {
-        global $USER, $CFG;
+        global $USER;
 
         $mform    = $this->_form;
         $mform->setDisableShortforms(true);
@@ -52,13 +52,13 @@ class login_forgot_password_form extends moodleform {
 
         $mform->addElement('header', 'searchbyusername', get_string('searchbyusername'), '');
 
-        $purpose = user_edit_map_field_purpose($USER->id, 'username');
+        $purpose = \core\user::edit_map_field_purpose($USER->id, 'username');
         $mform->addElement('text', 'username', get_string('username'), 'size="20"' . $purpose);
         $mform->setType('username', PARAM_RAW);
 
         $mform->addElement('header', 'searchbyemail', get_string('searchbyemail'), '');
 
-        $purpose = user_edit_map_field_purpose($USER->id, 'email');
+        $purpose = \core\user::edit_map_field_purpose($USER->id, 'email');
         $mform->addElement('text', 'email', get_string('email'), 'maxlength="100" size="30"' . $purpose);
         $mform->setType('email', PARAM_RAW_TRIMMED);
 
@@ -71,32 +71,6 @@ class login_forgot_password_form extends moodleform {
         // Adds a reCAPTCHA element to the forgot password form if the forgot password captcha is enabled.
         if (forgotpassword_captcha_enabled()) {
             $mform->addElement('recaptcha', 'recaptcha_element', '');
-        }
-
-        // Add custom CAPTCHA if enabled.
-        if (get_config('local_captcha', 'enableforgotpassword')) {
-            require_once($CFG->dirroot . '/local/captcha/lib.php');
-            $mform->addElement(
-                'static',
-                'captcha_display',
-                get_string('captchadisplay', 'local_captcha'),
-                local_captcha_render_ajax_display()
-            );
-
-            $mform->addElement(
-                'text',
-                'captcha_input',
-                get_string('captchainput', 'local_captcha')
-            );
-
-            $mform->setType('captcha_input', PARAM_TEXT);
-            $mform->addRule(
-                'captcha_input',
-                get_string('missingcaptcha', 'local_captcha'),
-                'required',
-                null,
-                'client'
-            );
         }
 
         $submitlabel = get_string('search');

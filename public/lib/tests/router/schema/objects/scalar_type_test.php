@@ -28,8 +28,8 @@ use invalid_parameter_exception;
  * @package    core
  * @copyright  2023 Andrew Lyons <andrew@nicols.co.uk>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \core\router\schema\objects\scalar_type
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(\core\router\schema\objects\scalar_type::class)]
 final class scalar_type_test extends route_testcase {
     public function test_referenced_object(): void {
         $object = new class (
@@ -44,6 +44,25 @@ final class scalar_type_test extends route_testcase {
         $reference = $object->get_openapi_schema(new specification());
         $this->assertObjectNotHasProperty('type', $reference);
         $this->assertObjectHasProperty('$ref', $reference);
+    }
+
+    public function test_optional_schema_includes_null_type(): void {
+        $object = new scalar_type(
+            type: param::INT,
+        );
+
+        $schema = $object->get_openapi_description(new specification());
+        $this->assertEquals(['integer', 'null'], $schema->type);
+    }
+
+    public function test_required_schema_does_not_include_null_type(): void {
+        $object = new scalar_type(
+            type: param::INT,
+            required: true,
+        );
+
+        $schema = $object->get_openapi_description(new specification());
+        $this->assertEquals('integer', $schema->type);
     }
 
     public function test_validation(): void {

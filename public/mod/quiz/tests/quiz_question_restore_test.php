@@ -36,10 +36,14 @@ require_once($CFG->dirroot . '/mod/quiz/locallib.php');
  * @copyright  2021 Catalyst IT Australia Pty Ltd
  * @author     Safat Shahin <safatshahin@catalyst-au.net>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers \mod_quiz\question\bank\qbank_helper
- * @covers \restore_quiz_activity_structure_step
- * @covers \restore_question_set_reference_data_trait
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_quiz\question\bank\qbank_helper::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\restore_quiz_activity_structure_step::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\restore_question_set_reference_data_trait::class)]
+#[\PHPUnit\Framework\Attributes\CoversMethod(\mod_quiz\question\bank\qbank_helper::class, 'get_question_structure')]
+#[\PHPUnit\Framework\Attributes\CoversMethod(\restore_quiz_activity_structure_step::class, 'process_quiz_question_legacy_instance')]
+#[\PHPUnit\Framework\Attributes\CoversMethod(\backup_quiz_activity_structure_step::class, 'define_structure')]
+#[\PHPUnit\Framework\Attributes\CoversMethod(\restore_question_set_reference_data_trait::class, 'process_question_set_reference')]
 final class quiz_question_restore_test extends \advanced_testcase {
     use \quiz_question_helper_test_trait;
 
@@ -310,8 +314,6 @@ final class quiz_question_restore_test extends \advanced_testcase {
 
     /**
      * Test a quiz backup and restore in a different course without attempts for quiz question bank.
-     *
-     * @covers \mod_quiz\question\bank\qbank_helper::get_question_structure
      */
     public function test_quiz_restore_in_a_different_course_using_quiz_question_bank(): void {
         $this->resetAfterTest();
@@ -401,8 +403,6 @@ final class quiz_question_restore_test extends \advanced_testcase {
 
     /**
      * Test quiz duplicate for quiz question bank.
-     *
-     * @covers ::duplicate_module
      */
     public function test_quiz_duplicate_for_quiz_question_bank_questions(): void {
         $this->resetAfterTest();
@@ -423,8 +423,6 @@ final class quiz_question_restore_test extends \advanced_testcase {
 
     /**
      * Test quiz restore with attempts.
-     *
-     * @covers \mod_quiz\question\bank\qbank_helper::get_question_structure
      */
     public function test_quiz_restore_with_attempts(): void {
         $this->resetAfterTest();
@@ -464,8 +462,6 @@ final class quiz_question_restore_test extends \advanced_testcase {
      * Test pre 4.0 quiz restore for regular questions.
      *
      * Also, for efficiency, tests restore of the review options.
-     *
-     * @covers \restore_quiz_activity_structure_step::process_quiz_question_legacy_instance
      */
     public function test_pre_4_quiz_restore_for_regular_questions(): void {
         global $USER, $DB;
@@ -512,8 +508,6 @@ final class quiz_question_restore_test extends \advanced_testcase {
 
     /**
      * Test pre 4.0 quiz restore for random questions.
-     *
-     * @covers \restore_quiz_activity_structure_step::process_quiz_question_legacy_instance
      */
     public function test_pre_4_quiz_restore_for_random_questions(): void {
         global $USER, $DB;
@@ -571,8 +565,6 @@ final class quiz_question_restore_test extends \advanced_testcase {
 
     /**
      * Test pre 4.0 quiz restore for random question tags.
-     *
-     * @covers \restore_quiz_activity_structure_step::process_quiz_question_legacy_instance
      */
     public function test_pre_4_quiz_restore_for_random_question_tags(): void {
         global $USER, $DB;
@@ -616,20 +608,164 @@ final class quiz_question_restore_test extends \advanced_testcase {
             $setreference = $DB->get_record('question_set_references',
                 ['itemid' => $slot->id, 'component' => 'mod_quiz', 'questionarea' => 'slot']);
             $filterconditions = json_decode($setreference->filtercondition);
+            $tags = array_map(fn($tag) => $tag->name, \core_tag_tag::get_bulk($filterconditions->filter->qtagids->values));
+            $this->assertEquals([], array_diff($randomtags[$slot->slot], $tags));
+        }
+    }
+
+    /**
+     * Test pre 4.0 quiz restore for random question tags, where one of the tags in the random question condition is
+     * not in the backup but does already exist on the site.
+     */
+    public function test_pre_4_quiz_restore_for_random_question_tags_with_tag_not_in_backup(): void {
+        global $DB, $USER;
+        $this->resetAfterTest();
+        $collection = \core_tag_collection::create((object) ['name' => 'question']);
+        $missingtags = \core_tag_tag::create_if_missing($collection->id, ['name' => 'second question']);
+        $missingtag = reset($missingtags);
+        $randomtags = [
+            '1' => ['first question' => null, 'one' => null, 'number one' => null],
+            '2' => ['first question' => null, 'one' => null, 'number one' => null],
+            '3' => ['one' => null, 'number one' => null, 'second question' => $missingtag->id],
+        ];
+        $backupid = 'abc';
+        $backuppath = make_backup_temp_directory($backupid);
+        get_file_packer('application/vnd.moodle.backup')
+            ->extract_to_pathname(
+                __DIR__ . "/fixtures/moodle_311_quiz_missing_tag.mbz",
+                $backuppath,
+            );
+
+        // Do the restore to new course with default settings.
+        $categoryid = $DB->get_field_sql("SELECT MIN(id) FROM {course_categories}");
+        $newcourseid = \restore_dbops::create_new_course('Test fullname', 'Test shortname', $categoryid);
+
+        $rc = new \restore_controller(
+            $backupid,
+            $newcourseid,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_GENERAL,
+            $USER->id,
+            \backup::TARGET_NEW_COURSE,
+        );
+
+        $this->assertTrue($rc->execute_precheck());
+        $rc->execute_plan();
+        $rc->destroy();
+
+        // Get the information about the resulting course and check that it is set up correctly.
+        $modinfo = get_fast_modinfo($newcourseid);
+        $quiz = array_values($modinfo->get_instances_of('quiz'))[0];
+        $quizobj = \mod_quiz\quiz_settings::create($quiz->instance);
+        $structure = \mod_quiz\structure::create_for_quiz($quizobj);
+
+        // Count the questions in quiz qbank.
+        $context = \context_module::instance(get_coursemodule_from_instance("quiz", $quizobj->get_quizid(), $newcourseid)->id);
+        $this->assertEquals(2, $this->question_count($context->id));
+
+        // Are the correct slots returned?
+        $slots = $structure->get_slots();
+        $this->assertCount(3, $slots);
+
+        // Check if the tags match with the actual restored data.
+        foreach ($slots as $slot) {
+            $setreference = $DB->get_record(
+                'question_set_references',
+                ['itemid' => $slot->id, 'component' => 'mod_quiz', 'questionarea' => 'slot'],
+            );
+            $filterconditions = json_decode($setreference->filtercondition);
+            $this->assertCount(count($randomtags[$slot->slot]), $filterconditions->filter->qtagids->values);
+            foreach ($filterconditions->filter->qtagids->values as $tagid) {
+                $name = \core_tag_tag::get($tagid, 'id, name')->name;
+                $this->assertTrue(array_key_exists($name, $randomtags[$slot->slot]));
+                // Check that tags in a filter, which were not otherwise present in the backup, were matched with the tag already
+                // on the site.
+                $id = $randomtags[$slot->slot][$name];
+                if (!is_null($id)) {
+                    $this->assertEquals($id, $tagid);
+                }
+            }
+        }
+    }
+
+    /**
+     * Test pre 4.0 quiz restore for random question tags, where one of the tags in the random question condition is
+     * not in the backup or the target site.
+     */
+    public function test_pre_4_quiz_restore_for_random_question_tags_with_tag_not_in_backup_or_site(): void {
+        global $DB, $USER;
+        $this->resetAfterTest();
+        $randomtags = [
+            '1' => ['first question', 'one', 'number one'],
+            '2' => ['first question', 'one', 'number one'],
+            '3' => ['one', 'number one'],
+        ];
+        $backupid = 'abc';
+        $backuppath = make_backup_temp_directory($backupid);
+        get_file_packer('application/vnd.moodle.backup')
+            ->extract_to_pathname(
+                __DIR__ . "/fixtures/moodle_311_quiz_missing_tag.mbz",
+                $backuppath,
+            );
+
+        // Do the restore to new course with default settings.
+        $categoryid = $DB->get_field_sql("SELECT MIN(id) FROM {course_categories}");
+        $newcourseid = \restore_dbops::create_new_course('Test fullname', 'Test shortname', $categoryid);
+        $rc = new \restore_controller(
+            $backupid,
+            $newcourseid,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_GENERAL,
+            $USER->id,
+            \backup::TARGET_NEW_COURSE,
+        );
+
+        $this->assertTrue($rc->execute_precheck());
+        $rc->execute_plan();
+        $rc->destroy();
+
+        // Get the information about the resulting course and check that it is set up correctly.
+        $modinfo = get_fast_modinfo($newcourseid);
+        $quiz = array_values($modinfo->get_instances_of('quiz'))[0];
+        $quizobj = \mod_quiz\quiz_settings::create($quiz->instance);
+        $structure = \mod_quiz\structure::create_for_quiz($quizobj);
+
+        // Count the questions in quiz qbank.
+        $context = \context_module::instance(get_coursemodule_from_instance("quiz", $quizobj->get_quizid(), $newcourseid)->id);
+        $this->assertEquals(2, $this->question_count($context->id));
+
+        // Are the correct slots returned?
+        $slots = $structure->get_slots();
+        $this->assertCount(3, $slots);
+
+        // Check if the tags match with the actual restored data.
+        foreach ($slots as $slot) {
+            $setreference = $DB->get_record(
+                'question_set_references',
+                ['itemid' => $slot->id, 'component' => 'mod_quiz', 'questionarea' => 'slot'],
+            );
+            $filterconditions = json_decode($setreference->filtercondition);
             $tags = [];
-            foreach ($filterconditions->tags as $tagstring) {
-                $tag = explode(',', $tagstring);
-                $tags[] = $tag[1];
+            foreach ($filterconditions->filter->qtagids->values as $tagid) {
+                $tags[] = \core_tag_tag::get($tagid, 'id, name')->name;
             }
             $this->assertEquals([], array_diff($randomtags[$slot->slot], $tags));
         }
-
+        $log = $DB->get_fieldset(
+            'backup_logs',
+            'message',
+            ['backupid' => $rc->get_restoreid(), 'loglevel' => \backup::LOG_WARNING],
+        );
+        $slotid = end($slots)->id;
+        $this->assertContains(
+            "A tag matching 'second question' could not be found when restoring the random question to quiz slot "
+                . "ID {$slotid}. The tag was removed from the question's filter conditions.",
+            $log,
+        );
     }
 
     /**
      * Test pre 4.0 quiz restore for random question used on multiple quizzes.
-     *
-     * @covers \restore_quiz_activity_structure_step::process_quiz_question_legacy_instance
      */
     public function test_pre_4_quiz_restore_shared_random_question(): void {
         global $USER, $DB;
@@ -689,7 +825,6 @@ final class quiz_question_restore_test extends \advanced_testcase {
     /**
      * Ensure that question slots are correctly backed up and restored with all properties.
      *
-     * @covers \backup_quiz_activity_structure_step::define_structure()
      * @return void
      */
     public function test_backup_restore_question_slots(): void {
@@ -765,7 +900,10 @@ final class quiz_question_restore_test extends \advanced_testcase {
     /**
      * Test pre 4.3 quiz restore for random question filter conditions.
      *
-     * @covers \restore_question_set_reference_data_trait::process_question_set_reference
+     * This performs a high-level check that the filter condition is converted to the new structure. The precise
+     * behaviour of how the old category and tag conditions are converted are covered in
+     * {@see qbank_managecategories\category_condition_test} and
+     * {@see qbank_tagquestion\tag_condition_test} respectively.
      */
     public function test_pre_43_quiz_restore_for_random_question_filtercondition(): void {
         global $USER, $DB;
@@ -810,7 +948,6 @@ final class quiz_question_restore_test extends \advanced_testcase {
             $this->assertArrayHasKey('qperpage', $filterconditions);
             $this->assertArrayHasKey('filter', $filterconditions);
             $this->assertArrayHasKey('category', $filterconditions['filter']);
-            $this->assertArrayHasKey('qtagids', $filterconditions['filter']);
             $this->assertArrayHasKey('filteroptions', $filterconditions['filter']['category']);
             $this->assertArrayHasKey('includesubcategories', $filterconditions['filter']['category']['filteroptions']);
 
@@ -819,9 +956,6 @@ final class quiz_question_restore_test extends \advanced_testcase {
 
             $this->assertArrayNotHasKey('questioncategoryid', $filterconditions);
             $this->assertArrayNotHasKey('tags', $filterconditions);
-            $expectedtags = \core_tag_tag::get_by_name_bulk(1, ['foo', 'bar']);
-            $expectedtagids = array_values(array_map(fn($expectedtag) => $expectedtag->id, $expectedtags));
-            $this->assertEquals($expectedtagids, $filterconditions['filter']['qtagids']['values']);
             $expectedcategory = $DB->get_record('question_categories', ['idnumber' => 'RAND']);
             $this->assertEquals($expectedcategory->id, $filterconditions['filter']['category']['values'][0]);
             $expectedcat = implode(',', [$expectedcategory->id, $expectedcategory->contextid]);

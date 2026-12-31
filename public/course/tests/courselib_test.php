@@ -29,8 +29,9 @@ use context_course;
 use context_module;
 use context_system;
 use context_coursecat;
-use core\event\section_viewed;
 use core_completion_external;
+use core_courseformat\formatactions;
+use core_course\exception\reset_timeout;
 use core_external;
 use core_tag_index_builder;
 use core_tag_tag;
@@ -42,7 +43,6 @@ use grade_item;
 use grading_manager;
 use moodle_exception;
 use moodle_url;
-use phpunit_util;
 use rating_manager;
 use restore_controller;
 use stdClass;
@@ -62,6 +62,19 @@ require_once($CFG->dirroot . '/course/lib.php');
  * @copyright  2012 Petr Skoda {@link http://skodak.org}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+#[\PHPUnit\Framework\Attributes\CoversFunction('course_add_cm_to_section')]
+#[\PHPUnit\Framework\Attributes\CoversFunction('move_section_to')]
+#[\PHPUnit\Framework\Attributes\CoversFunction('moveto_module')]
+#[\PHPUnit\Framework\Attributes\CoversFunction('set_coursemodule_visible')]
+#[\PHPUnit\Framework\Attributes\CoversFunction('delete_course')]
+#[\PHPUnit\Framework\Attributes\CoversMethod(\restore_plan::class, 'execute')]
+#[\PHPUnit\Framework\Attributes\CoversFunction('duplicate_module')]
+#[\PHPUnit\Framework\Attributes\CoversFunction('duplicate_module')]
+#[\PHPUnit\Framework\Attributes\CoversFunction('reset_course_userdata')]
+#[\PHPUnit\Framework\Attributes\CoversFunction('course_get_courseimage')]
+#[\PHPUnit\Framework\Attributes\CoversFunction('course_get_communication_instance_data')]
+#[\PHPUnit\Framework\Attributes\CoversFunction('course_section_view')]
+#[\PHPUnit\Framework\Attributes\CoversFunction('get_sorted_course_formats')]
 final class courselib_test extends advanced_testcase {
 
     /**
@@ -633,20 +646,6 @@ final class courselib_test extends advanced_testcase {
    }
 
     /**
-     * Data provider for course_delete module
-     *
-     * @return array An array of arrays contain test data
-     */
-    public static function provider_course_delete_module(): array {
-        $data = array();
-
-        $data['assign'] = array('assign', array('duedate' => time()));
-        $data['quiz'] = array('quiz', array('duedate' => time()));
-
-        return $data;
-    }
-
-    /**
      * Test the create_course function
      */
     public function test_create_course(): void {
@@ -822,11 +821,11 @@ final class courselib_test extends advanced_testcase {
     /**
      * Test create_course by attempting to change the relative dates mode.
      *
-     * @dataProvider create_course_relative_dates_provider
      * @param int $setting The value for the 'enablecourserelativedates' admin setting.
      * @param int $mode The value for the course's 'relativedatesmode' field.
      * @param int $expectedvalue The expected value of the 'relativedatesmode' field after course creation.
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('create_course_relative_dates_provider')]
     public function test_relative_dates_mode_for_course_creation($setting, $mode, $expectedvalue): void {
         global $DB;
 
@@ -921,7 +920,6 @@ final class courselib_test extends advanced_testcase {
      * Module types that have FEATURE_CAN_DISPLAY flag set to false cannot be in any section other than 0.
      *
      * @return void
-     * @covers ::course_add_cm_to_section()
      */
     public function test_add_non_display_types_to_cm_section(): void {
         global $DB;
@@ -1060,7 +1058,9 @@ final class courselib_test extends advanced_testcase {
         $course = $this->getDataGenerator()->create_course(array('numsections'=>10), array('createsections'=>true));
 
         // Set course marker to the section we are going to move..
-        course_set_marker($course->id, 2);
+        $sectioninfo = get_fast_modinfo($course->id)->get_section_info(2);
+        \core_courseformat\formatactions::section($course->id)->set_marker($sectioninfo, true);
+
         // Verify that the course marker is set correctly.
         $course = $DB->get_record('course', array('id' => $course->id));
         $this->assertEquals(2, $course->marker);
@@ -1097,7 +1097,6 @@ final class courselib_test extends advanced_testcase {
     /**
      * Test move_section_to method with caching
      *
-     * @covers ::move_section_to
      * @return void
      */
     public function test_move_section_with_section_cache(): void {
@@ -1145,7 +1144,6 @@ final class courselib_test extends advanced_testcase {
      * Test move_section_to method.
      * Make sure that we only update the moving sections, not all the sections in the current course.
      *
-     * @covers ::move_section_to
      * @return void
      */
     public function test_move_section_to(): void {
@@ -1230,6 +1228,12 @@ final class courselib_test extends advanced_testcase {
         $this->assertFalse(course_can_delete_section($courseweeks, 1));
         $this->assertFalse(course_can_delete_section($coursetopics, 1));
         $this->assertFalse(course_can_delete_section($coursesingleactivity, 1));
+
+        // An error is thrown if the section doesn't exist.
+        $this->setUser($teacher);
+        $this->expectException(moodle_exception::class);
+        $this->expectExceptionMessage(get_string('sectionnotexist', 'error'));
+        course_can_delete_section($coursetopics, 6);
     }
 
     public function test_course_delete_section(): void {
@@ -1280,7 +1284,8 @@ final class courselib_test extends advanced_testcase {
             3 => array($assign5->cmid)), get_fast_modinfo($course)->sections);
 
         // Remove marked section.
-        course_set_marker($course->id, 1);
+        $sectioninfo = get_fast_modinfo($course->id)->get_section_info(1);
+        \core_courseformat\formatactions::section($course->id)->set_marker($sectioninfo, true);
         $this->assertTrue(course_get_format($course)->is_section_current(1));
         $this->assertTrue(course_delete_section($course, 1, true));
         $this->assertFalse(course_get_format($course)->is_section_current(1));
@@ -1314,7 +1319,8 @@ final class courselib_test extends advanced_testcase {
         $oldsectionid = $cm->section;
 
         // Perform the move
-        moveto_module($cm, $newsection);
+        $cmactions = formatactions::cm($course);
+        $cmactions->move_end_section($cm->id, $newsection->id);
 
         $cms = get_fast_modinfo($course)->get_cms();
         $cm = reset($cms);
@@ -1341,7 +1347,7 @@ final class courselib_test extends advanced_testcase {
         // Perform a second move as some issues were only seen on the second move
         $newsection = get_fast_modinfo($course)->get_section_info(2);
         $oldsectionid = $cm->section;
-        moveto_module($cm, $newsection);
+        $cmactions->move_end_section($cm->id, $newsection->id);
 
         $cms = get_fast_modinfo($course)->get_cms();
         $cm = reset($cms);
@@ -1366,7 +1372,6 @@ final class courselib_test extends advanced_testcase {
      * Ensure that qbank module which has feature flag FEATURE_CAN_DISPLAY set to false cannot be moved from section 0.
      *
      * @return void
-     * @covers ::moveto_module()
      */
     public function test_move_feature_cannot_display(): void {
         $this->resetAfterTest(true);
@@ -1383,8 +1388,9 @@ final class courselib_test extends advanced_testcase {
 
         // Try to perform the move.
         $this->expectExceptionMessageMatches($codingerror);
+        $cmactions = formatactions::cm($course);
         try {
-            moveto_module($qbankcm, $newsection);
+            $cmactions->move_end_section($qbankcm->id, $newsection->id);
         } finally {
             $qbankcms = get_fast_modinfo($course)->get_instances_of('qbank');
             $qbankcm = reset($qbankcms);
@@ -1422,7 +1428,6 @@ final class courselib_test extends advanced_testcase {
      * the original visibility until we trigger a rebuild.
      *
      * @return void
-     * @covers ::set_coursemodule_visible
      */
     public function test_module_visibility_no_rebuild(): void {
         $this->setAdminUser();
@@ -1473,7 +1478,8 @@ final class courselib_test extends advanced_testcase {
         $assign = $this->getDataGenerator()->create_module('assign', array('duedate' => time(),
             'course' => $course->id), array('section' => $sectionnumber));
         $sink = $this->redirectEvents();
-        set_section_visible($course->id, $sectionnumber, 0);
+        $sectioninfo = get_fast_modinfo($course->id)->get_section_info($sectionnumber);
+        \core_courseformat\formatactions::section($course->id)->set_visibility($sectioninfo, false);
         $events = $sink->get_events();
 
         // Extract the number of events related to what we are testing, other events
@@ -1499,12 +1505,13 @@ final class courselib_test extends advanced_testcase {
 
         // Testing an empty section.
         $sectionnumber = 1;
-        set_section_visible($course->id, $sectionnumber, 0);
-        $section_info = get_fast_modinfo($course->id)->get_section_info($sectionnumber);
-        $this->assertEquals($section_info->visible, 0);
-        set_section_visible($course->id, $sectionnumber, 1);
-        $section_info = get_fast_modinfo($course->id)->get_section_info($sectionnumber);
-        $this->assertEquals($section_info->visible, 1);
+        $sectioninfo = get_fast_modinfo($course->id)->get_section_info($sectionnumber);
+        \core_courseformat\formatactions::section($course->id)->set_visibility($sectioninfo, false);
+        $sectioninfo = get_fast_modinfo($course->id)->get_section_info($sectionnumber);
+        $this->assertEquals($sectioninfo->visible, 0);
+        \core_courseformat\formatactions::section($course->id)->set_visibility($sectioninfo, true);
+        $sectioninfo = get_fast_modinfo($course->id)->get_section_info($sectionnumber);
+        $this->assertEquals($sectioninfo->visible, 1);
 
         // Checking that an event was fired.
         $events = $sink->get_events();
@@ -1518,15 +1525,16 @@ final class courselib_test extends advanced_testcase {
         $assign = $this->getDataGenerator()->create_module('assign', array('duedate' => time(),
                 'course' => $course->id), array('section' => $sectionnumber));
         $modules = compact('forum', 'assign');
-        set_section_visible($course->id, $sectionnumber, 0);
-        $section_info = get_fast_modinfo($course->id)->get_section_info($sectionnumber);
-        $this->assertEquals($section_info->visible, 0);
+        $sectioninfo = get_fast_modinfo($course->id)->get_section_info($sectionnumber);
+        \core_courseformat\formatactions::section($course->id)->set_visibility($sectioninfo, false);
+        $sectioninfo = get_fast_modinfo($course->id)->get_section_info($sectionnumber);
+        $this->assertEquals($sectioninfo->visible, 0);
         foreach ($modules as $mod) {
             $this->check_module_visibility($mod, 0, 1);
         }
-        set_section_visible($course->id, $sectionnumber, 1);
-        $section_info = get_fast_modinfo($course->id)->get_section_info($sectionnumber);
-        $this->assertEquals($section_info->visible, 1);
+        \core_courseformat\formatactions::section($course->id)->set_visibility($sectioninfo, true);
+        $sectioninfo = get_fast_modinfo($course->id)->get_section_info($sectionnumber);
+        $this->assertEquals($sectioninfo->visible, 1);
         foreach ($modules as $mod) {
             $this->check_module_visibility($mod, 1, 1);
         }
@@ -1542,15 +1550,16 @@ final class courselib_test extends advanced_testcase {
             set_coursemodule_visible($mod->cmid, 0);
             $this->check_module_visibility($mod, 0, 0);
         }
-        set_section_visible($course->id, $sectionnumber, 0);
-        $section_info = get_fast_modinfo($course->id)->get_section_info($sectionnumber);
-        $this->assertEquals($section_info->visible, 0);
+        $sectioninfo = get_fast_modinfo($course->id)->get_section_info($sectionnumber);
+        \core_courseformat\formatactions::section($course->id)->set_visibility($sectioninfo, false);
+        $sectioninfo = get_fast_modinfo($course->id)->get_section_info($sectionnumber);
+        $this->assertEquals($sectioninfo->visible, 0);
         foreach ($modules as $mod) {
             $this->check_module_visibility($mod, 0, 0);
         }
-        set_section_visible($course->id, $sectionnumber, 1);
-        $section_info = get_fast_modinfo($course->id)->get_section_info($sectionnumber);
-        $this->assertEquals($section_info->visible, 1);
+        \core_courseformat\formatactions::section($course->id)->set_visibility($sectioninfo, true);
+        $sectioninfo = get_fast_modinfo($course->id)->get_section_info($sectionnumber);
+        $this->assertEquals($sectioninfo->visible, 1);
         foreach ($modules as $mod) {
             $this->check_module_visibility($mod, 0, 0);
         }
@@ -1751,7 +1760,8 @@ final class courselib_test extends advanced_testcase {
         set_coursemodule_visible($page->cmid, 0);
 
         // Set sections 3 as hidden.
-        set_section_visible($course->id, 3, 0);
+        $sectioninfo = get_fast_modinfo($course->id)->get_section_info(3);
+        \core_courseformat\formatactions::section($course->id)->set_visibility($sectioninfo, false);
 
         $modinfo = get_fast_modinfo($course);
 
@@ -1854,117 +1864,6 @@ final class courselib_test extends advanced_testcase {
         $modinfo = get_fast_modinfo($course);
         $pagecm = $modinfo->cms[$page->cmid];
         $this->assertEquals($pagecm->visible, 0);
-    }
-
-    /**
-     * Tests the function that deletes a course module
-     *
-     * @param string $type The type of module for the test
-     * @param array $options The options for the module creation
-     * @dataProvider provider_course_delete_module
-     */
-    public function test_course_delete_module($type, $options): void {
-        global $DB;
-
-        $this->resetAfterTest(true);
-        $this->setAdminUser();
-
-        // Create course and modules.
-        $course = $this->getDataGenerator()->create_course(array('numsections' => 5));
-        $options['course'] = $course->id;
-
-        // Generate an assignment with due date (will generate a course event).
-        $module = $this->getDataGenerator()->create_module($type, $options);
-
-        // Get the module context.
-        $modcontext = context_module::instance($module->cmid);
-
-        $assocblog = $this->create_module_asscociated_blog($course, $modcontext);
-
-        // Verify context exists.
-        $this->assertInstanceOf('context_module', $modcontext);
-
-        // Make module specific messes.
-        switch ($type) {
-            case 'assign':
-                // Add some tags to this assignment.
-                core_tag_tag::set_item_tags('mod_assign', 'assign', $module->id, $modcontext, array('Tag 1', 'Tag 2', 'Tag 3'));
-                core_tag_tag::set_item_tags('core', 'course_modules', $module->cmid, $modcontext, array('Tag 3', 'Tag 4', 'Tag 5'));
-
-                // Confirm the tag instances were added.
-                $criteria = array('component' => 'mod_assign', 'itemtype' => 'assign', 'contextid' => $modcontext->id);
-                $this->assertEquals(3, $DB->count_records('tag_instance', $criteria));
-                $criteria = array('component' => 'core', 'itemtype' => 'course_modules', 'contextid' => $modcontext->id);
-                $this->assertEquals(3, $DB->count_records('tag_instance', $criteria));
-
-                // Verify event assignment event has been generated.
-                $eventcount = $DB->count_records('event', array('instance' => $module->id, 'modulename' => $type));
-                $this->assertEquals(1, $eventcount);
-
-                break;
-            case 'quiz':
-                $qgen = $this->getDataGenerator()->get_plugin_generator('core_question');
-                $qcat = $qgen->create_question_category(array('contextid' => $modcontext->id));
-                $qgen->create_question('shortanswer', null, array('category' => $qcat->id));
-                $qgen->create_question('shortanswer', null, array('category' => $qcat->id));
-                break;
-            default:
-                break;
-        }
-
-        // Run delete..
-        course_delete_module($module->cmid);
-
-        // Verify the context has been removed.
-        $this->assertFalse(context_module::instance($module->cmid, IGNORE_MISSING));
-
-        // Verify the course_module record has been deleted.
-        $cmcount = $DB->count_records('course_modules', array('id' => $module->cmid));
-        $this->assertEmpty($cmcount);
-
-        // Verify the blog_association record has been deleted.
-        $this->assertCount(0, $DB->get_records('blog_association',
-                array('contextid' => $modcontext->id)));
-
-        // Verify the blog post record has been deleted.
-        $this->assertCount(0, $DB->get_records('post',
-                array('id' => $assocblog->id)));
-
-        // Verify the tag instance record has been deleted.
-        $this->assertCount(0, $DB->get_records('tag_instance',
-                array('itemid' => $assocblog->id)));
-
-        // Test clean up of module specific messes.
-        switch ($type) {
-            case 'assign':
-                // Verify event assignment events have been removed.
-                $eventcount = $DB->count_records('event', array('instance' => $module->id, 'modulename' => $type));
-                $this->assertEmpty($eventcount);
-
-                // Verify the tag instances were deleted.
-                $criteria = array('component' => 'mod_assign', 'contextid' => $modcontext->id);
-                $this->assertEquals(0, $DB->count_records('tag_instance', $criteria));
-
-                $criteria = array('component' => 'core', 'itemtype' => 'course_modules', 'contextid' => $modcontext->id);
-                $this->assertEquals(0, $DB->count_records('tag_instance', $criteria));
-                break;
-            case 'quiz':
-                // Verify category deleted.
-                $criteria = array('contextid' => $modcontext->id);
-                $this->assertEquals(0, $DB->count_records('question_categories', $criteria));
-
-                // Verify questions deleted.
-                $criteria = [$qcat->id];
-                $sql = 'SELECT COUNT(q.id)
-                          FROM {question} q
-                          JOIN {question_versions} qv ON qv.questionid = q.id
-                          JOIN {question_bank_entries} qbe ON qbe.id = qv.questionbankentryid
-                          WHERE qbe.questioncategoryid = ?';
-                $this->assertEquals(0, $DB->count_records_sql($sql, $criteria));
-                break;
-            default:
-                break;
-        }
     }
 
     /**
@@ -2179,6 +2078,262 @@ final class courselib_test extends advanced_testcase {
     }
 
     /**
+     * Test deleting a course asynchronously
+     */
+    public function test_delete_course_asynchronously(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+
+        // Enable asynchronous course deletion.
+        set_config('enablecourseasyncdeletion', true, 'moodlecourse');
+
+        // Create a course to be deleted.
+        $dg = $this->getDataGenerator();
+        $c1 = $dg->create_course();
+
+        // Build the course cache before deletion.
+        $modinfobeforedelete = get_fast_modinfo($c1->id);
+        $cacherevbefore = $modinfobeforedelete->get_course()->cacherev;
+
+        delete_course($c1->id);
+
+        // Check that the course is still present, but the course has been marked for deletion.
+        $course = $DB->get_record('course', ['id' => $c1->id]);
+        $this->assertEquals(\core_course\management\helper::COURSE_DELETION_IN_PROGRESS, $course->deletioninprogress);
+
+        // Verify that the cache was purged by checking that cacherev was incremented.
+        $modinfoafterdelete = get_fast_modinfo($c1->id);
+        $this->assertGreaterThan($cacherevbefore, $modinfoafterdelete->get_course()->cacherev);
+
+        // Run adhoc tasks.
+        ob_start();
+        $this->runAdhocTasks();
+        ob_end_clean();
+
+        // Checks if course is deleted.
+        $this->assertFalse($DB->get_record('course', ['id' => $c1->id]));
+    }
+
+    /**
+     * Tests that the before_course_deleted hook is dispatched once when a course
+     * is deleted asynchronously.
+     */
+    public function test_delete_course_async_dispatches_before_course_deleted_once(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        set_config('enablecourseasyncdeletion', 1, 'moodlecourse');
+        $course = $this->getDataGenerator()->create_course();
+
+        $hookcount = 0;
+        $this->redirectHook(
+            \core_course\hook\before_course_deleted::class,
+            function (\core_course\hook\before_course_deleted $hook) use (&$hookcount, $course): void {
+                $hookcount++;
+                $this->assertSame($course->id, $hook->course->id);
+            }
+        );
+
+        // Queues the deletion: the hook runs now.
+        delete_course($course, false);
+        $this->assertSame(1, $hookcount);
+
+        // Cron performs the deletion: the hook must not run again.
+        ob_start();
+        $this->run_all_adhoc_tasks();
+        ob_end_clean();
+
+        $this->assertFalse($DB->record_exists('course', ['id' => $course->id]));
+        $this->assertSame(1, $hookcount);
+    }
+
+    /**
+     * Test deleting a course synchronously
+     */
+    public function test_delete_course_synchronously(): void {
+        global $DB;
+        $this->resetAfterTest();
+
+        // Create a course to be deleted.
+        $dg = $this->getDataGenerator();
+        $c1 = $dg->create_course();
+
+        // Delete course synchronously.
+        delete_course($c1->id, false, false);
+
+        $course = $DB->get_record('course', ['id' => $c1->id]);
+        $this->assertFalse($course);
+    }
+
+    /**
+     * Test that a course is not deleted if there is a backup/restore process pending.
+     */
+    public function test_course_not_deleted_if_backup_process_pending(): void {
+        global $DB;
+        $this->resetAfterTest();
+
+        $dg = $this->getDataGenerator();
+        // Create a course to be deleted.
+        $c1 = $dg->create_course();
+        $user = get_admin();
+
+        // Backup c2.
+        // Create a course to be backed up.
+        $c2 = $dg->create_course();
+        $backupid = 'test-restore-course-special-cases';
+        $tempdir = make_backup_temp_directory($backupid);
+        require_once(__DIR__ . '/../../backup/util/includes/backup_includes.php');
+        $bc = new \backup_controller(
+            \backup::TYPE_1COURSE,
+            $c2->id,
+            \backup::FORMAT_MOODLE,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_GENERAL,
+            $user->id
+        );
+        $bc->execute_plan();
+        $results = $bc->get_results();
+        $file = $results['backup_destination'];
+        $fp = get_file_packer('application/vnd.moodle.backup');
+        $file->extract_to_pathname($fp, $tempdir);
+        $bc->destroy();
+
+        // Restore backup into c1, but do not run adhoc tasks yet.
+        require_once(__DIR__ . '/../../backup/util/includes/restore_includes.php');
+        $rc = new \restore_controller(
+            $backupid,
+            $c1->id,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_GENERAL,
+            $user->id,
+            \backup::TARGET_EXISTING_ADDING
+        );
+        $rc->execute_precheck(true);
+        $rc->destroy();
+
+        // Try to synchronously delete c1 (should fail because of pending backup/restore).
+        set_config('enablecourseasyncdeletion', false, 'moodlecourse');
+        $this->assertFalse(delete_course($c1->id, false, false));
+        $this->assertTrue($DB->record_exists('course', ['id' => $c1->id]));
+
+        // Try to asynchronously delete c1 (should fail because of pending backup/restore).
+        set_config('enablecourseasyncdeletion', true, 'moodlecourse');
+        $this->assertFalse(delete_course($c1->id, false, true));
+        $course1 = $DB->get_record('course', ['id' => $c1->id]);
+        $this->assertEmpty($course1->deletioninprogress);
+        $this->assertFalse($DB->record_exists(
+            'task_adhoc',
+            ['classname' => '\core_course\task\course_async_deletion']
+        ));
+    }
+
+    /**
+     * Test that a restore into a course marked for deletion is aborted.
+     */
+    public function test_restore_into_course_marked_for_deletion(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        require_once(__DIR__ . '/../../backup/util/includes/backup_includes.php');
+        require_once(__DIR__ . '/../../backup/util/includes/restore_includes.php');
+
+        $user = get_admin();
+        $dg = $this->getDataGenerator();
+        $course1 = $dg->create_course();
+        $course2 = $dg->create_course();
+
+        // Backup course2 to get a valid backup file.
+        $bc = new \backup_controller(
+            \backup::TYPE_1COURSE,
+            $course2->id,
+            \backup::FORMAT_MOODLE,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_GENERAL,
+            $user->id
+        );
+        $bc->execute_plan();
+        $results = $bc->get_results();
+        $file = $results['backup_destination'];
+        $backupid = 'test-restore-deletion-protection';
+        $tempdir = make_backup_temp_directory($backupid);
+        $fp = get_file_packer('application/vnd.moodle.backup');
+        $file->extract_to_pathname($fp, $tempdir);
+        $bc->destroy();
+
+        // Mark course1 for deletion.
+        \core_course\management\helper::action_course_mark_for_deletioninprogress($course1);
+
+        // Attempt to restore into course1, which is marked for deletion.
+        $rc = new \restore_controller(
+            $backupid,
+            $course1->id,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_GENERAL,
+            $user->id,
+            \backup::TARGET_EXISTING_ADDING
+        );
+        $rc->execute_precheck(true);
+
+        // The restore must be aborted because the target course is scheduled for deletion.
+        try {
+            $rc->execute_plan();
+            $this->fail('A restore_controller_exception should have been thrown.');
+        } catch (\restore_controller_exception $e) {
+            $this->assertSame('restore_not_executable_course_to_be_deleted', $e->errorcode);
+        }
+    }
+
+    /**
+     * Test additional cases for asynchronous course deletion:
+     * - Verify course cache is invalidated
+     * - Course access is blocked when marked for deletion
+     */
+    public function test_delete_course_asynchronously_additional_cases(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        // Enable asynchronous course deletion.
+        set_config('enablecourseasyncdeletion', true, 'moodlecourse');
+
+        $dg = $this->getDataGenerator();
+        $c1 = $dg->create_course();
+
+        // Build the course modinfo cache before deletion.
+        $modinfobeforedelete = get_fast_modinfo($c1->id);
+        $cacherevbefore = $modinfobeforedelete->get_course()->cacherev;
+
+        // Now delete c1 (should schedule async deletion).
+        delete_course($c1->id, false);
+
+        // The attribute deletioninprogress is now 1.
+        $course1 = $DB->get_record('course', ['id' => $c1->id]);
+        $this->assertEquals(\core_course\management\helper::COURSE_DELETION_IN_PROGRESS, $course1->deletioninprogress);
+
+        // The course_async_deletion adhoc task is scheduled.
+        $this->assertTrue($DB->record_exists(
+            'task_adhoc',
+            ['classname' => '\core_course\task\course_async_deletion']
+        ));
+
+        // Verify that the cache was purged by checking that cacherev was incremented.
+        $modinfoafterdelete = get_fast_modinfo($c1->id);
+        $this->assertGreaterThan($cacherevbefore, $modinfoafterdelete->get_course()->cacherev);
+
+        // Verify that require_login($course) throws exception when course is marked for deletion.
+        $exceptionthrown = false;
+        try {
+            require_login($course1);
+        } catch (\moodle_exception $e) {
+            $exceptionthrown = true;
+        }
+        $this->assertTrue($exceptionthrown, 'Expected moodle_exception to be thrown for course marked for deletion');
+    }
+
+    /**
      * Test that triggering a course_content_deleted event works as expected.
      */
     public function test_course_content_deleted_event(): void {
@@ -2196,7 +2351,7 @@ final class courselib_test extends advanced_testcase {
         // Save the course context before we delete the course.
         $coursecontext = context_course::instance($course->id);
 
-        // Catch the update event.
+        // Catch the delete event.
         $sink = $this->redirectEvents();
 
         remove_course_contents($course->id, false);
@@ -2855,31 +3010,6 @@ final class courselib_test extends advanced_testcase {
     }
 
     /**
-     * Tests for event related to course module delete.
-     */
-    public function test_course_module_deleted_event(): void {
-        global $USER, $DB;
-        $this->resetAfterTest();
-
-        // Create and delete a module.
-        $sink = $this->redirectEvents();
-        $modinfo = $this->create_specific_module_test('forum');
-        $cm = $DB->get_record('course_modules', array('id' => $modinfo->coursemodule), '*', MUST_EXIST);
-        course_delete_module($modinfo->coursemodule);
-        $events = $sink->get_events();
-        $event = array_pop($events); // delete module event.;
-        $sink->close();
-
-        // Validate event data.
-        $this->assertInstanceOf('\core\event\course_module_deleted', $event);
-        $this->assertEquals($cm->id, $event->objectid);
-        $this->assertEquals($USER->id, $event->userid);
-        $this->assertEquals('course_modules', $event->objecttable);
-        $this->assertEquals(null, $event->get_url());
-        $this->assertEquals($cm, $event->get_record_snapshot('course_modules', $cm->id));
-    }
-
-    /**
      * Tests for event validations related to course module deletion.
      */
     public function test_course_module_deleted_event_exceptions(): void {
@@ -2929,7 +3059,7 @@ final class courselib_test extends advanced_testcase {
      * Returns a user object and its assigned new role.
      *
      * @param testing_data_generator $generator
-     * @param $contextid
+     * @param int|context|(int|context)[] $contextid
      * @return array The user object and the role ID
      */
     protected function get_user_objects(testing_data_generator $generator, $contextid) {
@@ -3031,6 +3161,7 @@ final class courselib_test extends advanced_testcase {
         global $DB;
 
         $this->resetAfterTest(true);
+        $this->setAdminUser();
 
         $generator = $this->getDataGenerator();
         $category = $generator->create_category();
@@ -3133,7 +3264,6 @@ final class courselib_test extends advanced_testcase {
 
     /**
      * Test that permissions are duplicated correctly after duplicate_module().
-     * @covers ::duplicate_module
      * @return void
      */
     public function test_duplicate_module_permissions(): void {
@@ -3170,7 +3300,6 @@ final class courselib_test extends advanced_testcase {
 
     /**
      * Test that locally assigned roles are duplicated correctly after duplicate_module().
-     * @covers ::duplicate_module
      * @return void
      */
     public function test_duplicate_module_role_assignments(): void {
@@ -3208,7 +3337,6 @@ final class courselib_test extends advanced_testcase {
 
     /**
      * Ensure that modules with the feature flag FEATURE_CAN_DISPLAY set to false cannot be duplicated into a section other than 0.
-     * @covers ::duplicate_module()
      */
     public function test_duplicate_cannot_display_mods(): void {
         self::setAdminUser();
@@ -3615,11 +3743,11 @@ final class courselib_test extends advanced_testcase {
     /**
      * test_course_enddate
      *
-     * @dataProvider course_enddate_provider
      * @param int $startdate
      * @param int $enddate
      * @param string $errorcode
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('course_enddate_provider')]
     public function test_course_enddate($startdate, $enddate, $errorcode): void {
 
         $this->resetAfterTest(true);
@@ -3676,7 +3804,6 @@ final class courselib_test extends advanced_testcase {
     /**
      * test_course_dates_reset
      *
-     * @dataProvider course_dates_reset_provider
      * @param int $startdate
      * @param int $enddate
      * @param int $resetstartdate
@@ -3684,6 +3811,7 @@ final class courselib_test extends advanced_testcase {
      * @param int $resultingstartdate
      * @param int $resultingenddate
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('course_dates_reset_provider')]
     public function test_course_dates_reset($startdate, $enddate, $resetstartdate, $resetenddate, $resultingstartdate, $resultingenddate): void {
         global $CFG, $DB;
 
@@ -3868,6 +3996,59 @@ final class courselib_test extends advanced_testcase {
         $this->assertEmpty($usersroles);
     }
 
+    /**
+     * Test that the course reset throws an exception if it takes too long.
+     */
+    public function test_course_reset_timeout(): void {
+        global $DB, $CFG;
+        require_once($CFG->dirroot . '/notes/lib.php');
+
+        $this->resetAfterTest();
+
+        $generator = $this->getDataGenerator();
+
+        // Create test course and user, enrol one in the other.
+        $course = $generator->create_course();
+        $user = $generator->create_user();
+        $roleid = $DB->get_field('role', 'id', ['shortname' => 'student'], MUST_EXIST);
+        $generator->enrol_user($user->id, $course->id, $roleid);
+
+        // Define a reset job.
+        $resetdata = new stdClass();
+        $resetdata->id = $course->id;
+        $resetdata->reset_start_date_old = $course->startdate;
+        $resetdata->reset_start_date = $course->startdate;
+        $resetdata->reset_end_date = $course->enddate;
+        $resetdata->reset_end_date_old = $course->enddate;
+        $resetdata->reset_notes = true;
+
+        // Create a note that will be deleted by the reset.
+        $note = (object) ['content' => 'Note 1', 'courseid' => $course->id];
+        note_save($note);
+
+        $this->assertTrue($DB->record_exists('post', ['module' => 'notes', 'courseid' => $course->id]));
+
+        // Call the reset once with a long timeout that won't be exceeded.
+        $timeout = new reset_timeout($course->shortname, time() + 10);
+        reset_course_userdata($resetdata, $timeout);
+
+        // Verify the course has been reset.
+        $this->assertFalse($DB->record_exists('post', ['module' => 'notes', 'courseid' => $course->id]));
+
+        $note = (object) ['content' => 'Note 2', 'courseid' => $course->id];
+        note_save($note);
+
+        $this->assertTrue($DB->record_exists('post', ['module' => 'notes', 'courseid' => $course->id]));
+
+        // Call the reset with a timeout that will be exceeded. Confirm an exception is thrown.
+        $timeout = new reset_timeout($course->shortname, time() - 1);
+        $this->expectExceptionObject($timeout);
+        reset_course_userdata($resetdata, $timeout);
+
+        // Verify the course has not been reset.
+        $this->assertTrue($DB->record_exists('post', ['module' => 'notes', 'courseid' => $course->id]));
+    }
+
     public function test_course_check_module_updates_since(): void {
         global $CFG, $DB, $USER;
         require_once($CFG->dirroot . '/mod/glossary/lib.php');
@@ -3955,128 +4136,6 @@ final class courselib_test extends advanced_testcase {
         $this->assertFalse($updates->outcomes->updated);
     }
 
-    public function test_async_module_deletion_hook_implemented(): void {
-        // Async module deletion depends on the 'true' being returned by at least one plugin implementing the hook,
-        // 'course_module_adhoc_deletion_recommended'. In core, is implemented by the course recyclebin, which will only return
-        // true if the recyclebin plugin is enabled. To make sure async deletion occurs, this test force-enables the recyclebin.
-        global $DB, $USER;
-        $this->resetAfterTest(true);
-        $this->setAdminUser();
-
-        // Ensure recyclebin is enabled.
-        set_config('coursebinenable', true, 'tool_recyclebin');
-
-        // Create course, module and context.
-        $course = $this->getDataGenerator()->create_course(['numsections' => 5]);
-        $module = $this->getDataGenerator()->create_module('assign', ['course' => $course->id]);
-        $modcontext = context_module::instance($module->cmid);
-
-        // Verify context exists.
-        $this->assertInstanceOf('context_module', $modcontext);
-
-        // Check events generated on the course_delete_module call.
-        $sink = $this->redirectEvents();
-
-        // Try to delete the module using the async flag.
-        course_delete_module($module->cmid, true); // Try to delete the module asynchronously.
-
-        // Verify that no event has been generated yet.
-        $events = $sink->get_events();
-        $event = array_pop($events);
-        $sink->close();
-        $this->assertEmpty($event);
-
-        // Grab the record, in it's final state before hard deletion, for comparison with the event snapshot.
-        // We need to do this because the 'deletioninprogress' flag has changed from '0' to '1'.
-        $cm = $DB->get_record('course_modules', ['id' => $module->cmid], '*', MUST_EXIST);
-
-        // Verify the course_module is marked as 'deletioninprogress'.
-        $this->assertNotEquals($cm, false);
-        $this->assertEquals($cm->deletioninprogress, '1');
-
-        // Verify the context has not yet been removed.
-        $this->assertEquals($modcontext, context_module::instance($module->cmid, IGNORE_MISSING));
-
-        // Set up a sink to catch the 'course_module_deleted' event.
-        $sink = $this->redirectEvents();
-
-        // Now, run the adhoc task which performs the hard deletion.
-        phpunit_util::run_all_adhoc_tasks();
-
-        // Fetch and validate the event data.
-        $events = $sink->get_events();
-        $event = array_pop($events);
-        $sink->close();
-        $this->assertInstanceOf('\core\event\course_module_deleted', $event);
-        $this->assertEquals($module->cmid, $event->objectid);
-        $this->assertEquals($USER->id, $event->userid);
-        $this->assertEquals('course_modules', $event->objecttable);
-        $this->assertEquals(null, $event->get_url());
-        $this->assertEquals($cm, $event->get_record_snapshot('course_modules', $module->cmid));
-
-        // Verify the context has been removed.
-        $this->assertFalse(context_module::instance($module->cmid, IGNORE_MISSING));
-
-        // Verify the course_module record has been deleted.
-        $cmcount = $DB->count_records('course_modules', ['id' => $module->cmid]);
-        $this->assertEmpty($cmcount);
-    }
-
-    public function test_async_module_deletion_hook_not_implemented(): void {
-        // Only proceed if we are sure that no plugin is going to advocate async removal of a module. I.e. no plugin returns
-        // 'true' from the 'course_module_adhoc_deletion_recommended' hook.
-        // In the case of core, only recyclebin implements this hook, and it will only return true if enabled, so disable it.
-        global $DB, $USER;
-        $this->resetAfterTest(true);
-        $this->setAdminUser();
-        set_config('coursebinenable', false, 'tool_recyclebin');
-
-        // Non-core plugins might implement the 'course_module_adhoc_deletion_recommended' hook and spoil this test.
-        // If at least one plugin still returns true, then skip this test.
-        if ($pluginsfunction = get_plugins_with_function('course_module_background_deletion_recommended')) {
-            foreach ($pluginsfunction as $plugintype => $plugins) {
-                foreach ($plugins as $pluginfunction) {
-                    if ($pluginfunction()) {
-                        $this->markTestSkipped();
-                    }
-                }
-            }
-        }
-
-        // Create course, module and context.
-        $course = $this->getDataGenerator()->create_course(['numsections' => 5]);
-        $module = $this->getDataGenerator()->create_module('assign', ['course' => $course->id]);
-        $modcontext = context_module::instance($module->cmid);
-        $cm = $DB->get_record('course_modules', ['id' => $module->cmid], '*', MUST_EXIST);
-
-        // Verify context exists.
-        $this->assertInstanceOf('context_module', $modcontext);
-
-        // Check events generated on the course_delete_module call.
-        $sink = $this->redirectEvents();
-
-        // Try to delete the module using the async flag.
-        course_delete_module($module->cmid, true); // Try to delete the module asynchronously.
-
-        // Fetch and validate the event data.
-        $events = $sink->get_events();
-        $event = array_pop($events);
-        $sink->close();
-        $this->assertInstanceOf('\core\event\course_module_deleted', $event);
-        $this->assertEquals($module->cmid, $event->objectid);
-        $this->assertEquals($USER->id, $event->userid);
-        $this->assertEquals('course_modules', $event->objecttable);
-        $this->assertEquals(null, $event->get_url());
-        $this->assertEquals($cm, $event->get_record_snapshot('course_modules', $module->cmid));
-
-        // Verify the context has been removed.
-        $this->assertFalse(context_module::instance($module->cmid, IGNORE_MISSING));
-
-        // Verify the course_module record has been deleted.
-        $cmcount = $DB->count_records('course_modules', ['id' => $module->cmid]);
-        $this->assertEmpty($cmcount);
-    }
-
     public function test_async_section_deletion_hook_implemented(): void {
         // Async section deletion (provided section contains modules), depends on the 'true' being returned by at least one plugin
         // implementing the 'course_module_adhoc_deletion_recommended' hook. In core, is implemented by the course recyclebin,
@@ -4102,7 +4161,7 @@ final class courselib_test extends advanced_testcase {
 
         // Delete a module in section 2 (using async). Need to verify this doesn't generate two tasks when we delete
         // the section in the next step.
-        course_delete_module($assign2->cmid, true);
+        \core_courseformat\formatactions::cm($course->id)->delete($assign2->cmid, true);
 
         // Confirm that the module is pending deletion in its current section.
         $section = $DB->get_record('course_sections', ['course' => $course->id, 'section' => '2']); // For event comparison.
@@ -4141,7 +4200,7 @@ final class courselib_test extends advanced_testcase {
 
         // Now, run the adhoc task to delete the modules from section 0.
         $sink = $this->redirectEvents(); // To capture the events.
-        phpunit_util::run_all_adhoc_tasks();
+        \core\test\phpunit\phpunit_util::run_all_adhoc_tasks();
 
         // Confirm the modules have been deleted.
         list($insql, $assignids) = $DB->get_in_or_equal([$assign0->cmid, $assign1->cmid, $assign2->cmid]);
@@ -4393,6 +4452,7 @@ final class courselib_test extends advanced_testcase {
      * Test the higher level checks for updating calendar events for a module.
      */
     public function test_course_module_bulk_update_calendar_events(): void {
+        global $DB;
         $this->resetAfterTest();
         $this->setAdminUser();
 
@@ -4401,7 +4461,7 @@ final class courselib_test extends advanced_testcase {
 
         $course = $this->getDataGenerator()->create_course(['enablecompletion' => COMPLETION_ENABLED]);
         $course2 = $this->getDataGenerator()->create_course(['enablecompletion' => COMPLETION_ENABLED]);
-        $assign = $this->getDataGenerator()->create_module('assign', [
+        $this->getDataGenerator()->create_module('assign', [
                     'course' => $course,
                     'completionexpected' => $completionexpected,
                     'duedate' => $duedate
@@ -4415,6 +4475,77 @@ final class courselib_test extends advanced_testcase {
         $this->assertTrue(course_module_bulk_update_calendar_events('assign'));
         // Update the assign instances for this course.
         $this->assertTrue(course_module_bulk_update_calendar_events('assign', $course->id));
+
+        // Success even the course has been deleted.
+        $DB->delete_records('course', ['id' => $course->id]);
+        $debuggingmessage = get_string('calendareventskipformissingcourse', 'error', $course->id);
+        // Update all assign instances.
+        $this->assertTrue(course_module_bulk_update_calendar_events('assign'));
+        $this->assertDebuggingCalled($debuggingmessage, DEBUG_DEVELOPER);
+        $this->resetDebugging();
+        // Update the assign instances for this course.
+        $this->assertTrue(course_module_bulk_update_calendar_events('assign', $course->id));
+        $this->assertDebuggingCalled($debuggingmessage, DEBUG_DEVELOPER);
+        $this->resetDebugging();
+        $course3 = $this->getDataGenerator()->create_course(['enablecompletion' => COMPLETION_ENABLED]);
+        $brokenassign = $this->getDataGenerator()->create_module('assign', [
+            'course' => $course3,
+            'completionexpected' => $completionexpected,
+            'duedate' => $duedate,
+        ]);
+
+        // Corrupt the course structure for one assign instance while keeping
+        // mdl_course_modules and mdl_assign valid. This reproduces the case where
+        // get_coursemodule_from_instance() succeeds, but modinfo cannot resolve the cm.
+        $cm = get_coursemodule_from_instance('assign', $brokenassign->id, $course3->id, false, MUST_EXIST);
+        $this->assertNotEmpty($cm);
+
+        $section = $DB->get_record('course_sections', ['id' => $cm->section], '*', MUST_EXIST);
+        $sequence = array_filter(
+            explode(',', (string)$section->sequence),
+            static function (string $id): bool {
+                return !empty($id);
+            }
+        );
+        $sequence = array_values(array_filter(
+            $sequence,
+            static function (string $id) use ($cm): bool {
+                return (int)$id !== (int)$cm->id;
+            }
+        ));
+
+        $DB->set_field('course_sections', 'sequence', implode(',', $sequence), ['id' => $section->id]);
+        rebuild_course_cache($course3->id, true);
+
+        // Sanity check: DB lookup still works, but modinfo lookup now fails.
+        $cmcheck = get_coursemodule_from_instance('assign', $brokenassign->id, $course3->id, false, MUST_EXIST);
+        $this->assertEquals($cm->id, $cmcheck->id);
+
+        try {
+            get_fast_modinfo($course3->id)->get_cm($cm->id);
+            $this->fail('Expected get_cm() to fail for a broken course structure.');
+        } catch (\moodle_exception $e) {
+            $this->assertNotEmpty($e->getMessage());
+        }
+        // Update all assign instances. The broken instance should be skipped, not fatal.
+        $a = new stdClass();
+        $a->modulename = "assign";
+        $a->instance = $brokenassign->id;
+        $a->course = $course3->id;
+        $a->cm = $cm->id;
+        $brokenmessage = get_string('calendareventskipforbrokencoursemodule', 'error', $a);
+        $this->assertTrue(course_module_bulk_update_calendar_events('assign'));
+        // With module name 'assign' it will include the missing course above so 2 different messages are expected.
+        $getdebuggingmessage = fn(stdClass $debugging): array => [$debugging->message, $debugging->level];
+        $debuggings = array_map($getdebuggingmessage, $this->getDebuggingMessages());
+        $this->resetDebugging();
+
+        $this->assertCount(2, $debuggings);
+        $this->assertEqualsCanonicalizing([[$debuggingmessage, DEBUG_DEVELOPER], [$brokenmessage, DEBUG_DEVELOPER]], $debuggings);
+
+        // Update the broken course only. It should also skip cleanly.
+        $this->assertTrue(course_module_bulk_update_calendar_events('assign', $course3->id));
+        $this->assertDebuggingCalled($brokenmessage, DEBUG_DEVELOPER);
     }
 
     /**
@@ -4751,10 +4882,10 @@ final class courselib_test extends advanced_testcase {
     /**
      * Test the course_classify_courses_for_timeline function.
      *
-     * @dataProvider get_course_classify_courses_for_timeline_test_cases
      * @param array $coursesdata Courses to create
      * @param array $expected Expected test results.
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('get_course_classify_courses_for_timeline_test_cases')]
     public function test_course_classify_courses_for_timeline($coursesdata, $expected): void {
         $this->resetAfterTest();
         $generator = $this->getDataGenerator();
@@ -4881,7 +5012,6 @@ final class courselib_test extends advanced_testcase {
     /**
      * Test the course_get_enrolled_courses_for_logged_in_user function.
      *
-     * @dataProvider get_course_get_enrolled_courses_for_logged_in_user_test_cases
      * @param int $dbquerylimit Number of records to load per DB request
      * @param int $totalcourses Number of courses to create
      * @param int $limit Maximum number of results to get.
@@ -4889,6 +5019,7 @@ final class courselib_test extends advanced_testcase {
      * @param int $expecteddbqueries The number of DB queries expected during the test.
      * @param array $expectedresult Expected test results.
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('get_course_get_enrolled_courses_for_logged_in_user_test_cases')]
     public function test_course_get_enrolled_courses_for_logged_in_user(
         $dbquerylimit,
         $totalcourses,
@@ -5179,7 +5310,6 @@ final class courselib_test extends advanced_testcase {
     /**
      * Test the course_filter_courses_by_timeline_classification function.
      *
-     * @dataProvider get_course_filter_courses_by_timeline_classification_test_cases
      * @param array $coursedata Course test data to create.
      * @param string $classification Timeline classification.
      * @param int $limit Maximum number of results to return.
@@ -5187,6 +5317,7 @@ final class courselib_test extends advanced_testcase {
      * @param string[] $expectedcourses Expected courses in results.
      * @param int $expectedprocessedcount Expected number of course records to be processed.
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('get_course_filter_courses_by_timeline_classification_test_cases')]
     public function test_course_filter_courses_by_timeline_classification(
         $coursedata,
         $classification,
@@ -5398,7 +5529,6 @@ final class courselib_test extends advanced_testcase {
     /**
      * Test the course_filter_courses_by_customfield function.
      *
-     * @dataProvider get_course_filter_courses_by_customfield_test_cases
      * @param array $coursedata Course test data to create.
      * @param string $customfield Shortname of the customfield.
      * @param string $customfieldvalue the value to filter by.
@@ -5407,6 +5537,7 @@ final class courselib_test extends advanced_testcase {
      * @param string[] $expectedcourses Expected courses in results.
      * @param int $expectedprocessedcount Expected number of course records to be processed.
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('get_course_filter_courses_by_customfield_test_cases')]
     public function test_course_filter_courses_by_customfield(
         $coursedata,
         $customfield,
@@ -5643,7 +5774,6 @@ final class courselib_test extends advanced_testcase {
     /**
      * Test the course_filter_courses_by_timeline_classification function hidden courses.
      *
-     * @dataProvider get_course_filter_courses_by_timeline_classification_hidden_courses_test_cases
      * @param array $coursedata Course test data to create.
      * @param string $classification Timeline classification.
      * @param int $limit Maximum number of results to return.
@@ -5652,6 +5782,7 @@ final class courselib_test extends advanced_testcase {
      * @param int $expectedprocessedcount Expected number of course records to be processed.
      * @param int $hiddencourse The course to hide as part of this process
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('get_course_filter_courses_by_timeline_classification_hidden_courses_test_cases')]
     public function test_course_filter_courses_by_timeline_classification_with_hidden_courses(
         $coursedata,
         $classification,
@@ -5832,10 +5963,10 @@ final class courselib_test extends advanced_testcase {
     /**
      * Test the validation of the sort value in course_get_recent_courses().
      *
-     * @dataProvider course_get_recent_courses_sort_validation_provider
      * @param string $sort The sort value
      * @param string $expectedexceptionmsg The expected exception message
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('course_get_recent_courses_sort_validation_provider')]
     public function test_course_get_recent_courses_sort_validation(string $sort, string $expectedexceptionmsg): void {
         $this->resetAfterTest();
 
@@ -7141,7 +7272,6 @@ final class courselib_test extends advanced_testcase {
     /**
      * Test the course_get_course_dates_for_user_ids function.
      *
-     * @dataProvider get_course_get_course_dates_for_user_ids_test_cases
      * @param bool $relativedatemode Set the course to relative dates mode
      * @param int $coursestart Course start date
      * @param int $usercount Number of users to create
@@ -7149,6 +7279,7 @@ final class courselib_test extends advanced_testcase {
      * @param array $enrolled Enrolment config for to set for the users
      * @param array $expected Expected output
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('get_course_get_course_dates_for_user_ids_test_cases')]
     public function test_course_get_course_dates_for_user_ids(
         $relativedatemode,
         $coursestart,
@@ -7254,8 +7385,8 @@ final class courselib_test extends advanced_testcase {
      * @param int $indextodelete The index of the module in the $modules array that we want to test with
      * @param bool $gradable The value to pass to the gradable argument of the course_modules_pending_deletion function
      * @param bool $expected The expected result
-     * @dataProvider provider_course_modules_pending_deletion
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('provider_course_modules_pending_deletion')]
     public function test_course_modules_pending_deletion(array $modules, int $indextodelete, bool $gradable, bool $expected): void {
         $this->resetAfterTest();
 
@@ -7271,7 +7402,9 @@ final class courselib_test extends advanced_testcase {
             $moduleinstances[] = $generator->create_module($module, array('course' => $course->id));
         }
 
-        course_delete_module($moduleinstances[$indextodelete]->cmid, true); // Try to delete the instance asynchronously.
+        // Try to delete the instance asynchronously.
+        \core_courseformat\formatactions::cm($course->id)->delete($moduleinstances[$indextodelete]->cmid, true);
+
         $this->assertEquals($expected, course_modules_pending_deletion($course->id, $gradable));
     }
 
@@ -7295,6 +7428,12 @@ final class courselib_test extends advanced_testcase {
 
         // Manager has permissions.
         $this->assertTrue(course_allowed_module($course, 'assign', $manager));
+
+        // Disable the assign module.
+        $DB->set_field('modules', 'visible', 0, ['name' => 'assign']);
+
+        // Verify that disabled modules are not allowed.
+        $this->assertFalse(course_allowed_module($course, 'assign', $manager));
     }
 
     /**
@@ -7399,8 +7538,6 @@ final class courselib_test extends advanced_testcase {
 
     /**
      * Test for course_get_courseimage.
-     *
-     * @covers ::course_get_courseimage
      */
     public function test_course_get_courseimage(): void {
         global $CFG;
@@ -7431,8 +7568,6 @@ final class courselib_test extends advanced_testcase {
 
     /**
      * Test the course_get_communication_instance_data() function.
-     *
-     * @covers ::course_get_communication_instance_data
      */
     public function test_course_get_communication_instance_data(): void {
         $this->resetAfterTest();
@@ -7465,8 +7600,6 @@ final class courselib_test extends advanced_testcase {
 
     /**
      * Test course_section_view() function
-     *
-     * @covers ::course_section_view
      */
     public function test_course_section_view(): void {
 
@@ -7495,10 +7628,37 @@ final class courselib_test extends advanced_testcase {
     }
 
     /**
+     * Test course_section_view() function for restricted sections.
+     */
+    public function test_course_restricted_section_view(): void {
+
+        $this->resetAfterTest();
+
+        // Course without sections.
+        $course = $this->getDataGenerator()->create_course(['numsections' => 5], ['createsections' => true]);
+        $coursecontext = context_course::instance($course->id);
+        $format = course_get_format($course->id);
+        $sections = $format->get_sections();
+        $section = reset($sections);
+
+        // Redirect events to the sink, so we can recover them later.
+        $sink = $this->redirectEvents();
+
+        course_section_view($coursecontext, $section->id, true);
+
+        $events = $sink->get_events();
+        $event = reset($events);
+
+        // Check the event details are correct.
+        $this->assertInstanceOf('\core\event\restricted_section_viewed', $event);
+        $this->assertEquals(context_course::instance($course->id), $event->get_context());
+        $this->assertEquals('course_sections', $event->objecttable);
+        $this->assertEquals($section->id, $event->objectid);
+    }
+
+    /**
      * Tests get_sorted_course_formats returns plugins in cases where plugins are
      * installed previously but no longer exist, or not installed yet.
-     *
-     * @covers ::get_sorted_course_formats()
      */
     public function test_get_sorted_course_formats_installed_or_not(): void {
         global $DB;

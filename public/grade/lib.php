@@ -135,7 +135,7 @@ class graded_users_iterator {
      * @return boolean success
      */
     public function init() {
-        global $CFG, $DB;
+        global $CFG, $DB, $USER;
 
         $this->close();
 
@@ -150,18 +150,29 @@ class graded_users_iterator {
 
         list($relatedctxsql, $relatedctxparams) = $DB->get_in_or_equal($coursecontext->get_parent_context_ids(true), SQL_PARAMS_NAMED, 'relatedctx');
         list($gradebookroles_sql, $params) = $DB->get_in_or_equal(explode(',', $CFG->gradebookroles), SQL_PARAMS_NAMED, 'grbr');
-        list($enrolledsql, $enrolledparams) = get_enrolled_sql($coursecontext, '', 0, $this->onlyactive);
+        list($enrolledsql, $enrolledparams) = get_enrolled_sql($coursecontext, '', $this->groupid, $this->onlyactive);
 
         $params = array_merge($params, $enrolledparams, $relatedctxparams);
 
-        if ($this->groupid) {
-            $groupsql = "INNER JOIN {groups_members} gm ON gm.userid = u.id";
-            $groupwheresql = "AND gm.groupid = :groupid";
-            // $params contents: gradebookroles
-            $params['groupid'] = $this->groupid;
+        if (
+            empty($this->groupid) &&
+            groups_get_course_groupmode($this->course) == SEPARATEGROUPS &&
+            !has_capability('moodle/site:accessallgroups', $coursecontext)
+        ) {
+            $groups = groups_get_all_groups($this->course->id, $USER->id, 0, 'g.id');
+            if (count($groups) > 0) {
+                [$groupmembersql, $groupmemberparams] = groups_get_members_ids_sql(
+                    array_column($groups, 'id'),
+                    $coursecontext,
+                );
+
+                $groupsql = "JOIN ({$groupmembersql}) jg ON jg.id = u.id";
+                $params = array_merge($params, $groupmemberparams);
+            } else {
+                $groupsql = "JOIN (SELECT 0 AS id) jg ON jg.id = u.id";
+            }
         } else {
             $groupsql = "";
-            $groupwheresql = "";
         }
 
         if (empty($this->sortfield1)) {
@@ -213,7 +224,6 @@ class graded_users_iterator {
                                      AND ra.contextid $relatedctxsql
                              ) rainner ON rainner.userid = u.id
                          WHERE u.deleted = 0
-                             $groupwheresql
                     ORDER BY $order";
         $this->users_rs = $DB->get_recordset_sql($users_sql, $params);
 
@@ -242,7 +252,6 @@ class graded_users_iterator {
                                   ) rainner ON rainner.userid = u.id
                               WHERE u.deleted = 0
                               AND g.itemid $itemidsql
-                              $groupwheresql
                          ORDER BY $order, g.itemid ASC";
             $this->grades_rs = $DB->get_recordset_sql($grades_sql, $params);
         } else {
@@ -557,7 +566,7 @@ function hide_gradebook_calculations_freeze_notice($courseid) {
  * @return nothing or string if $return true
  */
 function print_natural_aggregation_upgrade_notice($courseid, $context, $thispage, $return=false) {
-    global $CFG, $OUTPUT;
+    global $CFG, $DB, $OUTPUT;
     $html = '';
 
     // Do not do anything if they cannot manage the grades of this course.
@@ -677,10 +686,17 @@ function print_natural_aggregation_upgrade_notice($courseid, $context, $thispage
 
     if ($gradebookcalculationsfreeze) {
         if ($acceptgradebookchanges) {
+            // Repair rawgrade values affected by the legacy penalty calculation before lifting the
+            // freeze and regrading. Otherwise, the fixed calculation would be applied to the
+            // incorrectly calculated rawgrade.
+            \core_grades\penalty_manager::repair_penalised_rawgrade($courseid);
+
+            // Force all grade items in the course to be recalculated when the freeze is lifted,
+            // including items that could not be repaired above.
+            $DB->set_field('grade_items', 'needsupdate', 1, ['courseid' => $courseid]);
+
             // Accept potential changes in grades caused by extra credit bug MDL-49257.
             hide_gradebook_calculations_freeze_notice($courseid);
-            $courseitem = grade_item::fetch_course_item($courseid);
-            $courseitem->force_regrading();
             grade_regrade_final_grades($courseid);
 
             $html .= $OUTPUT->notification(get_string('gradebookcalculationsuptodate', 'grades'), 'notifysuccess');
@@ -1129,16 +1145,6 @@ class grade_plugin_return {
     }
 
     /**
-     * Old syntax of class constructor. Deprecated in PHP7.
-     *
-     * @deprecated since Moodle 3.1
-     */
-    public function grade_plugin_return($params = null) {
-        debugging('Use of class name as constructor is deprecated', DEBUG_DEVELOPER);
-        self::__construct($params);
-    }
-
-    /**
      * Returns return parameters as options array suitable for buttons.
      * @return array options
      */
@@ -1462,38 +1468,6 @@ class grade_structure {
     public $items;
 
     /**
-     * @deprecated since Moodle 4.4 - please use {@see grade_helper::get_element_icon()}
-     */
-    #[\core\attribute\deprecated('grade_helper::get_element_icon', since: '4.4', mdl: 'MDL-77326', final: true)]
-    public function get_element_icon(): void {
-        \core\deprecation::emit_deprecation([self::class, __FUNCTION__]);
-    }
-
-    /**
-     * @deprecated since Moodle 4.4 - please use {@see grade_helper::get_element_type_string()}
-     */
-    #[\core\attribute\deprecated('grade_helper::get_element_type_string', since: '4.4', mdl: 'MDL-77326', final: true)]
-    public function get_element_type_string(): void {
-        \core\deprecation::emit_deprecation([self::class, __FUNCTION__]);
-    }
-
-    /**
-     * @deprecated since Moodle 4.4 - please use {@see grade_helper::get_element_header()}
-     */
-    #[\core\attribute\deprecated('grade_helper::get_element_header', since: '4.4', mdl: 'MDL-77326', final: true)]
-    public function get_element_header(): void {
-        \core\deprecation::emit_deprecation([self::class, __FUNCTION__]);
-    }
-
-    /**
-     * @deprecated since Moodle 4.4 - please use {@see grade_helper::get_activity_link()}
-     */
-    #[\core\attribute\deprecated('grade_helper::get_activity_link', since: '4.4', mdl: 'MDL-77326', final: true)]
-    private function get_activity_link(): void {
-        \core\deprecation::emit_deprecation([self::class, __FUNCTION__]);
-    }
-
-    /**
      * Returns URL of a page that is supposed to contain detailed grade analysis
      *
      * At the moment, only activity modules are supported. The method generates link
@@ -1553,14 +1527,6 @@ class grade_structure {
         ));
 
         return $url;
-    }
-
-    /**
-     * @deprecated since Moodle 4.2 - The row is not shown anymore - we have {@see core\output\action_menu}.
-     */
-    #[\core\attribute\deprecated('core\output\action_menu', since: '4.2', mdl: 'MDL-77033', final: true)]
-    public function get_grade_analysis_icon(grade_grade $grade) {
-        \core\deprecation::emit_deprecation([self::class, __FUNCTION__]);
     }
 
     /**
@@ -1672,14 +1638,6 @@ class grade_structure {
     }
 
     /**
-     * @deprecated since Moodle 4.2 - The row is not shown anymore - we have {@see core\output\action_menu}.
-     */
-    #[\core\attribute\deprecated('core\output\action_menu', since: '4.2', mdl: 'MDL-77033', final: true)]
-    public function get_reset_icon($element, $gpr, $returnactionmenulink = false) {
-        \core\deprecation::emit_deprecation([self::class, __FUNCTION__]);
-    }
-
-    /**
      * Returns a link to reset weights for the given element.
      *
      * @param array  $element An array representing an element in the grade_tree
@@ -1773,14 +1731,6 @@ class grade_structure {
             }
         }
         return null;
-    }
-
-    /**
-     * @deprecated since Moodle 4.2 - The row is not shown anymore - we have {@see core\output\action_menu}.
-     */
-    #[\core\attribute\deprecated('core\output\action_menu', since: '4.2', mdl: 'MDL-77033', final: true)]
-    public function get_edit_icon($element, $gpr, $returnactionmenulink = false) {
-        \core\deprecation::emit_deprecation([self::class, __FUNCTION__]);
     }
 
     /**
@@ -1910,14 +1860,6 @@ class grade_structure {
     }
 
     /**
-     * @deprecated since Moodle 4.2 - The row is not shown anymore - we have {@see core\output\action_menu}.
-     */
-    #[\core\attribute\deprecated('core\output\action_menu', since: '4.2', mdl: 'MDL-77033', final: true)]
-    public function get_hiding_icon($element, $gpr, $returnactionmenulink = false) {
-        \core\deprecation::emit_deprecation([self::class, __FUNCTION__]);
-    }
-
-    /**
      * Returns a link with url to hide/unhide grade/grade item/grade category
      *
      * @param array  $element An array representing an element in the grade_tree
@@ -1957,14 +1899,6 @@ class grade_structure {
         }
 
         return $url;
-    }
-
-    /**
-     * @deprecated since Moodle 4.2 - The row is not shown anymore - we have {@see core\output\action_menu}.
-     */
-    #[\core\attribute\deprecated('core\output\action_menu', since: '4.2', mdl: 'MDL-77033', final: true)]
-    public function get_locking_icon($element, $gpr) {
-        \core\deprecation::emit_deprecation([self::class, __FUNCTION__]);
     }
 
     /**
@@ -2031,14 +1965,6 @@ class grade_structure {
         } else {
             return null;
         }
-    }
-
-    /**
-     * @deprecated since Moodle 4.2 - The row is not shown anymore - we have {@see core\output\action_menu}.
-     */
-    #[\core\attribute\deprecated('core\output\action_menu', since: '4.2', mdl: 'MDL-77033', final: true)]
-    public function get_calculation_icon($element, $gpr, $returnactionmenulink = false) {
-        \core\deprecation::emit_deprecation([self::class, __FUNCTION__]);
     }
 
     /**
@@ -2347,16 +2273,6 @@ class grade_seq extends grade_structure {
     }
 
     /**
-     * Old syntax of class constructor. Deprecated in PHP7.
-     *
-     * @deprecated since Moodle 3.1
-     */
-    public function grade_seq($courseid, $category_grade_last=false, $nooutcomes=false) {
-        debugging('Use of class name as constructor is deprecated', DEBUG_DEVELOPER);
-        self::__construct($courseid, $category_grade_last, $nooutcomes);
-    }
-
-    /**
      * Static recursive helper - makes the grade_item for category the last children
      *
      * @param array &$element The seed of the recursion
@@ -2540,17 +2456,6 @@ class grade_tree extends grade_structure {
 
         grade_tree::fill_levels($this->levels, $this->top_element, 0);
 
-    }
-
-    /**
-     * Old syntax of class constructor. Deprecated in PHP7.
-     *
-     * @deprecated since Moodle 3.1
-     */
-    public function grade_tree($courseid, $fillers=true, $category_grade_last=false,
-                               $collapsed=null, $nooutcomes=false) {
-        debugging('Use of class name as constructor is deprecated', DEBUG_DEVELOPER);
-        self::__construct($courseid, $fillers, $category_grade_last, $collapsed, $nooutcomes);
     }
 
     /**
@@ -3140,14 +3045,6 @@ abstract class grade_helper {
     protected static $aggregationstrings = null;
 
     /**
-     * @deprecated since 4.3
-     */
-    #[\core\attribute\deprecated('get_string', since: '4.3', mdl: 'MDL-78561', final: true)]
-    public static function get_lang_string(): void {
-        \core\deprecation::emit_deprecation([self::class, __FUNCTION__]);
-    }
-
-    /**
      * Gets strings commonly used by the describe plugins
      *
      * report => get_string('view'),
@@ -3495,9 +3392,9 @@ abstract class grade_helper {
         }
 
         $fields = array();
-        require_once($CFG->dirroot.'/user/lib.php');                // Loads user_get_default_fields()
+        require_once($CFG->dirroot . '/user/lib.php');              // Loads \core\user::get_default_fields.
         require_once($CFG->dirroot.'/user/profile/lib.php');        // Loads constants, such as PROFILE_VISIBLE_ALL
-        $userdefaultfields = user_get_default_fields();
+        $userdefaultfields = \core\user::get_default_fields();
 
         // Sets the list of profile fields
         $userprofilefields = array_map('trim', explode(',', $CFG->grade_export_userprofilefields));

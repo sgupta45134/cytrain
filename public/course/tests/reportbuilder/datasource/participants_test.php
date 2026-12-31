@@ -31,10 +31,10 @@ use grade_item;
  * Course participants datasource tests
  *
  * @package     core_course
- * @covers      \core_course\reportbuilder\datasource\participants
  * @copyright   2022 David Matamoros <davidmc@moodle.com>
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(\core_course\reportbuilder\datasource\participants::class)]
 final class participants_test extends core_reportbuilder_testcase {
 
     /**
@@ -85,7 +85,7 @@ final class participants_test extends core_reportbuilder_testcase {
 
         $this->assertEquals([
             ["<a href=\"{$coursetwourl}\">{$coursetwo->fullname}</a>",
-                "<a href=\"{$useroneurl}\">" . fullname($userone) . "</a>", 'Self enrolment (Student)'],
+                "<a href=\"{$useroneurl}\">" . fullname($userone) . "</a>", 'Self enrolment as \'Student\''],
             ["<a href=\"{$courseoneurl}\">{$courseone->fullname}</a>",
                 "<a href=\"{$usertwourl}\">" . fullname($usertwo) . "</a>", 'Manual enrolments'],
             ["<a href=\"{$courseoneurl}\">{$courseone->fullname}</a>",
@@ -465,9 +465,8 @@ final class participants_test extends core_reportbuilder_testcase {
      * @param string $filter
      * @param array $filtervalues
      * @param string[] $expected
-     *
-     * @dataProvider datasource_filters_provider
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('datasource_filters_provider')]
     public function test_datasource_filters(string $filter, array $filtervalues, array $expected): void {
         global $DB;
         $this->resetAfterTest();

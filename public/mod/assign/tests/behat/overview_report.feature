@@ -35,6 +35,9 @@ Feature: Testing overview integration in mod_assign
       | assign   | Date assign    | C1     | assign1  | ##1 Jan 2040 08:00## | 1                                   | 0                |
       | assign   | No submissions | C1     | assign2  | ##tomorrow noon##    | 1                                   | 0                |
       | assign   | Pending grades | C1     | assign3  |                      | 1                                   | 0                |
+    # A submission still needs grading if it was modified in the same second as its grade. Freeze the clock
+    # so the submissions and the grade below always share a timestamp, and any later grade is more recent.
+    And the time is frozen at "-1 minute"
     And the following "mod_assign > submissions" exist:
       | assign         | user     | onlinetext                          |
       | Date assign    | student1 | This is a submission for assignment |
@@ -43,6 +46,7 @@ Feature: Testing overview integration in mod_assign
     And the following "grade grades" exist:
       | gradeitem      | user     | grade |
       | Pending grades | student1 | 50    |
+    And the time is no longer frozen
 
   Scenario: The assign overview report should generate log events
     Given I am on the "Course 1" "course > activities > assign" page logged in as "teacher1"
@@ -139,14 +143,3 @@ Feature: Testing overview integration in mod_assign
       | Date assign    | 1 January 2040 | Submitted for grading | -     |
       | No submissions | Tomorrow       | No submission         | -     |
       | Pending grades | -              | Submitted for grading | 50.00 |
-
-  Scenario: The assign index redirect to the activities overview
-    When I log in as "admin"
-    And I am on "Course 1" course homepage with editing mode on
-    And I add the "Activities" block
-    And I click on "Assignments" "link" in the "Activities" "block"
-    Then I should see "An overview of all activities in the course"
-    And I should see "Name" in the "assign_overview_collapsible" "region"
-    And I should see "Due date" in the "assign_overview_collapsible" "region"
-    And I should see "Submissions" in the "assign_overview_collapsible" "region"
-    And I should see "Actions" in the "assign_overview_collapsible" "region"
