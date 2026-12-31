@@ -28,6 +28,7 @@ require('../config.php');
 require_once($CFG->dirroot . '/user/editlib.php');
 require_once($CFG->libdir . '/authlib.php');
 require_once('lib.php');
+require_once('otp_lib.php');
 
 if (!$authplugin = signup_is_enabled()) {
     throw new \moodle_exception('notlocalisederrormessage', 'error', '', 'Sorry, you may not use this page.');
@@ -77,6 +78,19 @@ if (\core_auth\digital_consent::is_age_digital_consent_verification_enabled()) {
 // Can be used to force additional actions before sign up such as acceptance of policies, validations, etc.
 core_login_pre_signup_requests();
 
+if (isset($_POST['ajax_send_otp'])) {
+    $email = required_param('email', PARAM_EMAIL);
+    $result = send_signup_otp($email);
+    if ($result['success']) {
+        $_SESSION['otp_sent'] = true;
+        $_SESSION['otp_email'] = $email;
+        echo json_encode(['success' => true]);
+    } else {
+        echo json_encode(['success' => false, 'message' => $result['message']]);
+    }
+    exit;
+}
+
 $mform_signup = $authplugin->signup_form();
 
 if ($mform_signup->is_cancelled()) {
@@ -88,6 +102,8 @@ if ($mform_signup->is_cancelled()) {
 
     // Plugins can perform post sign up actions once data has been validated.
     core_login_post_signup_requests($user);
+
+    unset($_SESSION['otp_sent'], $_SESSION['otp_email']);
 
     $authplugin->user_signup($user, true); // prints notice and link to login/index.php
     exit; //never reached

@@ -271,6 +271,13 @@ if ($userform->is_cancelled()) {
     // Save custom profile fields data.
     profile_save_data($usernew);
 
+    $callbacks = get_plugins_with_function('post_user_edit_requests');
+    foreach ($callbacks as $type => $plugins) {
+        foreach ($plugins as $plugin => $pluginfunction) {
+            $pluginfunction($usernew);
+        }
+    }
+
     // Reload from db.
     $usernew = $DB->get_record('user', array('id' => $usernew->id));
 

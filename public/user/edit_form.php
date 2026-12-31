@@ -241,6 +241,13 @@ class user_edit_form extends moodleform {
         // Next the customisable profile fields.
         $errors += profile_validation($usernew, $files);
 
+        $callbacks = get_plugins_with_function('validate_extend_user_edit_form');
+        foreach ($callbacks as $type => $plugins) {
+            foreach ($plugins as $plugin => $pluginfunction) {
+                $errors = array_merge($errors, $pluginfunction((array) $usernew));
+            }
+        }
+
         return $errors;
     }
 }

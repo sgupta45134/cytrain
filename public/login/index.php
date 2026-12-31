@@ -132,6 +132,15 @@ if ($anchor && isset($SESSION->wantsurl) && strpos($SESSION->wantsurl, '#') === 
 if ($frm && isset($frm->username)) {
     // Login WITH cookies.
     $frm->username = trim(core_text::strtolower($frm->username));
+    if (!empty($frm->password)) {
+        $frm->password = core_login_decrypt_value($frm->password);
+        core_login_clear_encryption_keypair();
+        if ($frm->password === false) {
+            $errormsg = get_string('sessionerroruser', 'error');
+            $errorcode = 4;
+            $frm->password = '';
+        }
+    }
 
     if ($authentication->is_enabled('none')) {
         if ($frm->username !== core_user::clean_field($frm->username, 'username')) {

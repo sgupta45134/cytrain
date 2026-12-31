@@ -40,6 +40,10 @@ $PAGE->set_url('/login/change_password.php', array('id'=>$id));
 
 $PAGE->set_context($systemcontext);
 
+if (isset($SESSION->otp_pending) && $SESSION->otp_pending === true) {
+    redirect(new moodle_url('/local/multichannelotp/verify.php'));
+}
+
 if ($return) {
     // this redirect prevents security warning because https can not POST to http pages
     if (empty($SESSION->wantsurl)

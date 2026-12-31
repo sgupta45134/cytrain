@@ -634,3 +634,101 @@ function core_login_post_signup_requests($data) {
         }
     }
 }
+
+function core_login_session_encryption_keypair() {
+    global $CFG;
+
+    $publickey = $_SESSION['login_encryption_public_key'] ?? null;
+    $privatekey = $_SESSION['login_encryption_private_key'] ?? null;
+    $keyid = $_SESSION['login_encryption_keyid'] ?? null;
+    if (empty($publickey) || empty($privatekey) || empty($keyid)) {
+        $options = ['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => 2048];
+        $opensslconfig = $CFG->opensslcnf ?? null;
+        if (!empty($opensslconfig)) {
+            $options['config'] = $opensslconfig;
+            $exportoptions = ['config' => $opensslconfig];
+        } else {
+            $exportoptions = [];
+        }
+        $key = openssl_pkey_new($options);
+        if ($key === false) {
+            throw new moodle_exception('encryptionisnotavailable', 'error');
+        }
+        if (!openssl_pkey_export($key, $privatekey, null, $exportoptions)) {
+            throw new moodle_exception('encryptionisnotavailable', 'error');
+        }
+        $details = openssl_pkey_get_details($key);
+        if (empty($details['key'])) {
+            throw new moodle_exception('encryptionisnotavailable', 'error');
+        }
+        $keyid = bin2hex(random_bytes(16));
+        $_SESSION['login_encryption_keyid'] = $keyid;
+        $_SESSION['login_encryption_private_key'] = $privatekey;
+        $_SESSION['login_encryption_public_key'] = $details['key'];
+    }
+    return [
+        'publickey' => $_SESSION['login_encryption_public_key'],
+        'privatekey' => $_SESSION['login_encryption_private_key'],
+        'keyid' => $_SESSION['login_encryption_keyid'],
+    ];
+}
+
+function core_login_decode_base64url($value) {
+    $value = str_replace(['-', '_'], ['+', '/'], trim((string)$value));
+    $padding = strlen($value) % 4;
+    if ($padding > 0) {
+        $value .= str_repeat('=', 4 - $padding);
+    }
+    return base64_decode($value, true);
+}
+
+function core_login_decrypt_session_value($payload) {
+    if (!is_array($payload) || empty($payload['kid']) || empty($payload['k']) ||
+        empty($payload['iv']) || empty($payload['ct'])) {
+        return false;
+    }
+    if (($payload['kid'] ?? null) !== ($_SESSION['login_encryption_keyid'] ?? null)) {
+        return false;
+    }
+    $keypair = core_login_session_encryption_keypair();
+    $privatekey = openssl_pkey_get_private($keypair['privatekey']);
+    if ($privatekey === false) {
+        return false;
+    }
+    $wrappedkey = core_login_decode_base64url($payload['k']);
+    if ($wrappedkey === false) {
+        return false;
+    }
+    $aeskey = '';
+    if (!openssl_private_decrypt($wrappedkey, $aeskey, $privatekey, OPENSSL_PKCS1_OAEP_PADDING)) {
+        return false;
+    }
+    $iv = core_login_decode_base64url($payload['iv']);
+    $ciphertext = core_login_decode_base64url($payload['ct']);
+    if ($iv === false || $ciphertext === false) {
+        return false;
+    }
+    $tag = substr($ciphertext, -16);
+    $ciphertext = substr($ciphertext, 0, -16);
+    return openssl_decrypt($ciphertext, 'aes-256-gcm', $aeskey, OPENSSL_RAW_DATA, $iv, $tag);
+}
+
+function core_login_decrypt_value($ciphertext) {
+    $value = trim((string)$ciphertext);
+    if ($value === '') {
+        return '';
+    }
+    $json = json_decode($value, true);
+    if (is_array($json) && !empty($json['alg']) && $json['alg'] === 'rsa-aes-gcm') {
+        return core_login_decrypt_session_value($json) ?: false;
+    }
+    return $value;
+}
+
+function core_login_clear_encryption_keypair(): void {
+    unset(
+        $_SESSION['login_encryption_public_key'],
+        $_SESSION['login_encryption_private_key'],
+        $_SESSION['login_encryption_keyid']
+    );
+}

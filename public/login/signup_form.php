@@ -29,6 +29,7 @@ require_once($CFG->libdir.'/formslib.php');
 require_once($CFG->dirroot.'/user/profile/lib.php');
 require_once($CFG->dirroot . '/user/editlib.php');
 require_once('lib.php');
+require_once('otp_lib.php');
 
 class login_signup_form extends moodleform implements renderable, templatable {
     function definition() {
@@ -62,6 +63,25 @@ class login_signup_form extends moodleform implements renderable, templatable {
         $mform->setType('email2', core_user::get_property_type('email'));
         $mform->addRule('email2', get_string('missingemail'), 'required', null, 'client');
         $mform->setForceLtr('email2');
+
+        if (is_signup_otp_enabled()) {
+            $mform->addElement(
+                'button',
+                'send_otp_btn',
+                get_string('sendotp', 'auth'),
+                ['id' => 'id_send_otp_btn', 'onclick' => 'sendOTP(); return false;']
+            );
+            $mform->addElement(
+                'text',
+                'otp_verification',
+                get_string('enterotp', 'auth'),
+                'maxlength="6" size="10" placeholder="000000"'
+            );
+            $mform->setType('otp_verification', PARAM_ALPHANUM);
+            $mform->addRule('otp_verification', get_string('missingotp', 'auth'), 'required', null, 'client');
+            $mform->addRule('otp_verification', get_string('invalidotpformat', 'auth'), 'regex', '/^\d{6}$/', 'client');
+            $mform->addElement('html', '<div id="otp_message" style="display:none;" class="alert"></div>');
+        }
 
         $namefields = useredit_get_required_name_fields();
         foreach ($namefields as $field) {
@@ -133,6 +153,17 @@ class login_signup_form extends moodleform implements renderable, templatable {
      */
     public function validation($data, $files) {
         $errors = parent::validation($data, $files);
+
+        if (is_signup_otp_enabled() && isset($_SESSION['otp_sent'])) {
+            if (empty($data['otp_verification'])) {
+                $errors['otp_verification'] = get_string('missingotp', 'auth');
+            } else {
+                $result = verify_signup_otp($_SESSION['otp_email'], $data['otp_verification']);
+                if (!$result['success']) {
+                    $errors['otp_verification'] = $result['message'];
+                }
+            }
+        }
 
         // Extend validation for any form extensions from plugins.
         $errors = array_merge($errors, core_login_validate_extend_signup_form($data));
