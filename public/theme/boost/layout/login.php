@@ -36,6 +36,7 @@ $templatecontext = [
     'sitename' => format_string($SITE->shortname, true, ['context' => context_course::instance(SITEID), "escape" => false]),
     'output' => $OUTPUT,
     'bodyattributes' => $bodyattributes,
+    'issignup' => $PAGE->pagetype === 'login-signup',
     'leftinstructions' => $leftinstructions,
     'footerLogo' => $OUTPUT->image_url('cytn-logo', 'theme'),
 ];

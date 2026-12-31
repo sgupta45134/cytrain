@@ -1,0 +1,589 @@
+﻿<!DOCTYPE html>
+
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta charset="utf-8" />
+    <title></title>
+    <link href="./Content/css/pagestyle.css" rel="stylesheet">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <link href="./Content/bootstrap.min.css" rel="stylesheet">
+    <link href="./Content/font-awesome/css/all.css" rel="stylesheet">
+    <link href="./Content/css/Font.css" rel="stylesheet">
+    <link href="./Content/css/arrowcss.css" rel="stylesheet">
+    <link rel="icon" href="./Content/images/ashokstambhlogohd.png" type="image/x-icon" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <script src="./Content/myJs.js"></script>
+    <title>New Criminal Laws</title>
+    
+</head>
+<body style="background-image: url('./Content/images/newlaws.PNG') !important" onload="onloadpage()">
+    
+    <div class="conatiner-fluid">
+        <div class="row justify-content-center">
+            <div class="col-12 px-3">
+                <div class="Nav-bg">
+                    <img src="./Content/images/Banner/nav_bg.png">
+                </div>
+
+                <nav class="navbar">
+                    <div class="logo">
+                        <a href="https://ncrb.gov.in" title="External Link that opens in a new window" target="_blank">
+                            <img src="./Content/images/NCRB_LOGO.png" class="Ncrb_logo" height="70">
+                        </a>
+                        <a href="https://amritmahotsav.nic.in/" title="External Link that opens in a new window" target="_blank">
+                            <img src="./Content/images/gandhi-logo.png" class="Am-size">
+                        </a>
+
+                    </div>
+
+
+                    <div class="push-left">
+                        <img src="./Content/images/ashokstambhlogohd.png" class="Am-size1">
+                        <ul id="primary-menu" class="menu nav-menu1" style="margin-top:10px!important;">
+                            <li class="menu-item ">
+                                <a class="nav__link Login-btn" href="./MobileIndex.html">Home</a>
+
+                            </li>
+                        </ul>
+                    </div>
+                </nav>
+                <div class="container container-HOME">
+                    <div class="row">
+                        <div class="col-md-7">
+                            <img src="./Content/images/sankalan.png" width="250px" height="70px">
+                            <div class="Banner-content" style="position:relative!important;top:-22px!important;">
+                                <h2 class="Banner-Heading">
+                                    Compendium of <span class="Green-bg">New Criminal Laws</span>
+                                </h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="search-container" id="search-container">
+                    <input type="text" id="searchInput" placeholder="Search..." onkeypress="handleKeyPress()">
+                    <button onclick="searchNext()" class="w3-button w3-amber" title="Search" id="searchButtonID"><span class="glyphicon glyphicon-search"></span></button>
+                    <button onclick="ResetSearch()" class="w3-button w3-amber" title="Search" id="ResetSearchID">&#10006;</button>
+                    <span id="occurrence-count"><span id="curCount">0</span> / <span id="totalCount">0</span></span>
+                    <button onclick="searchNext()" class="w3-button w3-amber" title="Go to Next">Next</button>
+                    <button onclick="searchPrevious()" class="w3-button w3-amber" title="Go to previous">Prev.</button>
+                    <button onclick="backbuttonHome()" id="myBtn" class="w3-button w3-amber" title="Home">Home</button>
+                    <button onclick="backbuttonBSA()" id="myBtnL" class="w3-button w3-amber" title="Back">Back</button>
+                    <button onclick="topFunction()" id="myBtn" class="w3-button w3-amber" title="Go to top">Top</button>
+                </div>
+                <!--<div class="search-container" id="search-container">
+        <input type="text" id="searchInput" placeholder="Search..." onkeypress="handleKeyPress()">
+        <button onclick="searchNext()" class="w3-button w3-amber" title="Search" id="searchButtonID"><span class="glyphicon glyphicon-search"></span></button>
+        <button onclick="ResetSearch()" class="w3-button w3-amber" title="Search" id="ResetSearchID">&#10006;</button>
+        <span id="occurrence-count"><span id="curCount">0</span> / <span id="totalCount">0</span></span>
+        <button onclick="searchNext()" class="next-button" title="Go to Next"></button>
+        <button onclick="searchPrevious()" class="previous-button" title="Go to previous"></button>
+        <button onclick="backbuttonHome()" id="myBtn" class="home-button" title="Home"></button>
+        <button onclick="backbuttonBNS()" id="myBtnL" class="back-button" title="Back"></button>
+        <button onclick="topFunction()" id="myBtn" class="go-to-top" title="Go to top"></button>
+    </div>-->
+            </div>
+        </div>
+    </div>
+    <div class="conatiner-fluid position-relative" style="background: hsla(0,0%,89.4%,.2);">
+        <div class="row justify-content-center">
+            <div class="container  how_it_works container-HOME" id="HTW">
+                <div class="row justify-content-center how_it_work_boxes">
+                    <div class="row p-3  m-3">
+                        <div class="col-md-12 boxes ">
+
+                            <div class="how_icon text-center">
+                                <span class="steps" id="stepdata">Index Of Bharatiya Nyaya Sanhita 2023, (BNS)<br /><!--<span style="color:darkblue;"><img src="./Content/images/flag.png" alt="Click to go to section details" height="15">Click to go to section details</span>--></span>
+                                <div id="searchResults" style="text-align:left!important;margin-top:20px;">
+                                    <pre style="font-family: Verdana, Geneva, Tahoma, sans-serif !important; font-size: 16px !important;">
+<center><b class="text-uppercase"><p style="font-size:16px!important;">Bharatiya Nyaya Sanhita, 2023</p>
+<i>Arrangement of sections</i><br />
+Chapter I 
+Preliminary</b></center>
+SECTION
+<a id="1" href="./ChaptersBNS.html#1" title="Click to go to section details" style="text-decoration: none;">1.      Short title, commencement and application.</a>
+<a id="2" href="./ChaptersBNS.html#2" title="Click to go to section details" style="text-decoration: none;">2.<span style='color:#000080; font-weight:bold'>      Definitions.(Change)</span></a>
+<a id="3" href="./ChaptersBNS.html#3" title="Click to go to section details" style="text-decoration: none;">3.      General Explanations.</a>
+
+<center><b class="text-uppercase">CHAPTER II
+OF PUNISHMENTS</b></center>
+<a id="4" href="./ChaptersBNS.html#4" title="Click to go to section details" style="text-decoration: none;">4.<span style='color:#000080; font-weight:bold'>     Punishments. (Change)</span></a>
+<a id="5" href="./ChaptersBNS.html#5" title="Click to go to section details" style="text-decoration: none;">5.     Commutation of sentence.</a> 
+<a id="6" href="./ChaptersBNS.html#6" title="Click to go to section details" style="text-decoration: none;">6.     Fractions of terms of punishment.</a>
+<a id="7" href="./ChaptersBNS.html#7" title="Click to go to section details" style="text-decoration: none;">7.     Sentence may be (in certain cases of imprisonment) wholly or partly rigorous or simple.</a> 
+<a id="8" href="./ChaptersBNS.html#8" title="Click to go to section details" style="text-decoration: none;">8.<span style='color:#000080; font-weight:bold'>     Amount of fine, liability in default of payment of fine, etc.(Change)</span></a>
+<a id="9" href="./ChaptersBNS.html#9" title="Click to go to section details" style="text-decoration: none;">9.     Limit of punishment of offence made up of several offences.</a> 
+<a id="10" href="./ChaptersBNS.html#10" title="Click to go to section details" style="text-decoration: none;">10.     Punishment of person guilty of one of several offences, judgment stating that it is doubtful of which.</a>       
+<a id="11" href="./ChaptersBNS.html#11" title="Click to go to section details" style="text-decoration: none;">11.     Solitary confinement.</a>       
+<a id="12" href="./ChaptersBNS.html#12" title="Click to go to section details" style="text-decoration: none;">12.     Limit of solitary confinement.</a>       
+<a id="13" href="./ChaptersBNS.html#13" title="Click to go to section details" style="text-decoration: none;">13.     Enhanced punishment for certain offences after previous conviction.</a>
+
+<center><b class="text-uppercase">CHAPTER III
+GENERAL EXCEPTIONS</b></center>
+<a id="14" href="./ChaptersBNS.html#14" title="Click to go to section details" style="text-decoration: none;">14.     Act done by a person bound, or by mistake of fact believing himself bound, by law.</a>       
+<a id="15" href="./ChaptersBNS.html#15" title="Click to go to section details" style="text-decoration: none;">15.     Act of Judge when acting judicially. </a>      
+<a id="16" href="./ChaptersBNS.html#16" title="Click to go to section details" style="text-decoration: none;">16.     Act done pursuant to judgment or order of Court. </a>      
+<a id="17" href="./ChaptersBNS.html#17" title="Click to go to section details" style="text-decoration: none;">17.     Act done by a person justified, or by mistake of fact believing himself justified, by law.</a>       
+<a id="18" href="./ChaptersBNS.html#18" title="Click to go to section details" style="text-decoration: none;">18.     Accident in doing a lawful act.  </a>     
+<a id="19" href="./ChaptersBNS.html#19" title="Click to go to section details" style="text-decoration: none;">19.     Act likely to cause harm, but done without criminal intent, and to prevent other harm. </a>      
+<a id="20" href="./ChaptersBNS.html#20" title="Click to go to section details" style="text-decoration: none;">20.     Act of a child under seven years of age.</a>      
+<a id="21" href="./ChaptersBNS.html#21" title="Click to go to section details" style="text-decoration: none;">21.     Act of a child above seven and under twelve years of age of immature understanding. </a>     
+<a id="22" href="./ChaptersBNS.html#22" title="Click to go to section details" style="text-decoration: none;">22.     Act of a person of unsound mind.</a>      
+<a id="23" href="./ChaptersBNS.html#23" title="Click to go to section details" style="text-decoration: none;">23.     Act of a person incapable of judgment by reason of intoxication caused against his will.</a>      
+<a id="24" href="./ChaptersBNS.html#24" title="Click to go to section details" style="text-decoration: none;">24.     Offence requiring a particular intent or knowledge committed by one who is intoxicated.</a>      
+<a id="25" href="./ChaptersBNS.html#25" title="Click to go to section details" style="text-decoration: none;">25.     Act not intended and not known to be likely to cause death or grievous hurt, done by consent. </a>     
+<a id="26" href="./ChaptersBNS.html#26" title="Click to go to section details" style="text-decoration: none;">26.     Act not intended to cause death, done by consent in good faith for person’s benefit.</a>      
+<a id="27" href="./ChaptersBNS.html#27" title="Click to go to section details" style="text-decoration: none;">27.     Act done in good faith for benefit of child or person of unsound mind, by, or by consent of guardian. </a>     
+<a id="28" href="./ChaptersBNS.html#28" title="Click to go to section details" style="text-decoration: none;">28.     Consent known to be given under fear or misconception. </a>     
+<a id="29" href="./ChaptersBNS.html#29" title="Click to go to section details" style="text-decoration: none;">29.     Exclusion of acts which are offences independently of harm caused. </a>     
+<a id="30" href="./ChaptersBNS.html#30" title="Click to go to section details" style="text-decoration: none;">30.     Act done in good faith for benefit of a person without consent. </a>     
+<a id="31" href="./ChaptersBNS.html#31" title="Click to go to section details" style="text-decoration: none;">31.     Communication made in good faith. </a>     
+<a id="32" href="./ChaptersBNS.html#32" title="Click to go to section details" style="text-decoration: none;">32.     Act to which a person is compelled by threats. </a>     
+<a id="33" href="./ChaptersBNS.html#33" title="Click to go to section details" style="text-decoration: none;">33.     Act causing slight harm.</a>
+
+<center><i>Of right of private defence</i></center>
+<a id="34" href="./ChaptersBNS.html#34" title="Click to go to section details" style="text-decoration: none;">34.     Things done in private defence.</a>
+<a id="35" href="./ChaptersBNS.html#35" title="Click to go to section details" style="text-decoration: none;">35.     Right of private defence of body and of property. </a>     
+<a id="36" href="./ChaptersBNS.html#36" title="Click to go to section details" style="text-decoration: none;">36.     Right of private defence against act of a person of unsound mind, etc.</a>      
+<a id="37" href="./ChaptersBNS.html#37" title="Click to go to section details" style="text-decoration: none;">37.     Acts against which there is no right of private defence.</a>      
+<a id="38" href="./ChaptersBNS.html#38" title="Click to go to section details" style="text-decoration: none;">38.     When right of private defence of body extends to causing death. </a>     
+<a id="39" href="./ChaptersBNS.html#39" title="Click to go to section details" style="text-decoration: none;">39.     When such right extends to causing any harm other than death. </a>      
+<a id="40" href="./ChaptersBNS.html#40" title="Click to go to section details" style="text-decoration: none;">40.     Commencement and continuance of right of private defence of body. </a>      
+<a id="41" href="./ChaptersBNS.html#41" title="Click to go to section details" style="text-decoration: none;">41.     When right of private defence of property extends to causing death.  </a>     
+<a id="42" href="./ChaptersBNS.html#42" title="Click to go to section details" style="text-decoration: none;">42.     When such right extends to causing any harm other than death.   </a>    
+<a id="43" href="./ChaptersBNS.html#43" title="Click to go to section details" style="text-decoration: none;">43.     Commencement and continuance of right of private defence of property.  </a>     
+<a id="44" href="./ChaptersBNS.html#44" title="Click to go to section details" style="text-decoration: none;">44.     Right of private defence against deadly assault when there is risk of harm to innocent person.</a> 
+
+<center><b class="text-uppercase">CHAPTER IV
+OF ABETMENT, CRIMINAL CONSPIRACY AND ATTEMPT</b></center>
+<center><i>Of abetment</i></center>
+<a id="45" href="./ChaptersBNS.html#45" title="Click to go to section details" style="text-decoration: none;">45.     Abetment of a thing.  </a>     
+<a id="46" href="./ChaptersBNS.html#46" title="Click to go to section details" style="text-decoration: none;">46.     Abettor.    </a>   
+<a id="47" href="./ChaptersBNS.html#47" title="Click to go to section details" style="text-decoration: none;">47.     Abetment in India of offences outside India.   </a>    
+<a id="48" href="./ChaptersBNS.html#48" title="Click to go to section details" style="text-decoration: none;">48. <span style='color:#00B050; font-weight:bold'>     Abetment outside India for offence in India. (New) </span> </a>     
+<a id="49" href="./ChaptersBNS.html#49" title="Click to go to section details" style="text-decoration: none;">49.     Punishment of abetment if act abetted is committed in consequence and where no express provision is made for its punishment. </a>      
+<a id="50" href="./ChaptersBNS.html#50" title="Click to go to section details" style="text-decoration: none;">50.     Punishment of abetment if person abetted does act with different intention from that of abettor.  </a>     
+<a id="51" href="./ChaptersBNS.html#51" title="Click to go to section details" style="text-decoration: none;">51.     Liability of abettor when one act abetted and different act done.  </a>     
+<a id="52" href="./ChaptersBNS.html#52" title="Click to go to section details" style="text-decoration: none;">52.     Abettor when liable to cumulative punishment for act abetted and for act done. </a>      
+<a id="53" href="./ChaptersBNS.html#53" title="Click to go to section details" style="text-decoration: none;">53.     Liability of abettor for an effect caused by act abetted different from that intended by abettor. </a>      
+<a id="54" href="./ChaptersBNS.html#54" title="Click to go to section details" style="text-decoration: none;">54.     Abettor present when offence is committed. </a>      
+<a id="55" href="./ChaptersBNS.html#55" title="Click to go to section details" style="text-decoration: none;">55.     Abetment of offence punishable with death or imprisonment for life. </a>      
+<a id="56" href="./ChaptersBNS.html#56" title="Click to go to section details" style="text-decoration: none;">56.     Abetment of offence punishable with imprisonment. </a>      
+<a id="57" href="./ChaptersBNS.html#57" title="Click to go to section details" style="text-decoration: none;">57. <span style='color:#000080; font-weight:bold'>     Abetting commission of offence by public or by more than ten persons. (Change)</span></a>    
+<a id="58" href="./ChaptersBNS.html#58" title="Click to go to section details" style="text-decoration: none;">58.     Concealing design to commit offence punishable with death or imprisonment for life.  </a>     
+<a id="59" href="./ChaptersBNS.html#59" title="Click to go to section details" style="text-decoration: none;">59.     Public servant concealing design to commit offence which it is his duty to prevent. </a>      
+<a id="60" href="./ChaptersBNS.html#60" title="Click to go to section details" style="text-decoration: none;">60.     Concealing design to commit offence punishable with imprisonment.</a> 
+
+<center><i>Of criminal conspiracy</i></center>
+<a id="61" href="./ChaptersBNS.html#61" title="Click to go to section details" style="text-decoration: none;">61.     Criminal conspiracy.</a> 
+<center><i>Of attempt</i></center>
+<a id="62" href="./ChaptersBNS.html#62" title="Click to go to section details" style="text-decoration: none;">62.     Punishment for attempting to commit offences punishable with imprisonment for life or other imprisonment.</a> 
+
+<center><b class="text-uppercase">CHAPTER V
+OF OFFENCES AGAINST WOMAN AND CHILD</b></center>
+<center><i>Of sexual offences</i></center>
+<a id="63" href="./ChaptersBNS.html#63" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">63.     Rape.</a>     
+<a id="64" href="./ChaptersBNS.html#64" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">64.     Punishment for rape.</a>      
+<a id="65" href="./ChaptersBNS.html#65" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">65.     Punishment for rape in certain cases.</a>     
+<a id="66" href="./ChaptersBNS.html#66" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">66.     Punishment for causing death or resulting in persistent vegetative state of victim.</a>      
+<a id="67" href="./ChaptersBNS.html#67" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">67.     Sexual intercourse by husband upon his wife during separation.</a> 
+<a id="68" href="./ChaptersBNS.html#68" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">68.     Sexual intercourse by a person in authority.</a>      
+<a id="69" href="./ChaptersBNS.html#69" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">69. <span style='color:#00B050; font-weight:bold'>     Sexual intercourse by employing deceitful means, etc. (New) </span></a>      
+<a id="70" href="./ChaptersBNS.html#70" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">70.<span style='color:#000080; font-weight:bold'>     Gang rape. (Change)</span></a>
+<a id="71" href="./ChaptersBNS.html#71" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">71.     Punishment for repeat offenders.</a>      
+<a id="72" href="./ChaptersBNS.html#72" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">72.     Disclosure of identity of victim of certain offences, etc.</a>
+<a id="73" href="./ChaptersBNS.html#73" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">73.     Printing or publishing any matter relating to Court proceedings without permission.</a>
+
+<center><i>Of criminal force and assault against woman</i></center>
+<a id="74" href="./ChaptersBNS.html#74" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">74.     Assault or use of criminal force to woman with intent to outrage her modesty.</a>      
+<a id="75" href="./ChaptersBNS.html#75" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">75.     Sexual harassment.</a>      
+<a id="76" href="./ChaptersBNS.html#76" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">76.<span style='color:#000080; font-weight:bold'>     Assault or use of criminal force to woman with intent to disrobe. (Change)</span></a>
+<a id="77" href="./ChaptersBNS.html#77" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">77.<span style='color:#000080; font-weight:bold'>     Voyeurism. (Change)</span></a>
+<a id="78" href="./ChaptersBNS.html#78" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">78.     Stalking.</a>      
+<a id="79" href="./ChaptersBNS.html#79" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">79.     Word, gesture or act intended to insult modesty of a woman.</a>
+ 
+<center><i>Of offences relating to marriage</i></center>
+<a id="80" href="./ChaptersBNS.html#80" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">80.     Dowry death.</a>      
+<a id="81" href="./ChaptersBNS.html#81" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">81.     Cohabitation caused by man deceitfully inducing belief of lawful marriage.</a>
+<a id="82" href="./ChaptersBNS.html#82" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">82.     Marrying again during lifetime of husband or wife.</a>      
+<a id="83" href="./ChaptersBNS.html#83" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">83.     Marriage ceremony fraudulently gone through without lawful marriage.</a>      
+<a id="84" href="./ChaptersBNS.html#84" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">84.     Enticing or taking away or detaining with criminal intent a married woman.</a>      
+<a id="85" href="./ChaptersBNS.html#85" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">85.     Husband or relative of husband of a woman subjecting her to cruelty.</a>      
+<a id="86" href="./ChaptersBNS.html#86" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">86.     Cruelty defined.</a>
+<a id="87" href="./ChaptersBNS.html#87" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">87.     Kidnapping, abducting or inducing woman to compel her marriage, etc.</a>     
+
+<center><i>Of causing of miscarriage, etc.</i></center> 
+<a id="88" href="./ChaptersBNS.html#88" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">88.     Causing miscarriage.</a>      
+<a id="89" href="./ChaptersBNS.html#89" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">89.     Causing miscarriage without woman’s consent.</a>      
+<a id="90" href="./ChaptersBNS.html#90" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">90.     Death caused by act done with intent to cause miscarriage.</a>      
+<a id="91" href="./ChaptersBNS.html#91" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">91.     Act done with intent to prevent child being born alive or to cause to die after birth.</a>      
+<a id="92" href="./ChaptersBNS.html#92" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">92.     Causing death of quick unborn child by act amounting to culpable homicide.</a>
+ 
+<center><i>Of offences against child</i></center>
+<a id="93" href="./ChaptersBNS.html#93" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">93.     Exposure and abandonment of child under twelve years of age, by parent or person having care of it.</a>      
+<a id="94" href="./ChaptersBNS.html#94" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">94.     Concealment of birth by secret disposal of dead body.</a>      
+<a id="95" href="./ChaptersBNS.html#95" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">95. <span style='color:#00B050; font-weight:bold'>     Hiring, employing or engaging a child to commit an offence. (New) </span></a>      
+<a id="96" href="./ChaptersBNS.html#96" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">96.     Procuration of child.</a>      
+<a id="97" href="./ChaptersBNS.html#97" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">97.     Kidnapping or abducting child under ten years of age with intent to steal from its person.</a>      
+<a id="98" href="./ChaptersBNS.html#98" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">98.     Selling child for purposes of prostitution, etc.</a>      
+<a id="99" href="./ChaptersBNS.html#99" title="Click to go to section details" style="text-decoration: none;" style="text-decoration: none;">99. <span style='color:#000080; font-weight:bold'>     Buying child for purposes of prostitution, etc.(Change)</span></a>
+
+<center><b class="text-uppercase">CHAPTER VI
+OF OFFENCES AFFECTING THE HUMAN BODY</b></center>
+<center><i>Of offences affecting life</i></center>
+<a id="100" href="./ChaptersBNS.html#100" title="Click to go to section details" style="text-decoration: none;">100.     Culpable homicide.</a> 
+<a id="101" href="./ChaptersBNS.html#101" title="Click to go to section details" style="text-decoration: none;">101.     Murder.  </a>    
+<a id="102" href="./ChaptersBNS.html#102" title="Click to go to section details" style="text-decoration: none;">102.     Culpable homicide by causing death of person other than person whose death was intended.  </a>    
+<a id="103" href="./ChaptersBNS.html#103" title="Click to go to section details" style="text-decoration: none;">103.<span style='color:#000080; font-weight:bold'>     Punishment for murder.(Change)</span></a> 
+<a id="104" href="./ChaptersBNS.html#104" title="Click to go to section details" style="text-decoration: none;">104. <span style='color:#000080; font-weight:bold'>     Punishment for murder by life-convict. (Change)</span></a>    
+<a id="105" href="./ChaptersBNS.html#105" title="Click to go to section details" style="text-decoration: none;">105. <span style='color:#000080; font-weight:bold'>     Punishment for culpable homicide not amounting to murder.  (Change)</span></a> 
+<a id="106" href="./ChaptersBNS.html#106" title="Click to go to section details" style="text-decoration: none;">106.<span style='color:#000080; font-weight:bold'>     Causing death by negligence.(Change)</span></a> 
+<a id="107" href="./ChaptersBNS.html#107" title="Click to go to section details" style="text-decoration: none;">107.     Abetment of suicide of child or person of unsound mind. </a>     
+<a id="108" href="./ChaptersBNS.html#108" title="Click to go to section details" style="text-decoration: none;">108.     Abetment of suicide.</a>      
+<a id="109" href="./ChaptersBNS.html#109" title="Click to go to section details" style="text-decoration: none;">109.<span style='color:#000080; font-weight:bold'>       Attempt to murder.(Change)</span></a>
+<a id="110" href="./ChaptersBNS.html#110" title="Click to go to section details" style="text-decoration: none;">110.     Attempt to commit culpable homicide.  </a>    
+<a id="111" href="./ChaptersBNS.html#111" title="Click to go to section details" style="text-decoration: none;">111. <span style='color:#00B050; font-weight:bold'>    Organised crime. (New) </span></a> 
+<a id="112" href="./ChaptersBNS.html#112" title="Click to go to section details" style="text-decoration: none;">112. <span style='color:#00B050; font-weight:bold'>    Petty organised crime. (New) </span></a>     
+<a id="113" href="./ChaptersBNS.html#113" title="Click to go to section details" style="text-decoration: none;">113. <span style='color:#00B050; font-weight:bold'>    Terrorist act. (New)</span></a>       
+
+<center><i>Of hurt</i></center> 
+<a id="114" href="./ChaptersBNS.html#114" title="Click to go to section details" style="text-decoration: none;">114.     Hurt. </a>     
+<a id="115" href="./ChaptersBNS.html#115" title="Click to go to section details" style="text-decoration: none;">115. <span style='color:#000080; font-weight:bold'>    Voluntarily causing hurt.(Change)</span></a>  
+<a id="116" href="./ChaptersBNS.html#116" title="Click to go to section details" style="text-decoration: none;">116.<span style='color:#000080; font-weight:bold'>     Grievous hurt.(Change)</span></a> 
+<a id="117" href="./ChaptersBNS.html#117" title="Click to go to section details" style="text-decoration: none;">117.<span style='color:#000080; font-weight:bold'>     Voluntarily causing grievous hurt.(Change)</span></a> 
+<a id="118" href="./ChaptersBNS.html#118" title="Click to go to section details" style="text-decoration: none;">118. <span style='color:#000080; font-weight:bold'>    Voluntarily causing hurt or grievous hurt by dangerous weapons or means.(Change)</span></a> 
+<a id="119" href="./ChaptersBNS.html#119" title="Click to go to section details" style="text-decoration: none;">119.     Voluntarily causing hurt or grievous hurt to extort property, or to constrain to an illegal act.</a> 
+<a id="120" href="./ChaptersBNS.html#120" title="Click to go to section details" style="text-decoration: none;">120.     Voluntarily causing hurt or grievous hurt to extort confession, or to compel restoration of property.</a> 
+<a id="121" href="./ChaptersBNS.html#121" title="Click to go to section details" style="text-decoration: none;">121. <span style='color:#000080; font-weight:bold'>    Voluntarily causing hurt or grievous hurt to deter public servant from his duty.(Change)</span></a> 
+<a id="122" href="./ChaptersBNS.html#122" title="Click to go to section details" style="text-decoration: none;">122. <span style='color:#000080; font-weight:bold'>    Voluntarily causing hurt or grievous hurt on provocation.(Change)</span></a> 
+<a id="123" href="./ChaptersBNS.html#123" title="Click to go to section details" style="text-decoration: none;">123.     Causing hurt by means of poison, etc., with intent to commit an offence.</a> 
+<a id="124" href="./ChaptersBNS.html#124" title="Click to go to section details" style="text-decoration: none;">124.     Voluntarily causing grievous hurt by use of acid, etc.</a> 
+<a id="125" href="./ChaptersBNS.html#125" title="Click to go to section details" style="text-decoration: none;">125. <span style='color:#000080; font-weight:bold'>     Act endangering life or personal safety of others.(Change)</span></a>
+
+<center><i>Of wrongful restraint and wrongful confinement</i></center> 
+<a id="126" href="./ChaptersBNS.html#126" title="Click to go to section details" style="text-decoration: none;">126. <span style='color:#000080; font-weight:bold'>     Wrongful restraint. (Change)</span></a>
+<a id="127" href="./ChaptersBNS.html#127" title="Click to go to section details" style="text-decoration: none;">127. <span style='color:#000080; font-weight:bold'>     Wrongful confinement.(Change)</span></a>
+
+<center><i>Of criminal force and assault</i></center> 
+<a id="128" href="./ChaptersBNS.html#128" title="Click to go to section details" style="text-decoration: none;">128.     Force.</a> 
+<a id="129" href="./ChaptersBNS.html#129" title="Click to go to section details" style="text-decoration: none;">129.     Criminal force.  </a>    
+<a id="130" href="./ChaptersBNS.html#130" title="Click to go to section details" style="text-decoration: none;">130.     Assault.</a> 
+<a id="131" href="./ChaptersBNS.html#131" title="Click to go to section details" style="text-decoration: none;">131. <span style='color:#000080; font-weight:bold'>    Punishment for assault or criminal force otherwise than on grave provocation. (Change)</span></a>
+<a id="132" href="./ChaptersBNS.html#132" title="Click to go to section details" style="text-decoration: none;">132.     Assault or criminal force to deter public servant from discharge of his duty.</a> 
+<a id="133" href="./ChaptersBNS.html#133" title="Click to go to section details" style="text-decoration: none;">133.     Assault or criminal force with intent to dishonour person, otherwise than on grave provocation.</a> 
+<a id="134" href="./ChaptersBNS.html#134" title="Click to go to section details" style="text-decoration: none;">134.     Assault or criminal force in attempt to commit theft of property carried by a person.</a>      
+<a id="135" href="./ChaptersBNS.html#135" title="Click to go to section details" style="text-decoration: none;">135. <span style='color:#000080; font-weight:bold'>     Assault or criminal force in attempt to wrongfully confine a person. (Change)</span></a>
+<a id="136" href="./ChaptersBNS.html#136" title="Click to go to section details" style="text-decoration: none;">136.  <span style='color:#000080; font-weight:bold'>    Assault or criminal force on grave provocation.(Change)</span></a>
+ 
+<center><i>Of kidnapping, abduction, slavery and forced labour</i></center> 
+<a id="137" href="./ChaptersBNS.html#137" title="Click to go to section details" style="text-decoration: none;">137.     Kidnapping.</a> 
+<a id="138" href="./ChaptersBNS.html#138" title="Click to go to section details" style="text-decoration: none;">138.     Abduction.</a> 
+<a id="139" href="./ChaptersBNS.html#139" title="Click to go to section details" style="text-decoration: none;">139.     Kidnapping or maiming a child for purposes of begging.</a> 
+<a id="140" href="./ChaptersBNS.html#140" title="Click to go to section details" style="text-decoration: none;">140.     Kidnapping or abducting in order to murder or for ransom, etc.</a> 
+<a id="141" href="./ChaptersBNS.html#141" title="Click to go to section details" style="text-decoration: none;">141.<span style='color:#000080; font-weight:bold'>     Importation of girl or boy from foreign country.(Change)</span></a> 
+<a id="142" href="./ChaptersBNS.html#142" title="Click to go to section details" style="text-decoration: none;">142.     Wrongfully concealing or keeping in confinement, kidnapped or abducted person.</a>      
+<a id="143" href="./ChaptersBNS.html#143" title="Click to go to section details" style="text-decoration: none;">143.<span style='color:#000080; font-weight:bold'>     Trafficking of person.(Change)</span></a> 
+<a id="144" href="./ChaptersBNS.html#144" title="Click to go to section details" style="text-decoration: none;">144.     Exploitation of a trafficked person.</a> 
+<a id="145" href="./ChaptersBNS.html#145" title="Click to go to section details" style="text-decoration: none;">145.     Habitual dealing in slaves.</a>      
+<a id="146" href="./ChaptersBNS.html#146" title="Click to go to section details" style="text-decoration: none;">146.     Unlawful compulsory labour.</a> 
+
+<center><b class="text-uppercase">CHAPTER VII
+OF OFFENCES AGAINST THE STATE</b></center>
+<a id="147" href="./ChaptersBNS.html#147" title="Click to go to section details" style="text-decoration: none;">147.     Waging, or attempting to wage war, or abetting waging of war, against Government of India.</a> 
+<a id="148" href="./ChaptersBNS.html#148" title="Click to go to section details" style="text-decoration: none;">148.     Conspiracy to commit offences punishable by section 147. </a>     
+<a id="149" href="./ChaptersBNS.html#149" title="Click to go to section details" style="text-decoration: none;">149.     Collecting arms, etc., with intention of waging war against Government of India. </a>     
+<a id="150" href="./ChaptersBNS.html#150" title="Click to go to section details" style="text-decoration: none;">150.     Concealing with intent to facilitate design to wage war. </a>     
+<a id="151" href="./ChaptersBNS.html#151" title="Click to go to section details" style="text-decoration: none;">151.     Assaulting President, Governor, etc., with intent to compel or restrain exercise of any lawful power. </a>     
+<a id="152" href="./ChaptersBNS.html#152" title="Click to go to section details" style="text-decoration: none;">152. <span style='color:#00B050; font-weight:bold'>    Act endangering sovereignty, unity and integrity of India. (New)</span> </a>     
+<a id="153" href="./ChaptersBNS.html#153" title="Click to go to section details" style="text-decoration: none;">153.     Waging war against Government of any foreign State at peace with Government of India.</a> 
+<a id="154" href="./ChaptersBNS.html#154" title="Click to go to section details" style="text-decoration: none;">154.     Committing depredation on territories of foreign State at peace with Government of India.</a> 
+<a id="155" href="./ChaptersBNS.html#155" title="Click to go to section details" style="text-decoration: none;">155.     Receiving property taken by war or depredation mentioned in sections 153 and 154.</a> 
+<a id="156" href="./ChaptersBNS.html#156" title="Click to go to section details" style="text-decoration: none;">156.     Public servant voluntarily allowing prisoner of State or war to escape.</a> 
+<a id="157" href="./ChaptersBNS.html#157" title="Click to go to section details" style="text-decoration: none;">157.     Public servant negligently suffering such prisoner to escape.</a> 
+<a id="158" href="./ChaptersBNS.html#158" title="Click to go to section details" style="text-decoration: none;">158.     Aiding escape of, rescuing or harbouring such prisoner.</a> 
+
+<center><b class="text-uppercase">CHAPTER VIII
+OF OFFENCES RELATING TO THE ARMY, NAVY AND AIR FORCE</b></center>
+<a id="159" href="./ChaptersBNS.html#159" title="Click to go to section details" style="text-decoration: none;">159.     Abetting mutiny, or attempting to seduce a soldier, sailor or airman from his duty. </a>     
+<a id="160" href="./ChaptersBNS.html#160" title="Click to go to section details" style="text-decoration: none;">160.     Abetment of mutiny, if mutiny is committed in consequence thereof. </a>     
+<a id="161" href="./ChaptersBNS.html#161" title="Click to go to section details" style="text-decoration: none;">161.     Abetment of assault by soldier, sailor or airman on his superior officer, when in execution of his office.</a> 
+<a id="162" href="./ChaptersBNS.html#162" title="Click to go to section details" style="text-decoration: none;">162.     Abetment of such assault, if assault committed. </a>     
+<a id="163" href="./ChaptersBNS.html#163" title="Click to go to section details" style="text-decoration: none;">163.     Abetment of desertion of soldier, sailor or airman.</a>       
+<a id="164" href="./ChaptersBNS.html#164" title="Click to go to section details" style="text-decoration: none;">164.     Harbouring deserter.</a> 
+<a id="165" href="./ChaptersBNS.html#165" title="Click to go to section details" style="text-decoration: none;">165. <span style='color:#000080; font-weight:bold'>    Deserter concealed on board merchant vessel through negligence of master. (Change)</span></a>      
+<a id="166" href="./ChaptersBNS.html#166" title="Click to go to section details" style="text-decoration: none;">166.     Abetment of act of insubordination by soldier, sailor or airman.</a>      
+<a id="167" href="./ChaptersBNS.html#167" title="Click to go to section details" style="text-decoration: none;">167.     Persons subject to certain Acts.</a> 
+<a id="168" href="./ChaptersBNS.html#168" title="Click to go to section details" style="text-decoration: none;">168.<span style='color:#000080; font-weight:bold'>     Wearing garb or carrying token used by soldier, sailor or airman.(Change)</span></a> 
+
+<center><b class="text-uppercase">CHAPTER IX
+OF OFFENCES RELATING TO ELECTIONS</b></center>
+<a id="169" href="./ChaptersBNS.html#169" title="Click to go to section details" style="text-decoration: none;">169.     Candidate, electoral right defined. </a>     
+<a id="170" href="./ChaptersBNS.html#170" title="Click to go to section details" style="text-decoration: none;">170.     Bribery.</a> </a> 
+<a id="171" href="./ChaptersBNS.html#171" title="Click to go to section details" style="text-decoration: none;">171.     Undue influence at elections.  </a>    
+<a id="172" href="./ChaptersBNS.html#172" title="Click to go to section details" style="text-decoration: none;">172.     Personation at elections.</a>      
+<a id="173" href="./ChaptersBNS.html#173" title="Click to go to section details" style="text-decoration: none;">173.     Punishment for bribery. </a>     
+<a id="174" href="./ChaptersBNS.html#174" title="Click to go to section details" style="text-decoration: none;">174.     Punishment for undue influence or personation at an election.</a> 
+<a id="175" href="./ChaptersBNS.html#175" title="Click to go to section details" style="text-decoration: none;">175.     False statement in connection with an election. </a>     
+<a id="176" href="./ChaptersBNS.html#176" title="Click to go to section details" style="text-decoration: none;">176. <span style='color:#000080; font-weight:bold'>    Illegal payments in connection with an election. (Change)</span></a> 
+<a id="177" href="./ChaptersBNS.html#177" title="Click to go to section details" style="text-decoration: none;">177.  <span style='color:#000080; font-weight:bold'>   Failure to keep election accounts.(Change)</span></a> 
+
+<center><b class="text-uppercase">CHAPTER X
+OF OFFENCES RELATING TO COIN, CURRENCY-NOTES, BANK-NOTES, AND GOVERNMENT STAMPS</b></center>
+<a id="178" href="./ChaptersBNS.html#178" title="Click to go to section details" style="text-decoration: none;">178.     Counterfeiting coin, Government stamps, currency-notes or bank-notes. </a> 
+<a id="179" href="./ChaptersBNS.html#179" title="Click to go to section details" style="text-decoration: none;">179.     Using as genuine, forged or counterfeit coin, Government stamp, currency-notes or bank-notes.</a> 
+<a id="180" href="./ChaptersBNS.html#180" title="Click to go to section details" style="text-decoration: none;">180.     Possession of forged or counterfeit coin, Government stamp, currency-notes or bank-notes.</a> 
+<a id="181" href="./ChaptersBNS.html#181" title="Click to go to section details" style="text-decoration: none;">181.     Making or possessing instruments or materials for forging or counterfeiting coin, Government stamp, currency-notes or bank-notes.</a> 
+<a id="182" href="./ChaptersBNS.html#182" title="Click to go to section details" style="text-decoration: none;">182. <span style='color:#000080; font-weight:bold'>    Making or using documents resembling currency-notes or bank-notes.(Change)</span></a> 
+<a id="183" href="./ChaptersBNS.html#183" title="Click to go to section details" style="text-decoration: none;">183.     Effacing writing from substance bearing Government stamp, or removing from document a stamp used for it, with intent to cause loss to Government.</a> 
+<a id="184" href="./ChaptersBNS.html#184" title="Click to go to section details" style="text-decoration: none;">184.     Using Government stamp known to have been before used.</a> 
+<a id="185" href="./ChaptersBNS.html#185" title="Click to go to section details" style="text-decoration: none;">185.     Erasure of mark denoting that stamp has been used.</a> 
+<a id="186" href="./ChaptersBNS.html#186" title="Click to go to section details" style="text-decoration: none;">186.     Prohibition of fictitious stamps.</a> 
+<a id="187" href="./ChaptersBNS.html#187" title="Click to go to section details" style="text-decoration: none;">187.     Person employed in mint causing coin to be of different weight or composition from that fixed by law.</a> 
+<a id="188" href="./ChaptersBNS.html#188" title="Click to go to section details" style="text-decoration: none;">188.     Unlawfully taking coining instrument from mint.</a> 
+
+<center><b class="text-uppercase">CHAPTER XI
+OF OFFENCES AGAINST THE PUBLIC TRANQUILLITY</b></center>
+<a id="189" href="./ChaptersBNS.html#189" title="Click to go to section details" style="text-decoration: none;">189.     Unlawful assembly.  </a>    
+<a id="190" href="./ChaptersBNS.html#190" title="Click to go to section details" style="text-decoration: none;">190.     Every member of unlawful assembly guilty of offence committed in prosecution of common object. </a>     
+<a id="191" href="./ChaptersBNS.html#191" title="Click to go to section details" style="text-decoration: none;">191. <span style='color:#000080; font-weight:bold'>    Rioting.(Change)</span></a>     
+<a id="192" href="./ChaptersBNS.html#192" title="Click to go to section details" style="text-decoration: none;">192.     Wantonly giving provocation with intent to cause riot- if rioting be committed; if not committed. </a>     
+<a id="193" href="./ChaptersBNS.html#193" title="Click to go to section details" style="text-decoration: none;">193.     Liability of owner, occupier, etc., of land on which an unlawful assembly or riot takes place.</a> 
+<a id="194" href="./ChaptersBNS.html#194" title="Click to go to section details" style="text-decoration: none;">194. <span style='color:#000080; font-weight:bold'>    Affray.(Change)</span></a> 
+<a id="195" href="./ChaptersBNS.html#195" title="Click to go to section details" style="text-decoration: none;">195.  <span style='color:#000080; font-weight:bold'>   Assaulting or obstructing public servant when suppressing riot, etc. (Change)</span></a>     
+<a id="196" href="./ChaptersBNS.html#196" title="Click to go to section details" style="text-decoration: none;">196.     Promoting enmity between different groups on grounds of religion, race, place of birth, residence, language, etc., and doing acts prejudicial to maintenance of harmony.  </a>    
+<a id="197" href="./ChaptersBNS.html#197" title="Click to go to section details" style="text-decoration: none;">197.<span style='color:#000080; font-weight:bold'>     Imputations, assertions prejudicial to national integration.(Change)</span></a> 
+ 
+<center><b class="text-uppercase">CHAPTER XII
+OF OFFENCES BY OR RELATING TO PUBLIC SERVANTS</b></center>
+<a id="198" href="./ChaptersBNS.html#198" title="Click to go to section details" style="text-decoration: none;">198.     Public servant disobeying law, with intent to cause injury to any person.</a> 
+<a id="199" href="./ChaptersBNS.html#199" title="Click to go to section details" style="text-decoration: none;">199.     Public servant disobeying direction under law. </a>     
+<a id="200" href="./ChaptersBNS.html#200" title="Click to go to section details" style="text-decoration: none;">200.     Punishment for non-treatment of victim. </a>     
+<a id="201" href="./ChaptersBNS.html#201" title="Click to go to section details" style="text-decoration: none;">201.     Public servant framing an incorrect document with intent to cause injury. </a>     
+<a id="202" href="./ChaptersBNS.html#202" title="Click to go to section details" style="text-decoration: none;">202.     Public servant unlawfully engaging in trade. </a>     
+<a id="203" href="./ChaptersBNS.html#203" title="Click to go to section details" style="text-decoration: none;">203.     Public servant unlawfully buying or bidding for property. </a>     
+<a id="204" href="./ChaptersBNS.html#204" title="Click to go to section details" style="text-decoration: none;">204. <span style='color:#000080; font-weight:bold'>     Personating a public servant.  (Change)</span></a>
+<a id="205" href="./ChaptersBNS.html#205" title="Click to go to section details" style="text-decoration: none;">205. <span style='color:#000080; font-weight:bold'>    Wearing garb or carrying token used by public servant with fraudulent intent.(Change)</span></a>
+
+<center><b class="text-uppercase">CHAPTER XIII
+OF CONTEMPTS OF THE LAWFUL AUTHORITY OF PUBLIC SERVANTS</b></center>
+<a id="206" href="./ChaptersBNS.html#206" title="Click to go to section details" style="text-decoration: none;">206. <span style='color:#000080; font-weight:bold'>    Absconding to avoid service of summons or other proceeding.(Change)</span></a>
+<a id="207" href="./ChaptersBNS.html#207" title="Click to go to section details" style="text-decoration: none;">207. <span style='color:#000080; font-weight:bold'>    Preventing service of summons or other proceeding, or preventing publication thereof.(Change)</span></a>
+<a id="208" href="./ChaptersBNS.html#208" title="Click to go to section details" style="text-decoration: none;">208. <span style='color:#000080; font-weight:bold'>    Non-attendance in obedience to an order from public servant.(Change)</span></a> 
+<a id="209" href="./ChaptersBNS.html#209" title="Click to go to section details" style="text-decoration: none;">209.     Non-appearance in response to a proclamation under section 84 of Bharatiya Nagarik Suraksha Sanhita, 2023.</a> 
+<a id="210" href="./ChaptersBNS.html#210" title="Click to go to section details" style="text-decoration: none;">210. <span style='color:#000080; font-weight:bold'>     Omission to produce document or electronic record to public servant by person legally bound to produce it.(Change)</span></a>
+<a id="211" href="./ChaptersBNS.html#211" title="Click to go to section details" style="text-decoration: none;">211. <span style='color:#000080; font-weight:bold'>    Omission to give notice or information to public servant by person legally bound to give it.(Change)</span></a>
+<a id="212" href="./ChaptersBNS.html#212" title="Click to go to section details" style="text-decoration: none;">212. <span style='color:#000080; font-weight:bold'>    Furnishing false information.(Change)</span></a>
+<a id="213" href="./ChaptersBNS.html#213" title="Click to go to section details" style="text-decoration: none;">213. <span style='color:#000080; font-weight:bold'>    Refusing oath or affirmation when duly required by public servant to make it. (Change)</span></a>  
+<a id="214" href="./ChaptersBNS.html#214" title="Click to go to section details" style="text-decoration: none;">214. <span style='color:#000080; font-weight:bold'>    Refusing to answer public servant authorised to question.(Change)</span></a> 
+<a id="215" href="./ChaptersBNS.html#215" title="Click to go to section details" style="text-decoration: none;">215. <span style='color:#000080; font-weight:bold'>    Refusing to sign statement. (Change)</span></a>   
+<a id="216" href="./ChaptersBNS.html#216" title="Click to go to section details" style="text-decoration: none;">216.     False statement on oath or affirmation to public servant or person authorised to administer an oath or affirmation.</a> 
+<a id="217" href="./ChaptersBNS.html#217" title="Click to go to section details" style="text-decoration: none;">217.  <span style='color:#000080; font-weight:bold'>   False information, with intent to cause public servant to use his lawful power to injury of another person.(Change)</span></a>
+<a id="218" href="./ChaptersBNS.html#218" title="Click to go to section details" style="text-decoration: none;">218. <span style='color:#000080; font-weight:bold'>    Resistance to taking of property by lawful authority of a public servant.(Change)</span></a>
+<a id="219" href="./ChaptersBNS.html#219" title="Click to go to section details" style="text-decoration: none;">219.  <span style='color:#000080; font-weight:bold'>   Obstructing sale of property offered for sale by authority of public servant.(Change)</span></a>
+<a id="220" href="./ChaptersBNS.html#220" title="Click to go to section details" style="text-decoration: none;">220.     Illegal purchase or bid for property offered for sale by authority of public servant.</a> 
+<a id="221" href="./ChaptersBNS.html#221" title="Click to go to section details" style="text-decoration: none;">221.  <span style='color:#000080; font-weight:bold'>   Obstructing public servant in discharge of public functions.(Change)</span></a>
+<a id="222" href="./ChaptersBNS.html#222" title="Click to go to section details" style="text-decoration: none;">222.  <span style='color:#000080; font-weight:bold'>   Omission to assist public servant when bound by law to give assistance.(Change)</span></a>
+<a id="223" href="./ChaptersBNS.html#223" title="Click to go to section details" style="text-decoration: none;">223. <span style='color:#000080; font-weight:bold'>    Disobedience to order duly promulgated by public servant.(Change)</span></a>
+<a id="224" href="./ChaptersBNS.html#224" title="Click to go to section details" style="text-decoration: none;">224.     Threat of injury to public servant.</a> 
+<a id="225" href="./ChaptersBNS.html#225" title="Click to go to section details" style="text-decoration: none;">225.     Threat of injury to induce person to refrain from applying for protection to public servant.</a> 
+<a id="226" href="./ChaptersBNS.html#226" title="Click to go to section details" style="text-decoration: none;">226. <span style='color:#00B050; font-weight:bold'>    Attempt to commit suicide to compel or restrain exercise of lawful power. (New) </span></a> 
+
+<center><b class="text-uppercase">CHAPTER XIV
+OF FALSE EVIDENCE AND OFFENCES AGAINST PUBLIC JUSTICE</b></center>
+<a id="227" href="./ChaptersBNS.html#227" title="Click to go to section details" style="text-decoration: none;">227.     Giving false evidence.  </a>    
+<a id="228" href="./ChaptersBNS.html#228" title="Click to go to section details" style="text-decoration: none;">228.     Fabricating false evidence.  </a>    
+<a id="229" href="./ChaptersBNS.html#229" title="Click to go to section details" style="text-decoration: none;">229. <span style='color:#000080; font-weight:bold'>    Punishment for false evidence.  </a>    
+<a id="230" href="./ChaptersBNS.html#230" title="Click to go to section details" style="text-decoration: none;">230. <span style='color:#000080; font-weight:bold'>    Giving or fabricating false evidence with intent to procure conviction of capital offence.(Change)</span></a>    
+<a id="231" href="./ChaptersBNS.html#231" title="Click to go to section details" style="text-decoration: none;">231.     Giving or fabricating false evidence with intent to procure conviction of offence punishable with imprisonment for life or imprisonment.(Change)</span></a>
+<a id="232" href="./ChaptersBNS.html#232" title="Click to go to section details" style="text-decoration: none;">232.     Threatening any person to give false evidence.</a> 
+<a id="233" href="./ChaptersBNS.html#233" title="Click to go to section details" style="text-decoration: none;">233.     Using evidence known to be false.</a> 
+<a id="234" href="./ChaptersBNS.html#234" title="Click to go to section details" style="text-decoration: none;">234.     Issuing or signing false certificate.</a> 
+<a id="235" href="./ChaptersBNS.html#235" title="Click to go to section details" style="text-decoration: none;">235.     Using as true a certificate known to be false.</a> 
+<a id="236" href="./ChaptersBNS.html#236" title="Click to go to section details" style="text-decoration: none;">236.     False statement made in declaration which is by law receivable as evidence.</a> 
+<a id="237" href="./ChaptersBNS.html#237" title="Click to go to section details" style="text-decoration: none;">237.     Using as true such declaration knowing it to be false.</a> 
+<a id="238" href="./ChaptersBNS.html#238" title="Click to go to section details" style="text-decoration: none;">238.     Causing disappearance of evidence of offence, or giving false information to screen offender. </a>     
+<a id="239" href="./ChaptersBNS.html#239" title="Click to go to section details" style="text-decoration: none;">239. <span style='color:#000080; font-weight:bold'>     Intentional omission to give information of offence by person bound to inform.(Change)</span></a>
+<a id="240" href="./ChaptersBNS.html#240" title="Click to go to section details" style="text-decoration: none;">240.     Giving false information respecting an offence committed. </a>     
+<a id="241" href="./ChaptersBNS.html#241" title="Click to go to section details" style="text-decoration: none;">241.  <span style='color:#000080; font-weight:bold'>   Destruction of document or electronic record to prevent its production as evidence.(Change)</span></a>    
+<a id="242" href="./ChaptersBNS.html#242" title="Click to go to section details" style="text-decoration: none;">242.     False personation for purpose of act or proceeding in suit or prosecution. </a>     
+<a id="243" href="./ChaptersBNS.html#243" title="Click to go to section details" style="text-decoration: none;">243.   <span style='color:#000080; font-weight:bold'>  Fraudulent removal or concealment of property to prevent its seizure as forfeited or in execution. (Change)</span></a>     
+<a id="244" href="./ChaptersBNS.html#244" title="Click to go to section details" style="text-decoration: none;">244.     Fraudulent claim to property to prevent its seizure as forfeited or in execution. </a>     
+<a id="245" href="./ChaptersBNS.html#245" title="Click to go to section details" style="text-decoration: none;">245.     Fraudulently suffering decree for sum not due. </a>     
+<a id="246" href="./ChaptersBNS.html#246" title="Click to go to section details" style="text-decoration: none;">246.     Dishonestly making false claim in Court. </a>     
+<a id="247" href="./ChaptersBNS.html#247" title="Click to go to section details" style="text-decoration: none;">247.     Fraudulently obtaining decree for sum not due.   </a>   
+<a id="248" href="./ChaptersBNS.html#248" title="Click to go to section details" style="text-decoration: none;">248. <span style='color:#000080; font-weight:bold'>    False charge of offence made with intent to injure.  (Change)</span></a>    
+<a id="249" href="./ChaptersBNS.html#249" title="Click to go to section details" style="text-decoration: none;">249.     Harbouring offender.</a> 
+<a id="250" href="./ChaptersBNS.html#250" title="Click to go to section details" style="text-decoration: none;">250.     Taking gift, etc., to screen an offender from punishment.  </a>    
+<a id="251" href="./ChaptersBNS.html#251" title="Click to go to section details" style="text-decoration: none;">251.     Offering gift or restoration of property in consideration of screening offender.</a>      
+<a id="252" href="./ChaptersBNS.html#252" title="Click to go to section details" style="text-decoration: none;">252.     Taking gift to help to recover stolen property, etc. </a>     
+<a id="253" href="./ChaptersBNS.html#253" title="Click to go to section details" style="text-decoration: none;">253.     Harbouring offender who has escaped from custody or whose apprehension has been ordered.  </a>    
+<a id="254" href="./ChaptersBNS.html#254" title="Click to go to section details" style="text-decoration: none;">254.     Penalty for harbouring robbers or dacoits. </a>     
+<a id="255" href="./ChaptersBNS.html#255" title="Click to go to section details" style="text-decoration: none;">255.     Public servant disobeying direction of law with intent to save person from punishment or property from forfeiture. </a>     
+<a id="256" href="./ChaptersBNS.html#256" title="Click to go to section details" style="text-decoration: none;">256.     Public servant framing incorrect record or writing with intent to save person from punishment or property from forfeiture.</a> 
+<a id="257" href="./ChaptersBNS.html#257" title="Click to go to section details" style="text-decoration: none;">257.     Public servant in judicial proceeding corruptly making report, etc., contrary to law.</a> 
+<a id="258" href="./ChaptersBNS.html#258" title="Click to go to section details" style="text-decoration: none;">258.     Commitment for trial or confinement by person having authority who knows that he is acting contrary to law.</a> 
+<a id="259" href="./ChaptersBNS.html#259" title="Click to go to section details" style="text-decoration: none;">259.     Intentional omission to apprehend on part of public servant bound to apprehend.</a>      
+<a id="260" href="./ChaptersBNS.html#260" title="Click to go to section details" style="text-decoration: none;">260.        Intentional omission to apprehend on part of public servant bound to apprehend person under sentence or lawfully committed.  </a>    
+<a id="261" href="./ChaptersBNS.html#261" title="Click to go to section details" style="text-decoration: none;">261.     Escape from confinement or custody negligently suffered by public servant.</a> 
+<a id="262" href="./ChaptersBNS.html#262" title="Click to go to section details" style="text-decoration: none;">262.     Resistance or obstruction by a person to his lawful apprehension. </a>     
+<a id="263" href="./ChaptersBNS.html#263" title="Click to go to section details" style="text-decoration: none;">263.     Resistance or obstruction to lawful apprehension of another person.  </a>    
+<a id="264" href="./ChaptersBNS.html#264" title="Click to go to section details" style="text-decoration: none;">264.     Omission to apprehend, or sufferance of escape, on part of public servant, in cases not otherwise provided for.  </a>    
+<a id="265" href="./ChaptersBNS.html#265" title="Click to go to section details" style="text-decoration: none;">265.     Resistance or obstruction to lawful apprehension or escape or rescue in cases not otherwise provided for.</a>      
+<a id="266" href="./ChaptersBNS.html#266" title="Click to go to section details" style="text-decoration: none;">266.     Violation of condition of remission of punishment.</a> 
+<a id="267" href="./ChaptersBNS.html#267" title="Click to go to section details" style="text-decoration: none;">267. <span style='color:#000080; font-weight:bold'>    Intentional insult or interruption to public servant sitting in judicial proceeding.(Change)</span></a>    
+<a id="268" href="./ChaptersBNS.html#268" title="Click to go to section details" style="text-decoration: none;">268.     Personation of assessor.</a> 
+<a id="269" href="./ChaptersBNS.html#269" title="Click to go to section details" style="text-decoration: none;">269.     Failure by person released on bail or bond to appear in Court.</a> 
+<center><b class="text-uppercase">CHAPTER XV
+OF OFFENCES AFFECTING THE PUBLIC HEALTH, SAFETY, CONVENIENCE, DECENCY AND MORALS</b></center>
+<a id="270" href="./ChaptersBNS.html#270" title="Click to go to section details" style="text-decoration: none;">270.     Public nuisance.</a> 
+<a id="271" href="./ChaptersBNS.html#271" title="Click to go to section details" style="text-decoration: none;">271.     Negligent act likely to spread infection of disease dangerous to life. </a>     
+<a id="272" href="./ChaptersBNS.html#272" title="Click to go to section details" style="text-decoration: none;">272.     Malignant act likely to spread infection of disease dangerous to life.  </a>    
+<a id="273" href="./ChaptersBNS.html#273" title="Click to go to section details" style="text-decoration: none;">273.     Disobedience to quarantine rule.</a> 
+<a id="274" href="./ChaptersBNS.html#274" title="Click to go to section details" style="text-decoration: none;">274. <span style='color:#000080; font-weight:bold'>    Adulteration of food or drink intended for sale.(Change)</span></a> 
+<a id="275" href="./ChaptersBNS.html#275" title="Click to go to section details" style="text-decoration: none;">275.  <span style='color:#000080; font-weight:bold'>   Sale of noxious food or drink.(Change)</span></a>
+<a id="276" href="./ChaptersBNS.html#276" title="Click to go to section details" style="text-decoration: none;">276.     Adulteration of drugs.</a> 
+<a id="277" href="./ChaptersBNS.html#277" title="Click to go to section details" style="text-decoration: none;">277. <span style='color:#000080; font-weight:bold'>    Sale of adulterated drugs. (Change)</span></a>    
+<a id="278" href="./ChaptersBNS.html#278" title="Click to go to section details" style="text-decoration: none;">278.  <span style='color:#000080; font-weight:bold'>   Sale of drug as a different drug or preparation.  (Change)</span></a>    
+<a id="279" href="./ChaptersBNS.html#279" title="Click to go to section details" style="text-decoration: none;">279.     Fouling water of public spring or reservoir. </a>     
+<a id="280" href="./ChaptersBNS.html#280" title="Click to go to section details" style="text-decoration: none;">280. <span style='color:#000080; font-weight:bold'>    Making atmosphere noxious to health. (Change)</span></a>    
+<a id="281" href="./ChaptersBNS.html#281" title="Click to go to section details" style="text-decoration: none;">281.     Rash driving or riding on a public way.  </a>    
+<a id="282" href="./ChaptersBNS.html#282" title="Click to go to section details" style="text-decoration: none;">282.  <span style='color:#000080; font-weight:bold'>   Rash navigation of vessel. (Change)</span></a>    
+<a id="283" href="./ChaptersBNS.html#283" title="Click to go to section details" style="text-decoration: none;">283. <span style='color:#000080; font-weight:bold'>    Exhibition of false light, mark or buoy. (Change)</span></a>  
+<a id="284" href="./ChaptersBNS.html#284" title="Click to go to section details" style="text-decoration: none;">284. <span style='color:#000080; font-weight:bold'>    Conveying person by water for hire in unsafe or overloaded vessel. (Change)</span></a>     
+<a id="285" href="./ChaptersBNS.html#285" title="Click to go to section details" style="text-decoration: none;">285.  <span style='color:#000080; font-weight:bold'>   Danger or obstruction in public way or line of navigation. (Change)</span></a>     
+<a id="286" href="./ChaptersBNS.html#286" title="Click to go to section details" style="text-decoration: none;">286.  <span style='color:#000080; font-weight:bold'>   Negligent conduct with respect to poisonous substance.(Change)</span></a> 
+<a id="287" href="./ChaptersBNS.html#287" title="Click to go to section details" style="text-decoration: none;">287.  <span style='color:#000080; font-weight:bold'>   Negligent conduct with respect to fire or combustible matter.(Change)</span></a> 
+<a id="288" href="./ChaptersBNS.html#288" title="Click to go to section details" style="text-decoration: none;">288.  <span style='color:#000080; font-weight:bold'>   Negligent conduct with respect to explosive substance.(Change)</span></a> 
+<a id="289" href="./ChaptersBNS.html#289" title="Click to go to section details" style="text-decoration: none;">289. <span style='color:#000080; font-weight:bold'>    Negligent conduct with respect to machinery. (Change)</span></a>    
+<a id="290" href="./ChaptersBNS.html#290" title="Click to go to section details" style="text-decoration: none;">290. <span style='color:#000080; font-weight:bold'>     Negligent conduct with respect to pulling down, repairing or constructing buildings, etc. (Change)</span></a>a>     
+<a id="291" href="./ChaptersBNS.html#291" title="Click to go to section details" style="text-decoration: none;">291. <span style='color:#000080; font-weight:bold'>    Negligent conduct with respect to animal. (Change)</span></a>     
+<a id="292" href="./ChaptersBNS.html#292" title="Click to go to section details" style="text-decoration: none;">292. <span style='color:#000080; font-weight:bold'>    Punishment for public nuisance in cases not otherwise provided for. (Change)</span></a>     
+<a id="293" href="./ChaptersBNS.html#293" title="Click to go to section details" style="text-decoration: none;">293.  <span style='color:#000080; font-weight:bold'>   Continuance of nuisance after injunction to discontinue. (Change)</span></a>   
+<a id="294" href="./ChaptersBNS.html#294" title="Click to go to section details" style="text-decoration: none;">294.  <span style='color:#000080; font-weight:bold'>   Sale, etc., of obscene books, etc.(Change)</span></a>
+<a id="295" href="./ChaptersBNS.html#295" title="Click to go to section details" style="text-decoration: none;">295.   Sale, etc., of obscene objects to child.  </a>    
+<a id="296" href="./ChaptersBNS.html#296" title="Click to go to section details" style="text-decoration: none;">296.  <span style='color:#000080; font-weight:bold'>    Obscene acts and songs. (Change)</span></a>
+<a id="297" href="./ChaptersBNS.html#297" title="Click to go to section details" style="text-decoration: none;">297.  <span style='color:#000080; font-weight:bold'>   Keeping lottery office.(Change)</span></a> 
+
+<center><b class="text-uppercase">CHAPTER XVI
+OF OFFENCES RELATING TO RELIGION</b></center>
+<a id="298" href="./ChaptersBNS.html#298" title="Click to go to section details" style="text-decoration: none;">298.     Injuring or defiling place of worship with intent to insult religion of any class.</a> 
+<a id="299" href="./ChaptersBNS.html#299" title="Click to go to section details" style="text-decoration: none;">299.     Deliberate and malicious acts, intended to outrage religious feelings of any class by insulting its religion or religious beliefs.</a> 
+<a id="300" href="./ChaptersBNS.html#300" title="Click to go to section details" style="text-decoration: none;">300.     Disturbing religious assembly.</a> 
+<a id="301" href="./ChaptersBNS.html#301" title="Click to go to section details" style="text-decoration: none;">301.     Trespassing on burial places, etc.  </a>    
+<a id="302" href="./ChaptersBNS.html#302" title="Click to go to section details" style="text-decoration: none;">302.     Uttering words, etc., with deliberate intent to wound religious feelings of any person. </a>  
+
+<center><b class="text-uppercase">CHAPTER XVII
+OF OFFENCES AGAINST PROPERTY</b></center></b></center>
+<center><i>Of theft</i></center>
+<a id="303" href="./ChaptersBNS.html#303" title="Click to go to section details" style="text-decoration: none;">303.<span style='color:#000080; font-weight:bold'>     Theft.(Change)</span></a> 
+<a id="304" href="./ChaptersBNS.html#304" title="Click to go to section details" style="text-decoration: none;">304.  <span style='color:#00B050; font-weight:bold'>   Snatching. (New) </span> </a>     
+<a id="305" href="./ChaptersBNS.html#305" title="Click to go to section details" style="text-decoration: none;">305.<span style='color:#000080; font-weight:bold'>     Theft in a dwelling house, or means of transportation or place of worship, etc.(Change)</span></a> 
+<a id="306" href="./ChaptersBNS.html#306" title="Click to go to section details" style="text-decoration: none;">306.     Theft by clerk or servant of property in possession of master. </a>     
+<a id="307" href="./ChaptersBNS.html#307" title="Click to go to section details" style="text-decoration: none;">307.     Theft after preparation made for causing death, hurt or restraint in order to committing of theft.</a> 
+
+<center><i>Of extortion</i></center>
+<a id="308" href="./ChaptersBNS.html#308" title="Click to go to section details" style="text-decoration: none;">308.     Extortion.</a> 
+
+<center><i>Of robbery and dacoity</i></center>
+<a id="309" href="./ChaptersBNS.html#309" title="Click to go to section details" style="text-decoration: none;">309.     Robbery.</a> 
+<a id="310" href="./ChaptersBNS.html#310" title="Click to go to section details" style="text-decoration: none;">310. <span style='color:#000080; font-weight:bold'>    Dacoity.(Change)</span></a>
+<a id="311" href="./ChaptersBNS.html#311" title="Click to go to section details" style="text-decoration: none;">311.     Robbery, or dacoity, with attempt to cause death or grievous hurt.</a> 
+<a id="312" href="./ChaptersBNS.html#312" title="Click to go to section details" style="text-decoration: none;">312.     Attempt to commit robbery or dacoity when armed with deadly weapon.</a> 
+<a id="313" href="./ChaptersBNS.html#313" title="Click to go to section details" style="text-decoration: none;">313.     Punishment for belonging to gang of robbers, etc.</a> 
+
+<center><i>Of criminal misappropriation of property</i></center>
+<a id="314" href="./ChaptersBNS.html#314" title="Click to go to section details" style="text-decoration: none;">314. <span style='color:#000080; font-weight:bold'>    Dishonest misappropriation of property.(Change)</span></a>
+<a id="315" href="./ChaptersBNS.html#315" title="Click to go to section details" style="text-decoration: none;">315.     Dishonest misappropriation of property possessed by deceased person at the time of his death.</a> 
+
+<center><i>Of criminal breach of trust</i></center>
+<a id="316" href="./ChaptersBNS.html#316" title="Click to go to section details" style="text-decoration: none;">316. <span style='color:#000080; font-weight:bold'>    Criminal breach of trust.(Change)</span></a>
+
+<center><i>Of receiving stolen property</i></center>
+<a id="317" href="./ChaptersBNS.html#317" title="Click to go to section details" style="text-decoration: none;">317.     Stolen property.</a> 
+ 
+<center><i>Of cheating</i></center>
+<a id="318" href="./ChaptersBNS.html#318" title="Click to go to section details" style="text-decoration: none;">318. <span style='color:#000080; font-weight:bold'>    Cheating. (Change)</span></a>   
+<a id="319" href="./ChaptersBNS.html#319" title="Click to go to section details" style="text-decoration: none;">319.     Cheating by personation.</a> 
+
+<center><i>Of fraudulent deeds and dispositions of property.</i></center>
+<a id="320" href="./ChaptersBNS.html#320" title="Click to go to section details" style="text-decoration: none;">320. <span style='color:#000080; font-weight:bold'>    Dishonest or fraudulent removal or concealment of property to prevent distribution among creditors.(Change)</span></a>
+<a id="321" href="./ChaptersBNS.html#321" title="Click to go to section details" style="text-decoration: none;">321.     Dishonestly or fraudulently preventing debt being available for creditors.</a> 
+<a id="322" href="./ChaptersBNS.html#322" title="Click to go to section details" style="text-decoration: none;">322.  <span style='color:#000080; font-weight:bold'>   Dishonest or fraudulent execution of deed of transfer containing false statement of consideration.(Change)</span></a> 
+<a id="323" href="./ChaptersBNS.html#323" title="Click to go to section details" style="text-decoration: none;">323.  <span style='color:#000080; font-weight:bold'>   Dishonest or fraudulent removal or concealment of property.(Change)</span></a> 
+
+<center><i>Of mischief</i></center>
+<a id="324" href="./ChaptersBNS.html#324" title="Click to go to section details" style="text-decoration: none;">324.<span style='color:#000080; font-weight:bold'>     Mischief.(Change)</span></a> 
+<a id="325" href="./ChaptersBNS.html#325" title="Click to go to section details" style="text-decoration: none;">325. <span style='color:#000080; font-weight:bold'>    Mischief by killing or maiming animal.(Change)</span></a>
+<a id="326" href="./ChaptersBNS.html#326" title="Click to go to section details" style="text-decoration: none;">326.     Mischief by injury, inundation, fire or explosive substance, etc.</a> 
+<a id="327" href="./ChaptersBNS.html#327" title="Click to go to section details" style="text-decoration: none;">327.     Mischief with intent to destroy or make unsafe a rail, aircraft, decked vessel or one of twenty tons burden.</a> 
+<a id="328" href="./ChaptersBNS.html#328" title="Click to go to section details" style="text-decoration: none;">328.     Punishment for intentionally running vessel aground or ashore with intent to commit theft, etc. </a> 
+
+<center><i>Of criminal trespass</i></center> 
+<a id="329" href="./ChaptersBNS.html#329" title="Click to go to section details" style="text-decoration: none;">329. <span style='color:#000080; font-weight:bold'>    Criminal trespass and house-trespass. (Change)</span></a>
+<a id="330" href="./ChaptersBNS.html#330" title="Click to go to section details" style="text-decoration: none;">330.     House-trespass and house-breaking.</a> 
+<a id="331" href="./ChaptersBNS.html#331" title="Click to go to section details" style="text-decoration: none;">331.     Punishment for house-trespass or house-breaking.</a>      
+<a id="332" href="./ChaptersBNS.html#332" title="Click to go to section details" style="text-decoration: none;">332.     House-trespass in order to commit offence. </a>     
+<a id="333" href="./ChaptersBNS.html#333" title="Click to go to section details" style="text-decoration: none;">333.     House-trespass after preparation for hurt, assault or wrongful restraint.</a>      
+<a id="334" href="./ChaptersBNS.html#334" title="Click to go to section details" style="text-decoration: none;">334.     Dishonestly breaking open receptacle containing property.</a> 
+
+<center><b class="text-uppercase">CHAPTER XVIII
+OF OFFENCES RELATING TO DOCUMENTS AND TO PROPERTY MARKS</b></center>
+<a id="335" href="./ChaptersBNS.html#335" title="Click to go to section details" style="text-decoration: none;">335.     Making a false document.</a>      
+<a id="336" href="./ChaptersBNS.html#336" title="Click to go to section details" style="text-decoration: none;">336.     Forgery.</a> 
+<a id="337" href="./ChaptersBNS.html#337" title="Click to go to section details" style="text-decoration: none;">337.     Forgery of record of Court or of public register, etc.</a> 
+<a id="338" href="./ChaptersBNS.html#338" title="Click to go to section details" style="text-decoration: none;">338.     Forgery of valuable security, will, etc.</a> 
+<a id="339" href="./ChaptersBNS.html#339" title="Click to go to section details" style="text-decoration: none;">339.     Having possession of document described in section 337 or section 338, knowing it to be forged and intending to use it as genuine.</a> 
+<a id="340" href="./ChaptersBNS.html#340" title="Click to go to section details" style="text-decoration: none;">340.     Forged document or electronic record and using it as genuine. </a>     
+<a id="341" href="./ChaptersBNS.html#341" title="Click to go to section details" style="text-decoration: none;">341.     Making or possessing counterfeit seal, etc., with intent to commit forgery punishable under section 338. </a>     
+<a id="342" href="./ChaptersBNS.html#342" title="Click to go to section details" style="text-decoration: none;">342.     Counterfeiting device or mark used for authenticating documents described in section 338, or possessing counterfeit marked material.</a>      
+<a id="343" href="./ChaptersBNS.html#343" title="Click to go to section details" style="text-decoration: none;">343.     Fraudulent cancellation, destruction, etc., of will, authority to adopt, or valuable security.</a>      
+<a id="344" href="./ChaptersBNS.html#344" title="Click to go to section details" style="text-decoration: none;">344.     Falsification of accounts.</a> 
+
+<center><i>Of property marks</i></center>
+<a id="345" href="./ChaptersBNS.html#345" title="Click to go to section details" style="text-decoration: none;">345.     Property mark.</a> 
+<a id="346" href="./ChaptersBNS.html#346" title="Click to go to section details" style="text-decoration: none;">346.     Tampering with property mark with intent to cause injury.</a> 
+<a id="347" href="./ChaptersBNS.html#347" title="Click to go to section details" style="text-decoration: none;">347.     Counterfeiting a property mark.</a> 
+<a id="348" href="./ChaptersBNS.html#348" title="Click to go to section details" style="text-decoration: none;">348.     Making or possession of any instrument for counterfeiting a property mark.</a> 
+<a id="349" href="./ChaptersBNS.html#349" title="Click to go to section details" style="text-decoration: none;">349.     Selling goods marked with a counterfeit property mark.</a> 
+<a id="350" href="./ChaptersBNS.html#350" title="Click to go to section details" style="text-decoration: none;">350.     Making a false mark upon any receptacle containing goods.</a> 
+
+<center><b class="text-uppercase">CHAPTER XIX
+OF CRIMINAL INTIMIDATION, INSULT, ANNOYANCE, DEFAMATION, ETC.</b></center> 
+<a id="351" href="./ChaptersBNS.html#351" title="Click to go to section details" style="text-decoration: none;">351.     Criminal intimidation. </a>     
+<a id="352" href="./ChaptersBNS.html#352" title="Click to go to section details" style="text-decoration: none;">352.     Intentional insult with intent to provoke breach of peace. </a>     
+<a id="353" href="./ChaptersBNS.html#353" title="Click to go to section details" style="text-decoration: none;">353.     Statements conducing to public mischief. </a>     
+<a id="354" href="./ChaptersBNS.html#354" title="Click to go to section details" style="text-decoration: none;">354.     Act caused by inducing person to believe that he will be rendered an object of Divine displeasure. </a>     
+<a id="355" href="./ChaptersBNS.html#355" title="Click to go to section details" style="text-decoration: none;">355. <span style='color:#000080; font-weight:bold'>    Misconduct in public by a drunken person.(Change)</span></a> 
+ 
+<center><i>Of defamation</i></center> 
+<a id="356" href="./ChaptersBNS.html#356" title="Click to go to section details" style="text-decoration: none;">356. <span style='color:#000080; font-weight:bold'>	    Defamation.(Change)</span></a>
+ 
+<center><i>Of breach of contract to attend on and supply wants of helpless person.</i></center> 
+<a id="357" href="./ChaptersBNS.html#357" title="Click to go to section details" style="text-decoration: none;">357.	    Breach of contract to attend on and supply wants of helpless person.</a>
+
+<center><b class="text-uppercase">CHAPTER XX
+REPEAL AND SAVING</b></center>
+<a id="358" href="./ChaptersBNS.html#358" title="Click to go to section details" style="text-decoration: none;">358. <span style='color:#00B050; font-weight:bold'>	   Repeal and savings. (New) </span></a>
+
+<p><em><span style='font-size:11px;font-family:"Verdana",sans-serif;color:red;'>Note: For Reference only.</span></em><strong><span style='font-size:21px;'>&nbsp;&nbsp;</span></strong></p>
+
+
+</pre>
+                                </div>
+                                <script>
+                                    let mybutton = document.getElementById("myBtn");
+                                    let mybuttonL = document.getElementById("myBtnL");
+                                    var stepdataid = document.getElementById("stepdata");
+                                    window.onscroll = function () { scrollFunction() };
+                                </script>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+   
+</body>
+</html>

@@ -17,6 +17,51 @@ $login-input-bg: var(--#{$prefix}gray-100) !default;
         min-height: 100vh;
         background-color: var(--#{$prefix}white);
     }
+
+    .login-wrapper {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: calc(100vh - 12rem);
+    }
+
+    .login-container {
+        width: 100%;
+        max-width: 576px;
+        margin-bottom: 2rem;
+        padding: 3rem;
+        background-color: var(--#{$prefix}white);
+        border-radius: $border-radius;
+        box-shadow: $box-shadow;
+
+        &.login-container-wide {
+            max-width: 900px;
+        }
+    }
+
+    .login-heading {
+        font-size: $h2-font-size;
+    }
+
+    .login-divider {
+        margin-top: 1.5rem;
+        margin-bottom: 1.5rem;
+        border-top: $border-width solid $border-color;
+    }
+
+    .login-instructions,
+    .login-signup {
+        margin-bottom: 1.5rem;
+    }
+
+    .login-form .form-control-lg {
+        min-height: 48px;
+    }
+
+    .login-languagemenu {
+        display: flex;
+        justify-content: flex-start;
+    }
 }
 
 .login-layout-left {
