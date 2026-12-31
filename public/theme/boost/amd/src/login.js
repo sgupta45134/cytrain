@@ -82,7 +82,7 @@ define([], function() {
      * @param {Object} config
      */
     function encryptValue(value, config) {
-        if (!window.crypto || !window.crypto.subtle) {
+        if (!window.isSecureContext || !window.crypto || !window.crypto.subtle) {
             return Promise.reject(new Error('WebCrypto is unavailable.'));
         }
 
@@ -183,7 +183,9 @@ define([], function() {
                     errorMessage.setAttribute('role', 'alert');
                     form.insertBefore(errorMessage, form.firstChild);
                 }
-                errorMessage.textContent = 'Unable to securely encrypt your password. Please try again.';
+                errorMessage.textContent = window.isSecureContext
+                    ? 'Unable to securely encrypt your password. Please try again.'
+                    : 'Secure login requires HTTPS. Please reopen this page using HTTPS.';
                 return false;
             });
         });
